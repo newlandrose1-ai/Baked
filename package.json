@@ -25,7 +25,7 @@
         "dev": "vite --port=3000 --host=0.0.0.0",
         "lint": "tsc --noEmit",
         "preview": "vite preview",
-        "test": "node --import tsx --test src/game/*.test.ts src/minigames/salt-bagging/saltBagging/*.test.ts src/minigames/salt-bagging/hooks/*.test.ts"
+        "test": "node --import tsx --test src/game/*.test.ts src/minigames/flour-pouring/minigame/*.test.ts src/minigames/salt-bagging/saltBagging/*.test.ts src/minigames/salt-bagging/hooks/*.test.ts"
     },
     "type": "module",
     "version": "0.1.0"

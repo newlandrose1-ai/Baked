@@ -306,8 +306,7 @@ export interface WarRoomHotspot {
   dest: WarRoomDest;
 }
 
-export const WAR_ROOM_HOTSPOTS: Record<WarRoomHotspotId, WarRoomHotspot> = {
-  // Top-left of the table — the brick oven with the fire in it.
+export const WAR_ROOM_HOTSPOTS: Record<WarRoomHotspotId, WarRoomHotspot> = {  // Top-left of the table — the brick oven with the fire in it.
   // Opens the Oven panel: today's orders with Bake-it links.
   oven: { x: 21, y: 26, w: 13, h: 26, label: 'Oven', dest: { kind: 'panel', panel: 'oven' } },
   // Top-centre-right — the hill with the radio mast. The road out:
@@ -330,3 +329,51 @@ export const WAR_ROOM_HOTSPOTS: Record<WarRoomHotspotId, WarRoomHotspot> = {
   // kept resumes, payroll and the hiring-shift launcher.
   desk: { x: 7, y: 52, w: 14, h: 24, label: 'The Desk', dest: { kind: 'panel', panel: 'desk' } },
 };
+
+// HERO FRAMING (8 Dec 2026, Hamish: the garage was "a tiny
+// postcard" — the table must take up a large portion of the
+// shot). The war-room surface renders at least this wide inside
+// a horizontally pannable window, so on a 360 px phone the table
+// is ~1.7× the size it was at full width. The window is shorter
+// than the surface, so the surface is vertically centred in it
+// (top/bottom crop). TUNABLE.
+export const WAR_ROOM_SURFACE_MIN_WIDTH_PX = 600;
+
+// HOVER-ZOOM (8 Dec 2026): hovering the tabletop zooms slightly
+// into it — a lean over the battlefield, not a new page. The
+// zoom is a CSS scale on the same element that carries the image
+// AND the hotspots, so the markers never drift off their table
+// features. TUNABLE: keep it slight (just over 1×).
+export const WAR_ROOM_ZOOM_SCALE = 1.12;
+
+/** Centre of a hotspot rect, in % of the surface — the zoom leans toward the thing being pointed at. */
+export function warRoomHotspotCenter(id: WarRoomHotspotId): { x: number; y: number } {
+  const r = WAR_ROOM_HOTSPOTS[id];
+  return { x: r.x + r.w / 2, y: r.y + r.h / 2 };
+}
+
+// MAP FRAMING (8 Dec 2026, Hamish: the map opened "too zoomed
+// out / far back" to read). The drawn-map surface renders at
+// least this wide inside its pannable window, so the art and
+// pins read at first glance; the window opens centred on Home
+// Base. TUNABLE.
+export const MAP_SURFACE_MIN_WIDTH_PX = 900;
+
+/** Scroll offset that puts Home Base (x 50% of the map) in the
+    middle of the visible window. Pure so the framing is testable. */
+export function mapInitialScrollLeft(scrollWidth: number, clientWidth: number): number {
+  return Math.max(0, (scrollWidth * HOME_BASE_MAP.x) / 100 - clientWidth / 2);
+}
+
+// FLOUR POUR SPEED (8 Dec 2026, Hamish: the pour was "way too
+// fucking slow — quick, gone too fast, gotta slow down"). The
+// pour starts at POUR_START_RATE and DOUBLES every
+// POUR_RAMP_DOUBLING_MS of continuous hold, capped at
+// POUR_MAX_RATE: a full hold on a 500 g order blows past the
+// band top in ~2.5 s, while a ~100 ms tap pours only ~6 g — so
+// precision is feathering (short bursts), not waiting. TUNABLE.
+// The bible ±7.5% band, order prices and settlement are
+// untouched — only the speed changed.
+export const POUR_START_RATE_G_PER_S = 60;
+export const POUR_RAMP_DOUBLING_MS = 800;
+export const POUR_MAX_RATE_G_PER_S = 600;

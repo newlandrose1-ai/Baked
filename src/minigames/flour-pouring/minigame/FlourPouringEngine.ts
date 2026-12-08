@@ -20,7 +20,14 @@ export interface EngineSnapshot {
 }
 
 export interface EngineConfig {
-  baselineFlowRate?: number; // g/s
+  /** Rate (g/s) at the moment a pour starts — the pour then
+      ramps up from here. See the POUR_* constants in
+      src/game/config.ts. */
+  startRateGPerSec?: number; // g/s
+  /** ms of continuous hold per doubling of the pour rate. */
+  rampDoublingMs?: number; // ms
+  /** Hard cap on the pour rate (g/s) — a long hold must not go absurd. */
+  maxRateGPerSec?: number; // g/s
   cheapScaleLagMs?: number;  // ms
   cheapScaleStep?: number;   // g
 }
@@ -31,17 +38,33 @@ export interface EngineConfig {
  * - Manual submit only: no auto-success condition exists anywhere in this class.
  * - Noise doctrine: ShakyHands perturbs instantaneous stream rate; CheapScale lags and rounds
  *   display weight; neither alters the exact integration of `actualWeight`.
+ * - Pour-speed doctrine (8 Dec 2026, Hamish: "way too fucking slow —
+ *   quick, gone too fast, gotta slow down"): the pour is NOT a slow
+ *   linear trickle. It starts at `startRate` and DOUBLES every
+ *   `rampDoublingMs` of continuous hold (capped at `maxRate`), so a
+ *   full hold runs away and overshoots fast — the skill is
+ *   feathering in short bursts, which pour small amounts because
+ *   each burst starts back at the low start rate. Releasing resets
+ *   the ramp. The bible ±7.5% band and settlement are untouched.
  */
 export class FlourPouringEngine {
   public order: OrderInput;
   public modifiers: ModifierId[];
+  /** The rate a pour starts at (g/s). The live rate ramps up from
+      here; this stays the start rate so the snapshot's baseline
+      (and the sound/canvas ratios built on it) keep meaning "1×". */
   public readonly baselineFlowRate: number;
+  public readonly rampDoublingMs: number;
+  public readonly maxRate: number;
   public readonly cheapScaleLagMs: number;
   public readonly cheapScaleStep: number;
 
   private actualWeight: number = 0; // true ledger — always exact
   private pouring: boolean = false;
   private instantRate: number = 0;
+  /** ms of continuous hold in the current pour — the ramp clock.
+      Resets on release, so every feathered tap starts slow. */
+  private pourElapsedMs: number = 0;
   private tremorPhase: number = 0;
   private weightHistory: WeightSample[] = [];
   private lastSampleTimeMs: number = 0;
@@ -56,7 +79,9 @@ export class FlourPouringEngine {
   ) {
     this.order = { ...order };
     this.modifiers = [...modifiers];
-    this.baselineFlowRate = config.baselineFlowRate ?? 42;
+    this.baselineFlowRate = config.startRateGPerSec ?? 60;
+    this.rampDoublingMs = config.rampDoublingMs ?? 800;
+    this.maxRate = config.maxRateGPerSec ?? 600;
     this.cheapScaleLagMs = config.cheapScaleLagMs ?? 380;
     this.cheapScaleStep = config.cheapScaleStep ?? 10;
     this.callbacks = callbacks;
@@ -81,6 +106,7 @@ export class FlourPouringEngine {
     this.actualWeight = 0;
     this.pouring = false;
     this.instantRate = 0;
+    this.pourElapsedMs = 0;
     this.tremorPhase = 0;
     this.lastSampleTimeMs = initialTimeMs;
     this.weightHistory = [{ timeMs: initialTimeMs, weight: 0 }];
@@ -96,6 +122,9 @@ export class FlourPouringEngine {
     if (!this.pouring) return;
     this.pouring = false;
     this.instantRate = 0;
+    // The ramp resets on release: the next tap starts slow again,
+    // which is what makes feathering precise.
+    this.pourElapsedMs = 0;
     this.callbacks.onPourStop?.(this.actualWeight);
   }
 
@@ -103,7 +132,13 @@ export class FlourPouringEngine {
     const dt = Math.min(Math.max(dtSeconds, 0), 0.1);
 
     if (this.pouring && dt > 0) {
-      let rate = this.baselineFlowRate;
+      // Accelerating pour: the rate doubles every rampDoublingMs
+      // of continuous hold, capped at maxRate. A short tap barely
+      // gets going (~6 g in 100 ms at the defaults); a full hold
+      // runs away — see the pour-speed doctrine above.
+      this.pourElapsedMs += dt * 1000;
+      let rate = this.baselineFlowRate * Math.pow(2, this.pourElapsedMs / this.rampDoublingMs);
+      rate = Math.min(rate, this.maxRate);
       if (this.hasModifier('ShakyHands')) {
         // Input noise: stream wobbles smoothly + stochastically without corrupting ledger accounting
         this.tremorPhase += dt * 19;

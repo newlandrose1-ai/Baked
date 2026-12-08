@@ -389,3 +389,25 @@ First pass of the UX optimisation (spec: `docs/AUDIT-UX-2026-12-08.md`).
   on a real phone. The orders strip drops the visible per-order
   location line the old Today tab had (the location lives in the
   Oven panel; the order's name is itself the map link).
+- **Decided 8 Dec 2026 (Hamish): the garage is a hero shot with a
+  hover-zoom, and the map opens zoomed in.** The war-room table
+  was "a tiny postcard" — it now renders at least 600 px wide in
+  a pannable window with a 1.12× hover-zoom that leans toward
+  what you point at, and the map renders at least 900 px wide
+  opening centred on Home Base. Recorded in docs/AUDIT.md and
+  docs/ARCHITECTURE.md. Still open: the zoom feel, hotspot
+  positions in the new framing, and the one-viewport estimate
+  all need a real-phone check.
+- **Decided 8 Dec 2026 (Hamish): the flour pour is fast now.**
+  It starts at 60 g/s and doubles every 800 ms of continuous
+  hold (cap 600 g/s) — a full hold on a 500 g order blows past
+  the band in ~2.5 s, and precision is feathering in short
+  bursts. The bible ±7.5% band, prices and settlement are
+  untouched. Salt Bagging was checked and left alone (discrete
+  pieces, no equivalent slowness).
+- **Forthcoming: a new intro video.** Hamish said a new video
+  is coming to replace the Grey.Filter launch intro. Do NOT
+  swap the video until it arrives — the current intro
+  (grey-filter-presents.webm) stays until the new file is
+  supplied, then it gets the same treatment (public/video/intro/,
+  original preserved in docs/incoming/video/).

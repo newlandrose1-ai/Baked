@@ -67,7 +67,10 @@ class SoundEngine {
       return;
     }
     const ratio = baselineRate > 0 ? instantRate / baselineRate : 1;
-    const freq = 1100 + Math.min(Math.max(ratio, 0.5), 1.6) * 550;
+    // The pour accelerates up to 10× its start rate (8 Dec 2026
+    // pour-speed pass) — let the hiss keep rising with it instead
+    // of saturating at 1.6×, so a runaway pour SOUNDS runaway.
+    const freq = 1100 + Math.min(Math.max(ratio, 0.5), 4) * 550;
     this.pourFilter.frequency.setTargetAtTime(freq, this.ctx.currentTime, 0.03);
   }
 

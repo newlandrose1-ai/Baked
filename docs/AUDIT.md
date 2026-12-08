@@ -923,3 +923,54 @@ bundle. Still NOT browser-verified: hotspot positions on the
 image, the hold-vs-tap feel, haptics, and the one-viewport
 claim have not been watched on a real phone — see
 docs/VERIFICATION.md.
+
+## Hero zoom + fast pour (8 Dec 2026, evening — Hamish's feel pass)
+
+**The garage was a tiny postcard.** The war-room table rendered
+at full width (360×202 px on a phone), so the table — the whole
+menu — was a small picture in the middle of the screen, and the
+map opened just as far back. **Fixed:** the garage surface now
+renders at least 600 px wide inside a horizontally pannable
+window (300 px tall on phones), so the table is ~1.7× bigger and
+the window opens on the middle of it; drag sideways to look
+around (the desk and the door are one drag away). Hovering the
+tabletop zooms slightly into it (1.12×, a lean over the
+battlefield) — the zoom is a CSS scale on the surface element
+that carries BOTH the image and the hotspots, so the markers
+never drift off their table features; it leans toward the thing
+being pointed at. The map gets the same treatment: its surface
+renders at least 900 px wide and opens centred on Home Base.
+The window heights and the zoom scale are TUNABLE in config.ts.
+Dragging across a hotspot never navigates (a pointer that moves
+~10 px is a pan, and the browser's scroll takeover fires
+pointercancel). No engine/save/route changes; the launch
+sequence is unchanged.
+
+**The flour pour was way too slow.** The engine poured a linear
+42 g/s — a 500 g order took ~12 s of holding, a waiting game.
+Hamish: "quick, gone too fast, gotta slow down". **Fixed:** the
+pour starts at 60 g/s and DOUBLES every 800 ms of continuous
+hold, capped at 600 g/s (all three TUNABLE in config.ts as
+POUR_START_RATE_G_PER_S / POUR_RAMP_DOUBLING_MS /
+POUR_MAX_RATE_G_PER_S). A full hold on a 500 g order blows past
+the band top in ~2.5 s; a ~100 ms tap pours only ~6 g, so
+precision is feathering (short bursts), not waiting — releasing
+resets the ramp. The ticket teaches it ("Feather it: the pour
+runs away fast"). The canvas stream and the pour hiss follow the
+live rate (clamped, so a 10× rate does not flood the canvas or
+saturate the sound). The bible ±7.5% band, order prices and
+settlement are untouched — only the speed changed. Salt Bagging
+was checked at the same time: its pacing is discrete pieces
+with 150 ms transitions and a 60 ms click-suppression after a
+drag — no equivalent slowness, so Salt was left alone.
+
+**Verification:** `npm run lint` passes, `npm test` 86/86 (75 +
+4 new war-room/map framing tests + 7 new pour tests, none
+weakened or deleted; the test script now also runs the flour
+minigame tests), `npm run build` passes (the >500 kB
+single-chunk warning is pre-existing). Built `dist/` has no
+root-absolute asset refs. Still NOT browser-verified: the zoom
+feel under a real finger, hotspot positions in the new framing,
+the pan-vs-tap feel, the map's new default framing, and the
+pour speed feel have not been watched on a real phone — see
+docs/VERIFICATION.md.

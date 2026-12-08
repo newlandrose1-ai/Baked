@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { WAR_ROOM_HOTSPOTS, type WarRoomHotspotId } from './config.ts';
+import {
+  HOME_BASE_MAP,
+  MAP_SURFACE_MIN_WIDTH_PX,
+  WAR_ROOM_HOTSPOTS,
+  WAR_ROOM_SURFACE_MIN_WIDTH_PX,
+  WAR_ROOM_ZOOM_SCALE,
+  mapInitialScrollLeft,
+  warRoomHotspotCenter,
+  type WarRoomHotspotId,
+} from './config.ts';
 
 /**
  * War-room hotspots (8 Dec 2026): the garage menu is the
@@ -12,11 +21,14 @@ import { WAR_ROOM_HOTSPOTS, type WarRoomHotspotId } from './config.ts';
 
 const IDS = Object.keys(WAR_ROOM_HOTSPOTS) as WarRoomHotspotId[];
 
-// The table image is 16:9. At 360 px phone width it renders
-// 360×202.5 px, so a 44 px tap target needs w ≥ 12.22% and
-// h ≥ 21.73% of the surface.
-const PHONE_W = 360;
-const PHONE_H = (PHONE_W * 9) / 16;
+// The table image is 16:9. The surface renders at least
+// WAR_ROOM_SURFACE_MIN_WIDTH_PX wide (600 px) inside a pannable
+// window, so at 360 px phone width it renders 600×337.5 px — a
+// 44 px tap target needs w ≥ 7.33% and h ≥ 13.04% of the
+// surface. The test computes against the minimum surface size,
+// so it holds whenever the surface is wider too.
+const SURFACE_W = WAR_ROOM_SURFACE_MIN_WIDTH_PX;
+const SURFACE_H = (SURFACE_W * 9) / 16;
 const MIN_PX = 44;
 
 test('war room: all seven hotspots exist with a label and a destination', () => {
@@ -61,11 +73,11 @@ test('war room: every hotspot covers the required destinations', () => {
   assert.ok(panels.includes('desk'), 'desk panel missing');
 });
 
-test('war room: every hotspot rect is at least a 44 px tap target at 360 px wide', () => {
+test('war room: every hotspot rect is at least a 44 px tap target on the hero surface', () => {
   for (const id of IDS) {
     const r = WAR_ROOM_HOTSPOTS[id];
-    const wPx = (r.w / 100) * PHONE_W;
-    const hPx = (r.h / 100) * PHONE_H;
+    const wPx = (r.w / 100) * SURFACE_W;
+    const hPx = (r.h / 100) * SURFACE_H;
     assert.ok(wPx >= MIN_PX, `${id} is ${wPx.toFixed(1)} px wide — under 44 px`);
     assert.ok(hPx >= MIN_PX, `${id} is ${hPx.toFixed(1)} px tall — under 44 px`);
   }
@@ -91,4 +103,52 @@ test('war room: no two hotspot rects overlap', () => {
       );
     }
   }
+});
+
+test('war room: the surface is a hero — at least 1.5× the old full-width render', () => {
+  // The old garage showed the whole image at 360 px wide (a tiny
+  // postcard). The hero surface must be meaningfully bigger.
+  assert.ok(
+    WAR_ROOM_SURFACE_MIN_WIDTH_PX >= 540,
+    `surface ${WAR_ROOM_SURFACE_MIN_WIDTH_PX} px is barely bigger than the 360 px postcard`,
+  );
+});
+
+test('war room: the hover zoom is slight — a lean in, not a jump', () => {
+  assert.ok(WAR_ROOM_ZOOM_SCALE > 1, 'the zoom must actually zoom');
+  assert.ok(
+    WAR_ROOM_ZOOM_SCALE <= 1.25,
+    `zoom ${WAR_ROOM_ZOOM_SCALE}× is too much for a slight lean-in`,
+  );
+});
+
+test('war room: every hotspot centre is inside the image (the zoom leans toward it)', () => {
+  for (const id of IDS) {
+    const c = warRoomHotspotCenter(id);
+    assert.ok(c.x > 0 && c.x < 100, `${id} centre x=${c.x} is off the image`);
+    assert.ok(c.y > 0 && c.y < 100, `${id} centre y=${c.y} is off the image`);
+    // The centre is the rect's middle by definition — but check
+    // the helper against the rect, not just the range.
+    const r = WAR_ROOM_HOTSPOTS[id];
+    assert.equal(c.x, r.x + r.w / 2, `${id} centre x is not the rect middle`);
+    assert.equal(c.y, r.y + r.h / 2, `${id} centre y is not the rect middle`);
+  }
+});
+
+test('map: the surface opens zoomed in, centred on Home Base', () => {
+  assert.ok(
+    MAP_SURFACE_MIN_WIDTH_PX >= 800,
+    `map surface ${MAP_SURFACE_MIN_WIDTH_PX} px is still a postcard`,
+  );
+  // 900 px surface in a 360 px window: Home Base (x 50%) sits at
+  // 450 px, so centring it means scrolling 270 px.
+  assert.equal(mapInitialScrollLeft(900, 360), 270);
+  const homeBasePx = (HOME_BASE_MAP.x / 100) * 900;
+  const scrollLeft = mapInitialScrollLeft(900, 360);
+  assert.ok(
+    homeBasePx >= scrollLeft && homeBasePx <= scrollLeft + 360,
+    'Home Base is not in the initial window',
+  );
+  // A window wider than the surface can never scroll negative.
+  assert.equal(mapInitialScrollLeft(900, 1200), 0);
 });

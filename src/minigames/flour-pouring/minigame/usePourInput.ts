@@ -64,7 +64,7 @@ export function usePourInput({
         // onPointerLeave fired mid-hold, and without touch-action
         // the browser could steal the touch for scrolling. A 4 s
         // hold on the tour gave 10.5 g once and ~85 g another time
-        // on a linear 42 g/s engine, purely from lost contact.
+        // on the old linear 42 g/s engine, purely from lost contact.
         // Pointer capture keeps the pour running until the finger
         // lifts (pointerup) or the touch is cancelled, wherever
         // it wanders; the button also gets touch-action: none.

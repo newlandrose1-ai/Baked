@@ -1,9 +1,12 @@
-import { useRef, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import {
   FLOUR_PACK_PRICE,
   SALT_PACK_PRICE,
   SPEAKER_DAILY_BONUS,
   WAR_ROOM_HOTSPOTS,
+  WAR_ROOM_SURFACE_MIN_WIDTH_PX,
+  WAR_ROOM_ZOOM_SCALE,
+  warRoomHotspotCenter,
   type WarRoomHotspotId,
 } from '../game/config.ts';
 import { canStartShift, todaysOrders } from '../game/engine.ts';
@@ -25,18 +28,41 @@ import { asset } from '../lib/asset.ts';
  * on the old tabs — today's orders, End Day, the Desk — are the
  * orders strip + End Day below the table and the Desk sheet.
  *
+ * HERO FRAMING (8 Dec 2026): the table is the star, not a tiny
+ * postcard. The surface renders at least WAR_ROOM_SURFACE_MIN_WIDTH_PX
+ * wide (600 px) inside a horizontally pannable window, so on a
+ * phone the table is ~1.7× the size it was at full width — and
+ * the window opens on the middle of the table. Drag sideways to
+ * look around; the desk and the door are one drag away.
+ *
+ * HOVER-ZOOM (8 Dec 2026): hovering the tabletop zooms slightly
+ * into it (WAR_ROOM_ZOOM_SCALE, 1.12×) — a lean over the
+ * battlefield, on a slightly bird's-eye feel. The zoom is a CSS
+ * scale on the surface element that carries BOTH the image and
+ * the hotspots, so the markers never drift off their table
+ * features; the zoom leans toward the thing being pointed at
+ * (the active hotspot's centre, else the mouse position).
+ *
  * INTERACTION (mobile-first, designed for a real finger):
  * - Hover (pointer: fine): the marker highlights and the label
- *   chip appears. No haptic, no navigation.
- * - Touch: press-and-hold (~250 ms) highlights the hotspot and
- *   fires a short haptic pulse; a plain tap navigates with a brief
- *   highlight + the same pulse. Every hotspot responds to a plain
- *   tap — a hold is never required to go somewhere.
- * - Keyboard: focus shows the label; Enter/Space activates.
+ *   chip appears, and the table zooms toward the pointer.
+ *   No haptic, no navigation.
+ * - Touch: press-and-hold (~250 ms) highlights the hotspot,
+ *   zooms toward it, and fires a short haptic pulse; a plain
+ *   tap navigates with a brief highlight + the same pulse.
+ *   Every hotspot responds to a plain tap — a hold is never
+ *   required to go somewhere.
+ * - Drag: a pointer that moves ~10 px from where it went down
+ *   is a pan, not a press — dragging across a hotspot never
+ *   navigates (and the browser’s own scroll takeover fires
+ *   pointercancel, which clears the press too).
+ * - Keyboard: focus shows the label, Enter/Space activates.
  * Hit areas are the whole % rect (≥44 px at 360 px wide, enforced
  * by src/game/warRoom.test.ts) even though the visible marker is
- * smaller. `touch-action: none` + a suppressed context menu keep
- * a long press from scrolling or opening the browser menu.
+ * smaller. `touch-action: pan-x` on the surface and the buttons
+ * lets a horizontal drag pan the table; `touch-action: none`
+ * would have killed panning. A suppressed context menu keeps a
+ * long press from opening the browser menu.
  *
  * HAPTICS: navigator.vibrate (~12 ms), off under
  * prefers-reduced-motion. NOTE: the Menu's SFX setting lives only
@@ -142,6 +168,13 @@ export default function WarRoomGarage({
   const holdTimer = useRef<number | null>(null);
   const pressRef = useRef<WarRoomHotspotId | null>(null);
   const holdBuzzedRef = useRef(false);
+  // Hero pan + hover-zoom (8 Dec 2026): the surface is wider than
+  // a phone, so the window pans; the mouse position over the table
+  // is where the zoom leans when no hotspot is active.
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const surfaceRef = useRef<HTMLDivElement | null>(null);
+  const downPosRef = useRef<{ x: number; y: number } | null>(null);
+  const [mousePos, setMousePos] = useState<{ x: number; y: number } | null>(null);
   // Set by the pointer path when it activates, so the click that
   // follows a tap/press does not fire twice. Keyboard activation
   // fires click with no pointer events, so it still goes through.
@@ -166,6 +199,48 @@ export default function WarRoomGarage({
       holdTimer.current = null;
     }
   };
+
+  // Pointer position as % of the surface — the zoom transform
+  // lives on the surface, so the origin must be in surface
+  // coordinates (the surface is wider than the window).
+  const surfacePoint = (clientX: number, clientY: number) => {
+    const el = surfaceRef.current;
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 || r.height === 0) return null;
+    return {
+      x: Math.max(0, Math.min(100, ((clientX - r.left) / r.width) * 100)),
+      y: Math.max(0, Math.min(100, ((clientY - r.top) / r.height) * 100)),
+    };
+  };
+
+  // The zoom leans toward the thing being pointed at: the active
+  // hotspot's centre wins; otherwise the mouse position over the
+  // table; otherwise the middle of the table. Off entirely under
+  // reduced motion.
+  const zoomOrigin = activeId
+    ? warRoomHotspotCenter(activeId)
+    : (mousePos ?? { x: 50, y: 62 });
+  const zoomed = !reducedMotion() && (activeId !== null || mousePos !== null);
+
+  // The window opens on the middle of the table.
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (el) el.scrollLeft = Math.max(0, (el.scrollWidth - el.clientWidth) / 2);
+  }, []);
+
+  // Onboarding: bring the focused hotspot into view — the table
+  // pans, so a target can sit off-screen.
+  useEffect(() => {
+    if (!onboardingFocus) return;
+    const ref =
+      onboardingFocus === 'inventory'
+        ? shopHotspotRef
+        : onboardingFocus === 'map'
+          ? mapHotspotRef
+          : null;
+    ref?.current?.scrollIntoView({ inline: 'center', block: 'nearest' });
+  }, [onboardingFocus, shopHotspotRef, mapHotspotRef]);
 
   const activate = (id: WarRoomHotspotId) => {
     if (activatedRef.current) return;
@@ -213,11 +288,35 @@ export default function WarRoomGarage({
   return (
     <div>
       <div
-        className="relative aspect-video w-full touch-none select-none overflow-hidden rounded-xl border-2 border-[#4c3420] bg-[#2a1a0e]"
+        ref={scrollRef}
+        className="relative flex h-[300px] touch-pan-x select-none items-center overflow-x-auto overflow-y-hidden rounded-xl border-2 border-[#4c3420] bg-[#2a1a0e] sm:h-[340px] lg:h-[440px]"
         role="group"
-        aria-label="Gaz's garage — press and hold a spot on the war table to see where it goes, tap to go there"
+        aria-label="Gaz's garage — drag sideways to look around the war table; press and hold a spot to see where it goes, tap to go there"
         onContextMenu={(e) => e.preventDefault()}
+        onPointerMove={(e) => {
+          if (e.pointerType !== 'mouse') return;
+          const p = surfacePoint(e.clientX, e.clientY);
+          if (p) setMousePos(p);
+        }}
+        onPointerEnter={(e) => {
+          if (e.pointerType !== 'mouse') return;
+          const p = surfacePoint(e.clientX, e.clientY);
+          if (p) setMousePos(p);
+        }}
+        onPointerLeave={(e) => {
+          if (e.pointerType === 'mouse') setMousePos(null);
+        }}
       >
+        <div
+          ref={surfaceRef}
+          className="relative aspect-video w-full shrink-0"
+          style={{
+            minWidth: WAR_ROOM_SURFACE_MIN_WIDTH_PX,
+            transform: `scale(${zoomed ? WAR_ROOM_ZOOM_SCALE : 1})`,
+            transformOrigin: `${zoomOrigin.x}% ${zoomOrigin.y}%`,
+            transition: reducedMotion() ? 'none' : 'transform 300ms ease-out',
+          }}
+        >
         <img
           src={asset('/art/garage-war-room.webp')}
           alt="Gaz's garage: a war-game table with a brick oven, a radio hill, a fish tank, market stalls, a couch corner, papers and dice"
@@ -248,12 +347,13 @@ export default function WarRoomGarage({
               style={style}
               aria-label={`${hot.label} — ${captions[id]}`}
               data-testid={testids[id]}
-              className={`absolute flex touch-none items-center justify-center focus-visible:outline-2 focus-visible:outline-[#e8a33d] ${
+              className={`absolute flex touch-pan-x items-center justify-center focus-visible:outline-2 focus-visible:outline-[#e8a33d] ${
                 focus ? 'onboard-focus pointer-events-none' : ''
               }`}
               onPointerDown={(e) => {
                 if (focus) return;
                 pressRef.current = id;
+                downPosRef.current = { x: e.clientX, y: e.clientY };
                 activatedRef.current = false;
                 holdBuzzedRef.current = false;
                 setActiveId(id);
@@ -266,11 +366,27 @@ export default function WarRoomGarage({
                   }
                 }, HOLD_MS);
               }}
+              onPointerMove={(e) => {
+                // A drag is a pan, not a press: once the pointer
+                // has moved ~10 px from where it went down, cancel
+                // the press so dragging across a hotspot never
+                // navigates.
+                const down = downPosRef.current;
+                if (down && pressRef.current === id) {
+                  if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) {
+                    clearHold();
+                    pressRef.current = null;
+                    downPosRef.current = null;
+                    setActiveId(null);
+                  }
+                }
+              }}
               onPointerUp={(e) => {
                 if (e.pointerType === 'mouse' && pressRef.current !== id) return;
                 clearHold();
                 if (pressRef.current === id) {
                   pressRef.current = null;
+                  downPosRef.current = null;
                   activate(id);
                 }
                 setActiveId(null);
@@ -278,6 +394,7 @@ export default function WarRoomGarage({
               onPointerCancel={() => {
                 clearHold();
                 pressRef.current = null;
+                downPosRef.current = null;
                 setActiveId(null);
               }}
               onPointerLeave={(e) => {
@@ -287,6 +404,7 @@ export default function WarRoomGarage({
                 if (pressRef.current === id) {
                   clearHold();
                   pressRef.current = null;
+                  downPosRef.current = null;
                 }
                 if (e.pointerType === 'mouse') setActiveId(null);
               }}
@@ -336,8 +454,9 @@ export default function WarRoomGarage({
             </button>
           );
         })}
+        </div>
       </div>
-      <p className="mt-1.5 text-center text-xs text-[#cbb79b]">Press and hold a spot on the table — tap to go there.</p>
+      <p className="mt-1.5 text-center text-xs text-[#cbb79b]">Drag sideways to look around the table. Press and hold a spot — tap to go there.</p>
     </div>
   );
 }

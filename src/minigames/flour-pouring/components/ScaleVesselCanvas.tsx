@@ -74,6 +74,15 @@ export const ScaleVesselCanvas: React.FC<ScaleVesselCanvasProps> = ({
 
       onTickFrame(dt, now);
       const snap = snapshotRef.current;
+      // Stream strength, clamped: the pour now accelerates up to
+      // 10× its start rate (8 Dec 2026 pour-speed pass), but the
+      // canvas must not flood — 60 particles a frame and an 80 px
+      // ribbon would be a white blob. The stream still visibly
+      // thickens as the pour runs away, up to 2.5×.
+      const rateRatio = Math.min(
+        2.5,
+        snap.baselineRate > 0 ? snap.instantRate / snap.baselineRate : 1,
+      );
 
       // Release puff when valve closes
       if (prevPouringRef.current && !snap.pouring) {
@@ -161,7 +170,6 @@ export const ScaleVesselCanvas: React.FC<ScaleVesselCanvasProps> = ({
               vesselBottomY - 8 - Math.min(1, fillRatio) * (vesselH - 20);
 
             if (snap.pouring) {
-              const rateRatio = snap.baselineRate > 0 ? snap.instantRate / snap.baselineRate : 1;
               const spawnCount = Math.max(3, Math.round(rateRatio * 6));
               for (let i = 0; i < spawnCount; i++) {
                 const spread = hasShaky ? 12 : 4.5;
@@ -205,7 +213,6 @@ export const ScaleVesselCanvas: React.FC<ScaleVesselCanvasProps> = ({
 
             // Continuous core powder stream ribbon
             if (snap.pouring) {
-              const rateRatio = snap.baselineRate > 0 ? snap.instantRate / snap.baselineRate : 1;
               const ribbonWidth = Math.max(3, rateRatio * 8);
               const streamGrad = ctx.createLinearGradient(spoutX, spoutY, cx, flourSurfaceY);
               streamGrad.addColorStop(0, 'rgba(255, 252, 245, 0.95)');

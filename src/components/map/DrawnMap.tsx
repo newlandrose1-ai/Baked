@@ -1,5 +1,6 @@
+import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { HOME_BASE_MAP, LOCATIONS, REGULARS } from '../../game/config.ts';
+import { HOME_BASE_MAP, LOCATIONS, MAP_SURFACE_MIN_WIDTH_PX, REGULARS, mapInitialScrollLeft } from '../../game/config.ts';
 import { asset } from '../../lib/asset.ts';
 import type { GameState } from '../../game/store.ts';
 import { portraitUrls } from '../../lib/map/portraits.ts';
@@ -15,11 +16,14 @@ import { NodeGlyph } from './NodeGlyph.tsx';
  * Base to each claimed node, echoing the art's red pins and string.
  *
  * Mobile-first: at phone widths the art is too small to read at
- * full width, so the surface has a minimum width (620 px) inside a
- * horizontally pannable clipped container — you drag the map, the
- * page never scrolls sideways. At ≥640 px the surface fits the
- * container and there is nothing to pan.
- *
+ * full width, so the surface renders at least
+ * MAP_SURFACE_MIN_WIDTH_PX (900 px) inside a horizontally
+ * pannable clipped container — you drag the map, the page never
+ * scrolls sideways — and the window opens centred on Home Base,
+ * so the nodes and pins read at first glance instead of showing
+ * the whole town as a tiny postcard (8 Dec 2026, Hamish: the map
+ * opened "too zoomed out / far back"). The surface fits the
+ * container only on very wide screens; everywhere else it pans.
  * The card list in TerritoryMap stays as the accessible fallback:
  * every action on a pin is also on its card, and pins are real
  * buttons with labels. Unscouted nodes show as dimmed "?" pins —
@@ -62,14 +66,23 @@ export function DrawnMap({
   const nav = useNavigate();
   const claimed = LOCATIONS.filter((l) => game.scouted.includes(l.id));
 
+  // The window opens centred on Home Base (see config:
+  // mapInitialScrollLeft), not on the left edge.
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (el) el.scrollLeft = mapInitialScrollLeft(el.scrollWidth, el.clientWidth);
+  }, []);
+
   return (
     <figure className="mt-3" data-testid="drawn-map">
       <div
+        ref={scrollRef}
         className="relative -mx-3 overflow-x-auto overflow-y-hidden rounded-none border-y-2 border-[#4c3420] sm:mx-0 sm:rounded-xl"
         style={{ scrollbarWidth: 'thin' }}
         aria-label="Map of Pane De-Casey — drag sideways to pan"
       >
-        <div className="relative aspect-[1280/853] min-w-[620px] sm:min-w-0">
+        <div className="relative aspect-[1280/853]" style={{ minWidth: MAP_SURFACE_MIN_WIDTH_PX }}>
           <img
             src={asset('/art/map.webp')}
             alt="Hand-drawn map of Pane De-Casey: a parchment town with a river running through it and the bakery at the bottom"
@@ -196,7 +209,7 @@ export function DrawnMap({
       </div>
       <figcaption className="mt-1.5 flex flex-wrap items-baseline justify-between gap-2 text-xs text-[#cbb79b]">
         <span>Tap a pin to case the joint. Red string runs from Home Base to claimed turf.</span>
-        <span className="sm:hidden">Drag sideways to pan the map.</span>
+        <span>Drag sideways to pan the map.</span>
       </figcaption>
     </figure>
   );

@@ -569,3 +569,31 @@ First pass of the UX optimisation (spec: `docs/AUDIT-UX-2026-12-08.md`).
   been watched on a real phone yet. The live Pages site is the
   route to a real check; this build has not been uploaded to
   gh-pages yet.
+
+## Hero zoom + fast pour (8 Dec 2026, evening)
+
+- **Verified by test + build:** lint passes; 86/86 tests (75 + 4
+  new war-room/map framing tests + 7 new pour tests — the pour
+  tests simulate the clock: rate doubles every 800 ms, a full
+  hold on 500 g crosses the band top in ~2.5 s, a 100 ms tap
+  pours ~6 g, feathering lands in the band, the rate caps at
+  600 g/s); build passes; `dist/` has no root-absolute asset
+  refs; the new strings ("Drag sideways to look around the
+  table", "Feather it") and the 1.12 zoom scale are in the
+  built JS.
+- **Still NOT browser-verified:** the zoom feel under a real
+  finger (does the 1.12× lean read as a bird's-eye hover, or
+  just a wobble?), hotspot positions in the new pannable framing
+  (the rects were measured against the full image; the window
+  crops the top/bottom ~6% and the sides pan), the pan-vs-tap
+  feel (does a drag across a hotspot ever navigate? does the
+  10 px threshold feel right?), the map's new default framing
+  (900 px surface centred on Home Base — is the first view the
+  right one?), the one-viewport claim for the garage with the
+  taller window (300 px image + Hud + Gaz line + 3 order rows
+  + End Day ≈ 700 px on Day 1 by code estimate, ~750 px once
+  "Last night" exists), and the pour speed feel (is 60 g/s
+  doubling every 800 ms too fast to feather on a real phone,
+  or still too slow?). None of it has been watched on a real
+  phone yet. The live Pages site is the route to a real check;
+  this build has not been uploaded to gh-pages yet.

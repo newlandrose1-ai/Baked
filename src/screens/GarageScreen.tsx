@@ -220,7 +220,7 @@ export default function GarageScreen() {
             row (not floating over End Day anymore) and its tip
             bubble opens upward over the table. */}
         <div className="mt-3 flex items-center gap-2" aria-label="Gaz" data-testid="gaz-card">
-          <GazAvatar className="h-12 w-12" />
+          <GazAvatar className="h-10 w-10 sm:h-12 sm:w-12" />
           <p className="min-w-0 flex-1 text-[15px] italic leading-snug text-[#efdcbf]" data-testid="gaz-line">“{onboardingActive ? 'Hang on, let me show you round.' : idleLine}”</p>
           <div className="relative shrink-0">
             {tipOpen && tip !== null && !onboardingActive && (

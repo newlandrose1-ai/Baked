@@ -2,6 +2,11 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Check, Hand, Eye, Info, Volume2, VolumeX, RotateCcw } from 'lucide-react';
 import { BIBLE_TOLERANCE_FRACTION } from '../../game/rules.ts';
+import {
+  POUR_MAX_RATE_G_PER_S,
+  POUR_RAMP_DOUBLING_MS,
+  POUR_START_RATE_G_PER_S,
+} from '../../game/config.ts';
 import { settleOrder } from '../../game/engine.ts';
 import { store, useStore } from '../../game/store.ts';
 import { Hud } from '../../components/Hud.tsx';
@@ -105,6 +110,9 @@ function OrderTicket({
         <p>
           <strong className="text-[#1C1917]">Manual commit:</strong> There is no auto-success. Decide when to stop and press Submit.
         </p>
+        <p>
+          <strong className="text-[#1C1917]">Feather it:</strong> The pour runs away fast — it doubles speed the longer you hold. Tap in short bursts to walk up to the line.
+        </p>
         {modifiers.length > 0 && (
           <div className="pt-2 border-t border-[#E5DEC9] space-y-1.5">
             {modifiers.map((m) => (
@@ -143,8 +151,9 @@ export default function FlourPouringGame() {
   // visual-consistency sweep): Shaky Hands / Cheap Scale were a
   // prototype harness that changed a real order's difficulty — a
   // back door in the day loop. In order mode the pour is always
-  // clean: linear 42 g/s, true scale readout. Practice presets
-  // keep the toggles; they are the demo harness, not a real order.
+  // clean: an accelerating pour from the POUR_* start rate, true
+  // scale readout. Practice presets keep the toggles; they are
+  // the demo harness, not a real order.
   const effectiveModifiers = orderMode ? EMPTY_MODIFIERS : modifiers;
 
   const activePreset = ORDER_PRESETS[presetIndex];
@@ -159,7 +168,17 @@ export default function FlourPouringGame() {
   const band = computeToleranceBand(order);
 
   const engineRef = useRef<FlourPouringEngine>(
-    new FlourPouringEngine(order, effectiveModifiers, {}, {}, performance.now())
+    new FlourPouringEngine(
+      order,
+      effectiveModifiers,
+      {
+        startRateGPerSec: POUR_START_RATE_G_PER_S,
+        rampDoublingMs: POUR_RAMP_DOUBLING_MS,
+        maxRateGPerSec: POUR_MAX_RATE_G_PER_S,
+      },
+      {},
+      performance.now(),
+    )
   );
   const snapshotRef = useRef<EngineSnapshot>({
     actualWeight: 0,

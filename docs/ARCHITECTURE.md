@@ -82,7 +82,17 @@ Each minigame is a self-contained component with a result callback:
   from the game, bible ±7.5% band) and settles through the engine on
   submit; without one it plays a practice preset. `evaluatePour()` /
   `calculateImpliedEconomy()` are still pure — the engine owns the
-  state change.
+  state change. **Pour speed (8 Dec 2026, Hamish: "way too fucking
+  slow"):** the pour is NOT a slow linear trickle. It starts at
+  `POUR_START_RATE_G_PER_S` (60 g/s) and doubles every
+  `POUR_RAMP_DOUBLING_MS` (800 ms) of continuous hold, capped at
+  `POUR_MAX_RATE_G_PER_S` (600 g/s) — a full hold on a 500 g order
+  blows past the band top in ~2.5 s, while a ~100 ms tap pours only
+  ~6 g, so precision is feathering (short bursts), not waiting.
+  Releasing resets the ramp. The rates are TUNABLE in config.ts;
+  the band, prices and settlement are untouched. The canvas stream
+  and the pour hiss follow the live rate (clamped, so a 10× rate
+  does not flood the canvas or saturate the sound).
 - **Salt Bagging** — `SaltBaggingGame` also reads `?order=<id>`. In
   order mode the demo queue is replaced by the single game order and
   the bench's coarse-salt stock is the game's salt. Its
@@ -119,10 +129,13 @@ red string from Home Base (the bakery, bottom-centre) to each
 claimed node. Regulars show on their pins (Wesley's portrait;
 initial discs for Tony/Nigel), stationed workers as a count
 badge, pending orders as a "!" badge. Tapping a pin opens the
-same NodeSheet as tapping its card. On phones the surface is
-620 px wide inside a horizontally pannable clipped container
-(the page never scrolls sideways); at ≥640 px it fits the
-container. The cards below stay as the accessible fallback.
+same NodeSheet as tapping its card. On phones the surface renders
+at least 900 px wide (`MAP_SURFACE_MIN_WIDTH_PX`, TUNABLE) inside
+a horizontally pannable clipped container (the page never scrolls
+sideways) and the window opens centred on Home Base, so the art
+and pins read at first glance instead of showing the whole town
+as a tiny postcard (8 Dec 2026, Hamish: the map opened "too
+zoomed out / far back"). The cards below stay as the accessible fallback.
 
 Two bible-grounded systems live on the map:
 - **The Landmark Board** (`ChecklistPanel`, `engine.checklistProgress`):
@@ -187,10 +200,27 @@ single source for day/cash/salt/flour/AP, and its anchors
 Seven hotspots at fixed % rects in config.ts
 (`WAR_ROOM_HOTSPOTS`, same pattern as the map pin positions);
 a hotspot's own screen evolves without the table being
-redesigned. Every rect is at least a 44 px tap target at 360 px
-wide, and no two overlap — enforced by
-`src/game/warRoom.test.ts`. Rects were measured by eye from
-the supplied art and have never been verified on a real phone.
+redesigned. Every rect is at least a 44 px tap target on the
+hero surface (600 px minimum width — enforced by
+`src/game/warRoom.test.ts`), and no two overlap. Rects were
+measured by eye from the supplied art and have never been
+verified on a real phone.
+
+**Hero framing + hover-zoom (8 Dec 2026):** the table is the
+star, not a tiny postcard. The surface renders at least 600 px
+wide (`WAR_ROOM_SURFACE_MIN_WIDTH_PX`, TUNABLE) inside a
+horizontally pannable window (300 px tall on phones), so the
+table is ~1.7× the size it was at full width, and the window
+opens on the middle of the table — drag sideways to look around
+(the desk and the door are one drag away; onboarding scrolls
+its target into view). Hovering the tabletop zooms slightly
+into it (1.12×, `WAR_ROOM_ZOOM_SCALE`, TUNABLE) — a lean over
+the battlefield, on a slightly bird's-eye feel. The zoom is a
+CSS scale on the surface element that carries BOTH the image
+and the hotspots, so the markers never drift off their table
+features; it leans toward the thing being pointed at (the
+active hotspot's centre, else the mouse position) and is off
+under reduced motion.
 
 | Table feature | Hotspot | Destination |
 |---|---|---|
@@ -202,14 +232,19 @@ the supplied art and have never been verified on a real phone.
 | Couch corner, bottom-right | `collectibles` (64, 70, 15, 26) | Hard Rubbish panel (the collection) |
 | Papers + dice, left | `desk` (7, 52, 14, 24) | Desk sheet (resumes, payroll, hiring) |
 
-**Interaction:** hover (pointer: fine) highlights the marker
-and shows its label chip; press-and-hold (~250 ms) highlights
+**Interaction:** hover (pointer: fine) highlights the marker,
+shows its label chip, and zooms the table toward the pointer;
+press-and-hold (~250 ms) highlights + zooms toward the hotspot
 + fires a ~12 ms `navigator.vibrate` pulse; a plain tap
 navigates with a brief highlight + the same pulse — a hold is
-never required to go somewhere. Keyboard: focus shows the
-label, Enter/Space activates. `touch-action: none` + a
-suppressed context menu keep a long press from scrolling or
-opening the browser menu; the marker ring pulses (`.hotspot-ping`,
+never required to go somewhere. A pointer that moves ~10 px
+from where it went down is a pan, not a press — dragging
+across a hotspot never navigates. Keyboard: focus shows the
+label, Enter/Space activates. `touch-action: pan-x` on the
+surface and the buttons lets a horizontal drag pan the table
+(`touch-action: none` would have killed panning); a suppressed
+context menu keeps a long press from opening the browser menu.
+The marker ring pulses (`.hotspot-ping`,
 off under reduced motion, as is the haptic). The haptic is
 gated on `prefers-reduced-motion` only — the Menu's SFX setting
 lives only in Menu state and is not reachable from the garage
