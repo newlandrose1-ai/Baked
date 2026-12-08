@@ -1,0 +1,37 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { TerritoryMap } from "@/components/map/TerritoryMap";
+import { portraitUrls } from "@/lib/map/portraits";
+
+const portraitPreloads = Object.values(portraitUrls).map((href) => ({
+  rel: "preload" as const, as: "image" as const, href, type: "image/webp",
+}));
+
+export const Route = createFileRoute("/")({
+  head: () => ({
+    links: portraitPreloads,
+    meta: [
+      { title: "Baked — Territory Map" },
+      { name: "description", content: "Explore the district: bakeries, territories and your Bakery Supply Business." },
+      { property: "og:title", content: "Baked — Territory Map" },
+      { property: "og:description", content: "Explore the district: bakeries, territories and your Bakery Supply Business." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: Index,
+});
+
+function Index() {
+  return (
+    <main className="mx-auto min-h-screen max-w-7xl px-3 py-4 sm:px-6 sm:py-8">
+      <header className="mb-4 flex items-end justify-between gap-4">
+        <div>
+          <h1 className="font-display text-4xl font-bold tracking-wide text-paper sm:text-5xl">Baked</h1>
+          <p className="text-sm text-muted-foreground">District map · territories &amp; bakeries</p>
+        </div>
+        <div className="plate hidden rounded-sm px-4 py-2 text-sm text-paper sm:block">District register · 13 locations</div>
+      </header>
+      <TerritoryMap />
+    </main>
+  );
+}
