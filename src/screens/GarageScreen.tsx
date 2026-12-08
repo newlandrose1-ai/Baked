@@ -1,26 +1,27 @@
 /**
  * Gaz's garage: the home hub after the intro.
  *
- * Tabbed single viewport (8 Dec 2026, garage tabs pass — see
- * docs/AUDIT-UX-2026-12-08.md): Room | Today | Desk under the
- * sticky Hud. One tab at a time, each fitting one phone viewport
- * with no scrolling. Tabs are local UI state — the save shape
- * does not change. Relevance rule: each tab shows only what the
- * player needs for that job; no number appears twice (the Hud is
- * the single source for day/cash/salt/flour/AP — the old "Stock
- * & cash" section was deleted as pure duplication, its testids
- * moved to the Hud). First visit runs Gaz's short walkthrough
- * (src/game/onboarding.ts); the cat stays quiet until it's done.
+ * War-room table (8 Dec 2026 — replaces the Room | Today | Desk
+ * tabs and the code-drawn SVG room, per Hamish's direction):
+ * the supplied war-room art is the menu surface, and every
+ * feature on the table is a hotspot that navigates or opens a
+ * bottom sheet (see src/components/WarRoomGarage.tsx). One
+ * screen, one viewport, no scrolling: the table, Gaz's line,
+ * a compact orders strip, the "Last night" summary, and End Day
+ * pinned at the bottom. The Hud is the single source for
+ * day/cash/salt/flour/AP. First visit runs Gaz's short
+ * walkthrough (src/game/onboarding.ts); the cat stays quiet
+ * until it's done.
  */
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { X } from 'lucide-react';
-import { OvenPanel, RubbishPanel, WholesalerPanel } from '../components/GaragePanels.tsx';
-import GarageRoom from '../components/GarageRoom.tsx';
+import { DeskPanel, OvenPanel, RubbishPanel, WholesalerPanel } from '../components/GaragePanels.tsx';
 import { GarageZoneSheet } from '../components/GarageZoneSheet.tsx';
 import { Hud } from '../components/Hud.tsx';
+import WarRoomGarage from '../components/WarRoomGarage.tsx';
 import { asset } from '../lib/asset.ts';
-import type { GarageZoneId } from '../game/config.ts';
+import { WAR_ROOM_HOTSPOTS, type WarRoomHotspotId } from '../game/config.ts';
 import * as C from '../game/config.ts';
 import { buyFlour, buySalt, canStartShift, endDay, hireWorker, todaysOrders } from '../game/engine.ts';
 import {
@@ -85,14 +86,6 @@ const GazAvatar = ({ className }: { className?: string }) => (
   <SheetCrop {...GAZ} label="Gaz" className={`shrink-0 rounded-lg border-2 border-[#b88a4a]/70 ${className ?? ''}`} />
 );
 
-type GarageTab = 'room' | 'today' | 'desk';
-
-const TAB_LABELS: Record<GarageTab, string> = {
-  room: 'Room',
-  today: 'Today',
-  desk: 'Desk',
-};
-
 export default function GarageScreen() {
   const nav = useNavigate();
   const { game } = useStore();
@@ -103,36 +96,23 @@ export default function GarageScreen() {
   const [flash, setFlash] = useState<{ ok: boolean; text: string } | null>(null);
   const [tip, setTip] = useState<number | null>(null);
   const [tipOpen, setTipOpen] = useState(false);
-  const [panel, setPanel] = useState<'wholesaler' | 'oven' | 'rubbish' | null>(null);
-  const [deskHighlight, setDeskHighlight] = useState(false);
-  const deskTimer = useRef<number | null>(null);
-  // Tabs are local UI state (useState, NOT GameState — the save
-  // shape must not change). While the walkthrough is active the
-  // Room tab is forced: both onboarding targets are zone buttons
-  // on the Room tab, so the target must exist in the DOM.
-  const [tab, setTab] = useState<GarageTab>('room');
-  const visibleTab: GarageTab = onboardingActive ? 'room' : tab;
-  // The day summary is a collapsible "Last night" section on the
-  // Today tab — collapsed by default, directly above End Day, so
-  // the feedback lands where the player is looking.
+  const [panel, setPanel] = useState<'wholesaler' | 'oven' | 'rubbish' | 'desk' | null>(null);
+  // The day summary is a collapsible "Last night" section directly
+  // above End Day, so the feedback lands where the player is
+  // looking.
   const [summaryOpen, setSummaryOpen] = useState(false);
-  // Onboarding re-point (8 Dec 2026, garage hub pass): the walkthrough's
-  // 'inventory' step now targets the Wholesaler zone and 'map' the
-  // Dispatch zone — the refs live on the room's zone buttons.
-  const inventoryRef = useRef<HTMLButtonElement>(null);
-  const mapRef = useRef<HTMLButtonElement>(null);
-  const deskRef = useRef<HTMLElement>(null);
+  // Onboarding re-point (8 Dec 2026, war-room pass): the
+  // walkthrough's 'inventory' step now targets the shop hotspot
+  // and 'map' the map hotspot — the refs live on the table's
+  // hotspot buttons, which are always in the DOM (no tabs to
+  // force anymore).
+  const shopHotspotRef = useRef<HTMLButtonElement>(null);
+  const mapHotspotRef = useRef<HTMLButtonElement>(null);
   const ctaRef = useRef<HTMLButtonElement>(null);
 
-  // Clear the Desk highlight timer on unmount.
-  useEffect(() => () => {
-    if (deskTimer.current !== null) window.clearTimeout(deskTimer.current);
-  }, []);
-
-  // The walkthrough's target is always visible (the Room tab is
-  // forced while onboarding is active and the layout does not
-  // scroll), so there is nothing to scroll into view — just focus
-  // the CTA.
+  // The walkthrough's target is always visible (the table does
+  // not scroll), so there is nothing to scroll into view — just
+  // focus the CTA.
   useEffect(() => {
     if (!step) return;
     ctaRef.current?.focus({ preventScroll: true });
@@ -170,31 +150,18 @@ export default function GarageScreen() {
     return { ok: r.ok, text: r.ok ? (r.message ?? 'Bought flour.') : r.reason };
   };
 
-  // Zone taps: Dispatch navigates to the map, the Aquarium Wall
-  // opens the Glass Palace (the Fishtank app, an optional side
-  // feature — no AP, no cost, not part of the day loop), Desk
-  // switches to the Desk tab, the other three open their panel.
-  // While the walkthrough is active, zone taps are ignored — the
-  // dialog is the interaction, and a tap that silently did
+  // Hotspot taps: routes navigate, panels open as bottom sheets.
+  // While the walkthrough is active, hotspot taps are ignored —
+  // the dialog is the interaction, and a tap that silently did
   // nothing (or left the garage mid-step) would be worse.
-  const handleZone = (zone: GarageZoneId) => {
+  const handleHotspot = (id: WarRoomHotspotId) => {
     if (onboardingActive) return;
-    if (zone === 'aquarium') {
-      nav('/minigames/aquarium');
+    const dest = WAR_ROOM_HOTSPOTS[id].dest;
+    if (dest.kind === 'route') {
+      nav(dest.to);
       return;
     }
-    if (zone === 'dispatch') {
-      nav('/map');
-      return;
-    }
-    if (zone === 'desk') {
-      setTab('desk');
-      setDeskHighlight(true);
-      if (deskTimer.current !== null) window.clearTimeout(deskTimer.current);
-      deskTimer.current = window.setTimeout(() => setDeskHighlight(false), 1600);
-      return;
-    }
-    if (zone === 'wholesaler' || zone === 'oven' || zone === 'rubbish') setPanel(zone);
+    setPanel(dest.panel);
   };
 
   const onEndDay = () => {
@@ -213,7 +180,6 @@ export default function GarageScreen() {
   // order's actual regular and where they are today.
   const orders = todaysOrders(game);
   const pendingOrder = orders.find((o) => o.status === 'pending');
-  const pendingCount = orders.filter((o) => o.status === 'pending').length;
   // The hiring shift gate (8 Dec 2026, v2 merge): the Desk button
   // asks the engine before offering the shift — same rule as the
   // Recruit Location sheet and the minigame itself.
@@ -239,201 +205,120 @@ export default function GarageScreen() {
       <Hud game={game} />
 
       <main className="relative mx-auto flex w-full max-w-md flex-1 flex-col px-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 lg:max-w-4xl">
-        {/* Tabs: one tab at a time, each fitting one phone viewport.
-            The dead pb-28/pb-64 bottom padding is gone with the
-            scroll — the layout fits, so nothing needs pushing up.
-            WARMED 8 Dec 2026 (visual-consistency sweep): the tab
-            bar was black/40 — now warm dark brown, same family
-            as the map and salt screens. */}
-        <div role="tablist" aria-label="Garage sections" className="mb-3 grid grid-cols-3 gap-1 rounded-xl border border-[#4c3420] bg-[#1d130c]/70 p-1">
-          {(['room', 'today', 'desk'] as GarageTab[]).map((id) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={visibleTab === id}
-              data-testid={`garage-tab-${id}`}
-              onClick={() => setTab(id)}
-              className={`flex min-h-[44px] items-center justify-center gap-1 rounded-lg px-2 text-sm font-semibold ${
-                visibleTab === id ? 'bg-[#e29d3e] text-[#241914]' : 'text-[#d9c4a6] hover:bg-white/5'
-              }`}
-            >
-              {TAB_LABELS[id]}
-              {id === 'today' && pendingCount > 0 && (
-                <span className="font-mono text-xs" aria-label={`${pendingCount} pending orders`}>· {pendingCount}</span>
-              )}
-            </button>
-          ))}
-        </div>
+        {/* The war-room table: the whole garage menu is one image
+            with hotspots. No tabs — every destination is a feature
+            on the table. */}
+        <WarRoomGarage
+          game={game}
+          onHotspot={handleHotspot}
+          onboardingFocus={step?.target ?? null}
+          shopHotspotRef={shopHotspotRef}
+          mapHotspotRef={mapHotspotRef}
+        />
 
-        {/* Room tab: the room + Gaz's line only. Nothing else.
-            On desktop the room stays a readable column (max-w-lg)
-            instead of scaling to the full 4xl shell — the room is
-            drawn for phone width. The tab fills the viewport
-            (8 Dec 2026 sweep): Gaz's line sits at the bottom so
-            the room doesn't leave a black void under it. */}
-        {visibleTab === 'room' && (
-          <div className="mx-auto flex w-full max-w-md flex-1 flex-col lg:max-w-lg">
-            <GarageRoom
-              game={game}
-              onZone={handleZone}
-              onboardingFocus={step?.target ?? null}
-              inventoryZoneRef={inventoryRef}
-              mapZoneRef={mapRef}
-            />
-            <div className="mt-auto flex items-center gap-2 pt-3" aria-label="Gaz" data-testid="gaz-card">
-              <GazAvatar className="h-12 w-12" />
-              <p className="min-w-0 text-[15px] italic leading-snug text-[#efdcbf]" data-testid="gaz-line">“{onboardingActive ? 'Hang on, let me show you round.' : idleLine}”</p>
-            </div>
-          </div>
-        )}
-
-        {/* Today tab: compact order rows, the "Last night" summary
-            directly above End Day, End Day pinned at the bottom.
-            Stock lives in the Hud and the Wholesaler panel — the
-            old Stock & cash section was deleted as duplication. */}
-        {visibleTab === 'today' && (
-          <section aria-label="Today's orders" data-testid="garage-orders" className="flex flex-1 flex-col">
-            {orders.length === 0 && <p className="text-sm text-[#d9c4a6]">No orders today.</p>}
-            <ul className="space-y-2">
-              {orders.map((o) => (
-                <li key={o.id} className="neon-card rounded-xl p-2">
-                  <div className="flex min-h-[44px] items-center gap-2">
-                    <span className="min-w-0 flex-1 truncate font-semibold text-[#fbe6cc]">
-                      {o.customerName} · {o.targetWeight} g {o.kind === 'flour' ? 'loaf' : 'salt bag'} · <span className="font-mono">${o.price}</span>
-                    </span>
-                    {o.status === 'pending' ? (
-                      <button
-                        type="button"
-                        onClick={() => nav(o.kind === 'flour' ? `/minigames/flour?order=${o.id}` : `/minigames/salt?order=${o.id}`)}
-                        className="btn-primary min-h-[44px] shrink-0 px-3"
-                        aria-label={`Bake ${o.customerName}'s order`}
-                      >
-                        Bake it
-                      </button>
-                    ) : (
-                      <span className="shrink-0 text-[11px] text-[#cbb79b]">{o.status}</span>
-                    )}
-                  </div>
-                  <p className="flex min-h-[44px] flex-wrap items-center gap-x-1 text-xs text-[#cbb79b]">
-                    <button
-                      type="button"
-                      onClick={() => nav(`/map?node=${o.locationId}`)}
-                      className="inline-flex min-h-[44px] items-center font-semibold text-[#e8a33d] underline decoration-dotted underline-offset-2"
-                    >
-                      {o.locationName}
-                    </button>
-                    <span>
-                      · loyalty <span className="font-mono">{game.loyalty[o.regularId] ?? 0}</span> · tells <span className="font-mono">{game.tells[o.regularId] ?? 0}/3</span>
-                    </span>
-                    {o.status !== 'pending' && o.deliveredGrams !== null && (
-                      <span>
-                        · delivered <span className="font-mono">{o.deliveredGrams} g</span> · {o.outcome?.replace('-', ' ')} · earned <span className="font-mono">${o.revenue ?? 0}</span>
-                      </span>
-                    )}
-                  </p>
-                </li>
-              ))}
-            </ul>
-            {game.daySummary && (
-              <div className="neon-card mt-2 rounded-xl" data-testid="day-summary">
-                <button
-                  type="button"
-                  onClick={() => setSummaryOpen((v) => !v)}
-                  aria-expanded={summaryOpen}
-                  className="flex min-h-[44px] w-full items-center justify-between gap-2 px-3 text-left"
-                >
-                  <span className="font-serif-baked text-base font-bold text-[#fbe6cc]">Last night</span>
-                  <span className="text-xs text-[#cbb79b]">{summaryOpen ? '▾ hide' : '▸ show'}</span>
+        {/* Gaz's line + the cat. The cat sits at the end of this
+            row (not floating over End Day anymore) and its tip
+            bubble opens upward over the table. */}
+        <div className="mt-3 flex items-center gap-2" aria-label="Gaz" data-testid="gaz-card">
+          <GazAvatar className="h-12 w-12" />
+          <p className="min-w-0 flex-1 text-[15px] italic leading-snug text-[#efdcbf]" data-testid="gaz-line">“{onboardingActive ? 'Hang on, let me show you round.' : idleLine}”</p>
+          <div className="relative shrink-0">
+            {tipOpen && tip !== null && !onboardingActive && (
+              <div className="speech-bubble fade-in absolute bottom-full right-0 mb-2 w-[min(17rem,calc(100vw-2rem))] rounded-xl bg-[#f6ead5] px-3 py-2 pr-12 text-sm text-[#2a1a0e] shadow-xl" role="status" data-testid="cat-tip">
+                <button type="button" onClick={() => setTipOpen(false)} className="absolute right-0.5 top-0.5 flex min-h-[44px] min-w-[44px] items-center justify-center rounded text-[#6b5236]" aria-label="Close tip">
+                  <X className="h-3.5 w-3.5" />
                 </button>
-                {summaryOpen && (
-                  <ul className="list-disc border-t border-[#4c3420] px-3 py-2 pl-8 text-sm text-[#d9c4a6]">
-                    {game.daySummary.map((line, i) => (
-                      <li key={i}>{line}</li>
-                    ))}
-                  </ul>
-                )}
+                {CAT_TIPS[tip]}
               </div>
             )}
-            <div className="mt-auto pt-2">
-              <button type="button" onClick={onEndDay} className="btn-ghost flex min-h-[56px] w-full items-center justify-center gap-2" data-testid="garage-end-day">
-                End Day {game.day} → Day {game.day + 1}
-              </button>
-              {flashEl}
-            </div>
-          </section>
-        )}
+            <button
+              type="button"
+              onClick={pokeCat}
+              aria-disabled={onboardingActive}
+              aria-label={onboardingActive ? 'The cat is listening to Gaz' : 'Poke the cat for a tip'}
+              title={onboardingActive ? 'Busy listening to Gaz' : 'Tap for a tip'}
+              className={`rounded-full border-2 border-[#b88a4a] shadow-lg ${onboardingActive ? 'opacity-60' : ''}`}
+              data-testid="garage-cat"
+            >
+              <CatGlyph className={`h-12 w-12 rounded-full ${onboardingActive ? '' : 'cat-bob'}`} />
+            </button>
+          </div>
+        </div>
 
-        {/* Desk tab: the whole Desk, no scroll to reach it.
-            The hiring button is pinned at the bottom (8 Dec 2026
-            sweep) so a bare Desk doesn't leave a void. */}
-        {visibleTab === 'desk' && (
-          <section
-            ref={deskRef}
-            className={`neon-card flex flex-1 flex-col rounded-xl p-3 ${deskHighlight ? 'onboard-focus' : ''}`}
-            aria-label="The Desk"
-            data-testid="garage-desk"
-          >
-            <h2 className="mb-2 font-serif-baked text-lg font-bold text-[#fbe6cc]">The Desk</h2>
-            <p className="mb-1 text-xs text-[#cbb79b]">Ledger — not yet. The hiring half is real; the ledger and profile stats (bible §9) are not built yet.</p>
-            <p className="text-sm text-[#cbb79b]">
-              {shiftGate.ok
-                ? `Hiring shifts: ${shiftsLeft} left today · ${C.SHIFT_AP_COST} AP a shift · ${game.resumePile.length} resumes in the folder.`
-                : shiftGate.reason}
-            </p>
-            {game.keptResumes.length === 0 && game.workers.length === 0 && (
-              <p className="text-sm text-[#d9c4a6]">
-                No resumes yet — run a hiring shift below and keep the ones worth their day rate.
-              </p>
-            )}
-            {game.keptResumes.length > 0 && (
-              <ul className="mt-2 space-y-2">
-                {game.keptResumes.map((r) => (
-                  <li key={r.id} className="flex items-center justify-between gap-2 rounded-lg border border-[#4c3420] bg-black/35 p-2">
-                    <span className="min-w-0 text-sm">
-                      <span className="block truncate"><strong>{r.name}</strong> · {r.role}</span>
-                      <span className="block text-xs text-[#cbb79b]">skill <span className="font-mono">{r.skill}/5</span> · <span className="font-mono">${r.rate}</span>/day · {r.verdict}</span>
-                    </span>
-                    <button type="button" onClick={() => onHire(r.id)} className="btn-primary min-h-[44px] shrink-0 px-3">
-                      Hire
+        {/* Today's orders, as a compact strip — one line per order.
+            The order's name is the map link (tap it to see where
+            the customer is today); Bake it goes straight to the
+            minigame. Full detail (location, loyalty, tells) lives
+            in the Oven panel, one tap on the oven away. */}
+        <section aria-label="Today's orders" data-testid="garage-orders" className="mt-3">
+          {orders.length === 0 && <p className="text-sm text-[#d9c4a6]">No orders today.</p>}
+          <ul className="space-y-2">
+            {orders.map((o) => (
+              <li key={o.id} className="neon-card rounded-xl px-2 py-1">
+                <div className="flex min-h-[44px] items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => nav(`/map?node=${o.locationId}`)}
+                    className="min-w-0 flex-1 truncate text-left text-sm font-semibold text-[#fbe6cc]"
+                    aria-label={`${o.customerName}'s order at ${o.locationName} — show on map`}
+                  >
+                    {o.customerName} · {o.targetWeight} g {o.kind === 'flour' ? 'loaf' : 'salt bag'} · <span className="font-mono">${o.price}</span>
+                  </button>
+                  {o.status === 'pending' ? (
+                    <button
+                      type="button"
+                      onClick={() => nav(o.kind === 'flour' ? `/minigames/flour?order=${o.id}` : `/minigames/salt?order=${o.id}`)}
+                      className="btn-primary min-h-[44px] shrink-0 px-3"
+                      aria-label={`Bake ${o.customerName}'s order`}
+                    >
+                      Bake it
                     </button>
-                  </li>
+                  ) : (
+                    <span className="shrink-0 text-[11px] text-[#cbb79b]">
+                      {o.status}{o.deliveredGrams !== null ? ` · ${o.deliveredGrams} g · $${o.revenue ?? 0}` : ''}
+                    </span>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {/* "Last night" — collapsed by default, directly above End
+            Day, so the feedback lands where the player is looking. */}
+        {game.daySummary && (
+          <div className="neon-card mt-2 rounded-xl" data-testid="day-summary">
+            <button
+              type="button"
+              onClick={() => setSummaryOpen((v) => !v)}
+              aria-expanded={summaryOpen}
+              className="flex min-h-[44px] w-full items-center justify-between gap-2 px-3 text-left"
+            >
+              <span className="font-serif-baked text-base font-bold text-[#fbe6cc]">Last night</span>
+              <span className="text-xs text-[#cbb79b]">{summaryOpen ? '▾ hide' : '▸ show'}</span>
+            </button>
+            {summaryOpen && (
+              <ul className="list-disc border-t border-[#4c3420] px-3 py-2 pl-8 text-sm text-[#d9c4a6]">
+                {game.daySummary.map((line, i) => (
+                  <li key={i}>{line}</li>
                 ))}
               </ul>
             )}
-            {game.workers.length > 0 && (
-              <div className="mt-2">
-                <p className="text-sm font-semibold text-[#fbe6cc]">On the payroll:</p>
-                <ul className="mt-1 space-y-1 text-sm text-[#d9c4a6]">
-                  {game.workers.map((w) => (
-                    <li key={w.id}>
-                      {w.name} · skill <span className="font-mono">{w.skill}/5</span> · <span className="font-mono">${w.rate}</span>/day ·{' '}
-                      {w.stationedAt ? `stationed at ${w.stationedAt}` : 'unstationed — station them from the Map'}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            <div className="mt-auto pt-3">
-              <button
-                type="button"
-                onClick={() => nav('/minigames/hiring')}
-                disabled={!shiftGate.ok}
-                className="btn-ghost min-h-[44px] w-full px-4 disabled:opacity-50"
-              >
-                {shiftGate.ok
-                  ? `Run the Hiring Pile · ${C.SHIFT_AP_COST} AP`
-                  : 'No hiring shift left today'}
-              </button>
-              {flashEl}
-            </div>
-          </section>
+          </div>
         )}
+
+        {/* End Day, pinned at the bottom of the screen. */}
+        <div className="mt-auto pt-2">
+          <button type="button" onClick={onEndDay} className="btn-ghost flex min-h-[56px] w-full items-center justify-center gap-2" data-testid="garage-end-day">
+            End Day {game.day} → Day {game.day + 1}
+          </button>
+          {flashEl}
+        </div>
       </main>
 
-      {/* Zone panels — Wholesaler, Oven, Hard Rubbish. The sheet
-          pattern is the map's NodeSheet; every panel returns to the
-          garage with "← Back to the garage". */}
+      {/* Hotspot panels — Wholesaler, Oven, Hard Rubbish, Desk.
+          The sheet pattern is the map's NodeSheet; every panel
+          returns to the garage with "← Back to the garage". */}
       {panel === 'wholesaler' && (
         <GarageZoneSheet title="Wholesaler" tagline="Home Base tab · ingredients only" accent="#e8a33d" onClose={() => setPanel(null)}>
           <WholesalerPanel game={game} onBuySalt={onBuySalt} onBuyFlour={onBuyFlour} />
@@ -449,29 +334,11 @@ export default function GarageScreen() {
           <RubbishPanel speakerFound={game.speakerFound} />
         </GarageZoneSheet>
       )}
-
-      {/* The cat */}
-      <div className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] right-3 z-30 flex flex-col items-end">
-        {tipOpen && tip !== null && !onboardingActive && (
-          <div className="speech-bubble fade-in mb-2 max-w-[min(17rem,calc(100vw-2rem))] rounded-xl bg-[#f6ead5] px-3 py-2 pr-12 text-sm text-[#2a1a0e] shadow-xl" role="status" data-testid="cat-tip">
-            <button type="button" onClick={() => setTipOpen(false)} className="absolute right-0.5 top-0.5 flex min-h-[44px] min-w-[44px] items-center justify-center rounded text-[#6b5236]" aria-label="Close tip">
-              <X className="h-3.5 w-3.5" />
-            </button>
-            {CAT_TIPS[tip]}
-          </div>
-        )}
-        <button
-          type="button"
-          onClick={pokeCat}
-          aria-disabled={onboardingActive}
-          aria-label={onboardingActive ? 'The cat is listening to Gaz' : 'Poke the cat for a tip'}
-          title={onboardingActive ? 'Busy listening to Gaz' : 'Tap for a tip'}
-          className={`rounded-full border-2 border-[#b88a4a] shadow-lg ${onboardingActive ? 'opacity-60' : ''}`}
-          data-testid="garage-cat"
-        >
-          <CatGlyph className={`h-14 w-14 rounded-full ${onboardingActive ? '' : 'cat-bob'}`} />
-        </button>
-      </div>
+      {panel === 'desk' && (
+        <GarageZoneSheet title="The Desk" tagline="Resumes · payroll · hiring" accent="#e8a33d" onClose={() => setPanel(null)}>
+          <DeskPanel game={game} shiftGate={shiftGate} shiftsLeft={shiftsLeft} onHire={onHire} onRunShift={() => nav('/minigames/hiring')} flash={flash} />
+        </GarageZoneSheet>
+      )}
 
       {/* Onboarding */}
       {step && (

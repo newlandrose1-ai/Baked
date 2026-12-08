@@ -332,8 +332,16 @@
 .node-flash { animation: baked-node-flash 0.9s ease-out both; }
 @keyframes baked-chip-pop { from { opacity: 0; transform: scale(0.7); } to { opacity: 1; transform: scale(1); } }
 .chip-pop { animation: baked-chip-pop 0.25s ease-out both; }
+/* War-room hotspot markers (WarRoomGarage.tsx): a slow ring pulse
+   so the table's hotspots read as tappable without covering the
+   art. Off under reduced motion, like the rest of the motion. */
+@keyframes baked-hotspot-ping {
+  0% { opacity: 0.7; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.9); }
+}
+.hotspot-ping { animation: baked-hotspot-ping 1.8s ease-out infinite; }
 @media (prefers-reduced-motion: reduce) {
-  .stamp-in, .sheet-up, .node-flash, .chip-pop { animation: none; }
+  .stamp-in, .sheet-up, .node-flash, .chip-pop, .hotspot-ping { animation: none; }
   .dust-mote { animation: none; }
   .door-lift, .door-light, .door-shake, .tap-hint { animation: none; }
 }

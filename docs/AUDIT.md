@@ -859,3 +859,67 @@ hits are comments). Still NOT browser-verified: the no-scroll
 claim per screen, the masthead fix, the Flour reskin and the
 pour-input fix have not been watched on a real phone — see
 docs/VERIFICATION.md.
+
+## War-room garage — tabs replaced by the tabletop menu (8 Dec 2026, evening)
+
+**Hamish's direction:** the garage is changed again, drastically
+— the tabbed garage and the code-drawn SVG room are replaced by
+a new menu UI that resembles a Warhammer 40k campaign in
+progress. He supplied the image
+(`docs/incoming/art/war-room-garage.jpg`): a garage interior
+with a tabletop war-game diorama — brick oven, radio-mast hill,
+glass fish tank, market stalls, couch corner, papers and dice,
+toy soldiers, a tank, dice, a tape measure. That image IS the
+new garage menu surface.
+
+**What changed:** `src/components/WarRoomGarage.tsx` renders
+the art (`public/art/garage-war-room.webp`, ffmpeg WebP q82,
+235 KB, 1344×756) with seven hotspots at fixed % rects in
+`WAR_ROOM_HOTSPOTS` (config.ts, TUNABLE): oven → Oven panel,
+radio hill → `/map`, glass tank → `/minigames/aquarium`, market
+stalls → Wholesaler panel, roller door → `/` (Main Menu),
+couch corner → Hard Rubbish panel (collectibles), papers +
+dice → Desk sheet. The day-loop essentials stay reachable
+without tabs: today's orders are a compact strip below the
+table (one line per order, the name is the map link, Bake it
+goes to the minigame), End Day is pinned at the bottom, the
+Desk is a bottom sheet with the same content as the old Desk
+tab. Onboarding re-points to the hotspots ('inventory' →
+shop, 'map' → map) with updated step-1 copy; the cat tip
+button moved to the end of Gaz's line row (its bubble opens
+upward over the table) instead of floating over End Day.
+
+**Interaction (designed, not yet phone-tested):** hover
+highlights + label chip; press-and-hold (~250 ms) highlights
++ a ~12 ms `navigator.vibrate` pulse (off under
+prefers-reduced-motion); a plain tap navigates — a hold is
+never required. Keyboard: focus shows the label, Enter/Space
+activates. Hit areas are the whole % rect (≥44 px at 360 px,
+no overlaps — enforced by the new `src/game/warRoom.test.ts`,
+5 tests). The haptic is gated on reduced-motion only: the
+Menu's SFX setting lives only in Menu state and is not
+reachable from the garage without new state plumbing.
+
+**Cleanup (repo-audit principle):** the SVG room
+(`GarageRoom.tsx`, ~370 lines) and the tab UI are deleted, not
+left unused. The `garage-tab-*` and `garage-zone-*` testids go
+with them; the surviving manual-check anchors keep their names
+(`garage-map` on the map hotspot, `garage-orders` on the
+strip, `garage-end-day`, `garage-desk` on the Desk sheet,
+`garage-cat`, `garage-flash`, `day-summary`). No test
+referenced the tabs, so no test was removed — coverage went UP:
+5 new hotspot-geometry tests. The orders strip drops the
+visible per-order location line the old Today tab had (the
+location lives one tap away in the Oven panel, and the order's
+name is itself the map link) — a deliberate compression for
+the one-viewport budget.
+
+**Verification:** `npm run lint` passes, `npm test` 75/75 (70
++ 5 new war-room tests, none weakened or deleted), `npm run
+build` passes (JS ~529 kB, CSS ~103 kB; the >500 kB
+single-chunk warning is pre-existing). Built `dist/` has no
+root-absolute asset refs; `garage-war-room.webp` is in the
+bundle. Still NOT browser-verified: hotspot positions on the
+image, the hold-vs-tap feel, haptics, and the one-viewport
+claim have not been watched on a real phone — see
+docs/VERIFICATION.md.

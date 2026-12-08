@@ -24,7 +24,7 @@ export const ONBOARDING_STEPS: OnboardingStep[] = [
   {
     id: 'welcome',
     title: 'Welcome to the garage',
-    line: "This is Gaz's garage — stock, cash and the road out to the map.",
+    line: "This is Gaz's garage — the war table. Stock's at the market stalls, the road out is the radio hill.",
     cta: 'Show me the stock',
     target: 'inventory',
   },

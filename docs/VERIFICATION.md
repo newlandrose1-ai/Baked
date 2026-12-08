@@ -532,3 +532,40 @@ First pass of the UX optimisation (spec: `docs/AUDIT-UX-2026-12-08.md`).
   watched on a real phone yet. The live Pages site is the route
   to a real check (this build has not been uploaded to gh-pages
   yet — neither has the aquarium build before it).
+
+## War-room garage — 8 Dec 2026 (evening)
+
+- **Verified in code/tests:** `npm run lint` passes; `npm test`
+  75/75 (70 + 5 new `src/game/warRoom.test.ts` hotspot-geometry
+  tests — all seven destinations present, every rect ≥44 px at
+  360 px wide, all rects inside the image, no two rects
+  overlap; no tests weakened or deleted, and no test referenced
+  the removed tabs, so none was removed). `npm run build`
+  passes. Built `dist/` has no root-absolute asset refs;
+  `garage-war-room.webp` (235 KB, 1344×756) is in the bundle
+  and referenced through `asset()`; the war-room hotspots are
+  in the built JS. No stale references remain to `GarageRoom`,
+  `GARAGE_ZONE_RECTS`, `GarageZoneId` or `garage-tab-*` in
+  `src/`. The old SVG room file is deleted; the tab UI is gone.
+- **Verified by reading (not by running):** the hotspot rects
+  were measured by eye from the supplied art against the image
+  as displayed (1344×756): oven on the brick oven, map on the
+  radio-mast hill, aquarium on the glass tank, shop on the
+  market stalls, menu on the roller door, collectibles on the
+  couch corner, desk on the papers + dice. The hold/tap
+  interaction was reasoned through the pointer-event code
+  (pointerdown → 250 ms hold timer → pulse; pointerup →
+  activate; trailing click swallowed by the activation flag,
+  reset so a later keyboard Enter still works; sliding off
+  cancels) but never exercised by a real finger.
+- **Still NOT browser-verified:** hotspot positions on the
+  image (a rect measured by eye can sit on the wrong feature),
+  the hold-vs-tap feel under a real finger, the haptic pulse,
+  the label-chip placement (top-row chips hang below the marker
+  so they don't clip out of the image), the one-viewport claim
+  for the whole garage (table + Gaz line + 3 order rows + End
+  Day), the orders-strip compression (no visible location line),
+  and the onboarding re-point to the hotspots. None of it has
+  been watched on a real phone yet. The live Pages site is the
+  route to a real check; this build has not been uploaded to
+  gh-pages yet.

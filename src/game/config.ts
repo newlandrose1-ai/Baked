@@ -267,40 +267,66 @@ export function regularById(id: string): RegularDef | undefined {
 
 // --- Garage room zone footprints (8 Dec 2026, garage hub pass) ---
 //
-// The Home Base garage is one code-drawn room (src/components/
-// GarageRoom.tsx): back wall at the top, floor toward the viewer —
-// a slightly angled top-down read, not a literal isometric
-// projection, so it stays legible at 360 px. Each zone is a fixed
-// footprint in % of the room scene (same pattern as LocationDef.map
-// pin positions), so a zone's own screen can evolve without the
-// room being redesigned. TUNABLE — move a zone by changing its
-// rect here; the drawing in GarageRoom.tsx must move with it.
-// Nothing is locked in this pass: room dimensions, display-slot
-// count, fish capacity, decoration limits, aquarium progression
-// and any new economy rules are all open (docs/OPEN-QUESTIONS.md).
-export type GarageZoneId =
+// The Home Base garage is Hamish's war-room table (src/components/
+// WarRoomGarage.tsx): the supplied garage-war-room.jpg art — a
+// tabletop campaign diorama in the garage — is the menu surface.
+// Each hotspot is a fixed footprint in % of the 16:9 image (same
+// pattern as LocationDef.map pin positions), so a hotspot's own
+// screen can evolve without the table being redesigned. TUNABLE —
+// move a hotspot by changing its rect here; the markers are
+// positioned by the same %s, so they move with it. Every rect is
+// at least a 44 px tap target at 360 px phone width (w ≥ 12.2%,
+// h ≥ 21.7% of the 16:9 surface) — verified by
+// src/game/warRoom.test.ts, which also asserts no two rects
+// overlap. Rects were measured by eye from the supplied art and
+// have never been verified on a real phone (docs/VERIFICATION.md).
+// Nothing is locked in this pass: hotspot positions, fish
+// capacity, decoration limits, aquarium progression and any new
+// economy rules are all open (docs/OPEN-QUESTIONS.md).
+export type WarRoomHotspotId =
+  | 'oven'
+  | 'map'
   | 'aquarium'
-  | 'dispatch'
-  | 'rubbish'
-  | 'desk'
-  | 'wholesaler'
-  | 'oven';
+  | 'shop'
+  | 'menu'
+  | 'collectibles'
+  | 'desk';
 
-export const GARAGE_ZONE_RECTS: Record<
-  GarageZoneId,
-  { x: number; y: number; w: number; h: number }
-> = {
-  // Back wall, left — the Glass Palace (aquarium wall, live since
-  // 8 Dec 2026; bible-shelved, Hamish directed it in as optional).
-  aquarium: { x: 2, y: 3, w: 30, h: 19 },
-  // Back wall, centre-right — the map corkboard.
-  dispatch: { x: 36, y: 3, w: 62, h: 19 },
-  // Left floor — Hard Rubbish display shelves.
-  rubbish: { x: 2, y: 28, w: 28, h: 34 },
-  // Right floor — the Desk.
-  desk: { x: 70, y: 28, w: 28, h: 34 },
-  // Front, left — ingredient shelves + price board.
-  wholesaler: { x: 2, y: 66, w: 46, h: 30 },
-  // Front, right — oven + workbench.
-  oven: { x: 52, y: 66, w: 46, h: 30 },
+export type WarRoomDest =
+  | { kind: 'panel'; panel: 'oven' | 'wholesaler' | 'rubbish' | 'desk' }
+  | { kind: 'route'; to: string };
+
+export interface WarRoomHotspot {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** Short label shown on the hotspot when it is highlighted. */
+  label: string;
+  dest: WarRoomDest;
+}
+
+export const WAR_ROOM_HOTSPOTS: Record<WarRoomHotspotId, WarRoomHotspot> = {
+  // Top-left of the table — the brick oven with the fire in it.
+  // Opens the Oven panel: today's orders with Bake-it links.
+  oven: { x: 21, y: 26, w: 13, h: 26, label: 'Oven', dest: { kind: 'panel', panel: 'oven' } },
+  // Top-centre-right — the hill with the radio mast. The road out:
+  // the World Map, where customers are scouted and served.
+  map: { x: 58, y: 22, w: 14, h: 24, label: 'World Map', dest: { kind: 'route', to: '/map' } },
+  // Centre-right of the table — the glass tank with green water.
+  // Opens the Glass Palace (the Fishtank app, an optional side
+  // feature — no AP, no cost, not part of the day loop).
+  aquarium: { x: 55, y: 48, w: 15, h: 22, label: 'Glass Palace', dest: { kind: 'route', to: '/minigames/aquarium' } },
+  // Bottom-centre — the market stalls and barrels. The shop:
+  // the Wholesaler panel (ingredients only, no cosmetic shop).
+  shop: { x: 29, y: 62, w: 15, h: 26, label: 'Wholesaler', dest: { kind: 'panel', panel: 'wholesaler' } },
+  // Top-right of the garage — the roller door, the way out.
+  // Back to the Main Menu (the title door).
+  menu: { x: 86, y: 0, w: 14, h: 22, label: 'Main Menu', dest: { kind: 'route', to: '/' } },
+  // Bottom-right of the table — the couch corner with the tray
+  // and dice. The collection: the Hard Rubbish display panel.
+  collectibles: { x: 64, y: 70, w: 15, h: 26, label: 'Collectibles', dest: { kind: 'panel', panel: 'rubbish' } },
+  // Left of the table — the papers and dice tray. The Desk:
+  // kept resumes, payroll and the hiring-shift launcher.
+  desk: { x: 7, y: 52, w: 14, h: 24, label: 'The Desk', dest: { kind: 'panel', panel: 'desk' } },
 };

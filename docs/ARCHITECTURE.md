@@ -168,74 +168,70 @@ shows the closed door and hands over, instead of opening it and
 dropping the player back at a closed door. If a real
 door-opening clip arrives, swap `GarageDoorTransition` for it.
 
-## Garage room — the segmented Home Base hub (8 Dec 2026)
+## War-room garage — the tabletop menu (8 Dec 2026, evening)
 
-The Garage (`/garage`) is one code-drawn room
-(`src/components/GarageRoom.tsx`): back wall at the top, floor
-toward the viewer — a slightly angled top-down read, not a
-literal isometric projection, so it stays legible at 360 px.
-Six fixed zone footprints as % rects in config.ts
-(`GARAGE_ZONE_RECTS`, same pattern as the map pin positions);
-a zone's own screen evolves without the room being redesigned.
+The Garage (`/garage`) is Hamish's war-room table
+(`src/components/WarRoomGarage.tsx`): the supplied art
+(`public/art/garage-war-room.webp`, original
+`docs/incoming/art/war-room-garage.jpg`) — a garage interior
+with a tabletop campaign diorama — is the menu surface. It
+replaces BOTH the code-drawn SVG room and the Room | Today |
+Desk tabs of the morning (the room file is deleted; the tab
+UI is gone). One screen, one viewport, no scrolling: the
+table, Gaz's line, a compact orders strip, the "Last night"
+summary, and End Day pinned at the bottom. The Hud is the
+single source for day/cash/salt/flour/AP, and its anchors
+(`garage-inventory`, `garage-salt`, `garage-flour`,
+`garage-money`) still live on the Hud.
 
-- **World Map / Dispatch** → `/map` (live pending-order badge).
-- **Glass Palace / Aquarium Wall** — placeholder only, not a
-  button: the bible shelves the aquarium, so the tanks are empty,
-  dimmed, tagged "Shelved", and nothing about fish is invented.
-- **Hard Rubbish Display** — shelves; the speaker glyph appears
-  only when `speakerFound` is true. Its panel lists only finds
-  that exist.
-- **The Desk** — switches to the Desk tab (hiring is unchanged);
-  a "Ledger — not yet" line marks the missing half.
-- **Wholesaler** — bible §9's Home Base tab, finally with a
-  place: a panel with live stock and the existing `buySalt` /
-  `buyFlour` engine calls (0 AP). Ingredients only; no cosmetic
-  shop.
-- **Oven / Workbench** — a panel listing today's pending orders,
-  each navigating to its minigame in order mode. No baking in
-  the panel itself.
+Seven hotspots at fixed % rects in config.ts
+(`WAR_ROOM_HOTSPOTS`, same pattern as the map pin positions);
+a hotspot's own screen evolves without the table being
+redesigned. Every rect is at least a 44 px tap target at 360 px
+wide, and no two overlap — enforced by
+`src/game/warRoom.test.ts`. Rects were measured by eye from
+the supplied art and have never been verified on a real phone.
 
-Zone panels use `GarageZoneSheet`, the NodeSheet pattern
+| Table feature | Hotspot | Destination |
+|---|---|---|
+| Brick oven, top-left of the table | `oven` (21, 26, 13, 26) | Oven panel — today's orders with Bake-it links |
+| Radio-mast hill, top-centre-right | `map` (58, 22, 14, 24) | `/map` (keeps the `garage-map` anchor) |
+| Glass tank, centre-right | `aquarium` (55, 48, 15, 22) | `/minigames/aquarium` (Glass Palace) |
+| Market stalls + barrels, bottom-centre | `shop` (29, 62, 15, 26) | Wholesaler panel (ingredients only) |
+| Roller door, top-right | `menu` (86, 0, 14, 22) | `/` (Main Menu) |
+| Couch corner, bottom-right | `collectibles` (64, 70, 15, 26) | Hard Rubbish panel (the collection) |
+| Papers + dice, left | `desk` (7, 52, 14, 24) | Desk sheet (resumes, payroll, hiring) |
+
+**Interaction:** hover (pointer: fine) highlights the marker
+and shows its label chip; press-and-hold (~250 ms) highlights
++ fires a ~12 ms `navigator.vibrate` pulse; a plain tap
+navigates with a brief highlight + the same pulse — a hold is
+never required to go somewhere. Keyboard: focus shows the
+label, Enter/Space activates. `touch-action: none` + a
+suppressed context menu keep a long press from scrolling or
+opening the browser menu; the marker ring pulses (`.hotspot-ping`,
+off under reduced motion, as is the haptic). The haptic is
+gated on `prefers-reduced-motion` only — the Menu's SFX setting
+lives only in Menu state and is not reachable from the garage
+without new state plumbing (recorded in OPEN-QUESTIONS.md).
+
+**Orders strip:** one line per order (name · weight · price +
+Bake it, or the settled outcome). The order's name IS the map
+link — tap it to see where the customer is today; full detail
+(location, loyalty, tells) lives in the Oven panel, one tap on
+the oven away. The Desk is a bottom sheet now, with the same
+content as the old Desk tab. Onboarding re-points to the
+hotspots ('inventory' → shop, 'map' → map); the walkthrough
+needs no tab-forcing anymore, and hotspot taps are still
+ignored while it is active.
+
+Hotspot panels use `GarageZoneSheet`, the NodeSheet pattern
 (bottom sheet, backdrop + X + Escape, "← Back to the garage"
 footer). `/map` links back to the Garage as well as the Menu.
-
-**Backdrop decision:** the room stands alone. The old
-eye-level photo backdrop (`garage-interior.webp`, the open
-garage viewed from outside) clashed with a top-down SVG room,
-so it was removed from the Garage; the file stays in the repo
-and is still used by the door transition. The scene is inline
-SVG + CSS — zero new raster files (the unused oven/lounge
-renders were look references only). Room dimensions, display
-slots, fish capacity, decoration limits, aquarium progression
-and any new economy rules are deliberately NOT locked in this
-pass.
-
-### Garage tabs — tabbed single viewport (8 Dec 2026, evening)
-
-First pass of the UX optimisation (`docs/AUDIT-UX-2026-12-08.md`).
-The garage was ~2.6–3.1 viewports tall with its numbers
-triplicated, so it is now **Room | Today | Desk** tabs under the
-sticky Hud (`GarageScreen.tsx`, local `useState` — tabs are view
-state, the save shape is untouched). One tab at a time, each
-estimated to fit one phone viewport (~360 px, ~700 px usable)
-with no scrolling; the dead `pb-28`/`pb-64` bottom padding is
-gone with the scroll.
-
-- *Room:* the room + Gaz's line as a caption under it. The old
-  "Gaz's Garage" header was deleted — it duplicated the Hud.
-  On desktop the Room tab stays a readable column (max-w-lg).
-- *Today:* compact order rows (name · weight · price · Bake it;
-  location + loyalty/tells on the second line), the "Last night"
-  day summary as a collapsible section directly above End Day
-  (collapsed by default), End Day at the bottom. The "Stock &
-  cash" section was deleted as duplication — the Hud is the
-  single source for day/cash/salt/flour/AP, and its anchors
-  (`garage-inventory`, `garage-salt`, `garage-flour`,
-  `garage-money`) live on the Hud now.
-- *Desk:* the whole Desk, no scroll to reach it.
-- Onboarding forces the Room tab while active (both targets are
-  zone buttons there); zone taps are ignored during the
-  walkthrough. Copy untouched.
+No new game state, no engine/settlement/save/bible changes —
+this is a menu-surface redesign only. The old eye-level photo
+backdrop (`garage-interior.webp`) is still used by the door
+transition; the Menu door transition itself is unchanged.
 
 ### Shared visual language — applied everywhere (8 Dec 2026)
 

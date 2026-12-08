@@ -375,3 +375,17 @@ First pass of the UX optimisation (spec: `docs/AUDIT-UX-2026-12-08.md`).
   single-chunk build warning (lazy route split) is still open.
   And the whole sweep still needs a real-phone check (see
   docs/VERIFICATION.md).
+- **Decided 8 Dec 2026 (Hamish): the garage is the war-room table.**
+  The Room | Today | Desk tabs and the code-drawn SVG room are replaced
+  by the supplied war-room art as the menu surface — each feature on
+  the table is a menu (oven, map, fish tanks, shop, main menu,
+  collectibles, desk). Recorded in docs/AUDIT.md and
+  docs/ARCHITECTURE.md. Two known gaps from the redesign: (1) the
+  haptic pulse is gated on prefers-reduced-motion only — the Menu's
+  SFX setting lives only in Menu state and is not reachable from the
+  garage without new state plumbing, so the pulse cannot currently
+  be silenced by the sound toggle; (2) hotspot positions were
+  measured by eye from the supplied art and have never been verified
+  on a real phone. The orders strip drops the visible per-order
+  location line the old Today tab had (the location lives in the
+  Oven panel; the order's name is itself the map link).

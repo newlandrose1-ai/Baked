@@ -152,3 +152,81 @@ export function RubbishPanel({ speakerFound }: { speakerFound: boolean }) {
     </div>
   );
 }
+
+/**
+ * The Desk, as a bottom sheet (8 Dec 2026, war-room pass — it
+ * used to be a whole tab). Same content as the old Desk tab: kept
+ * resumes with Hire buttons, the payroll, and the hiring-shift
+ * launcher gated by the engine. The ledger and profile stats
+ * (bible §9) are still not built — the panel says so plainly.
+ */
+export function DeskPanel({
+  game,
+  shiftGate,
+  shiftsLeft,
+  onHire,
+  onRunShift,
+  flash,
+}: {
+  game: GameState;
+  shiftGate: { ok: boolean; reason: string };
+  shiftsLeft: number;
+  onHire: (resumeId: number) => void;
+  onRunShift: () => void;
+  flash: BuyResult | null;
+}) {
+  return (
+    <div data-testid="garage-desk">
+      <p className="mb-1 text-xs text-[#cbb79b]">Ledger — not yet. The hiring half is real; the ledger and profile stats (bible §9) are not built yet.</p>
+      <p className="text-sm text-[#cbb79b]">
+        {shiftGate.ok
+          ? `Hiring shifts: ${shiftsLeft} left today · ${C.SHIFT_AP_COST} AP a shift · ${game.resumePile.length} resumes in the folder.`
+          : shiftGate.reason}
+      </p>
+      {game.keptResumes.length === 0 && game.workers.length === 0 && (
+        <p className="mt-2 text-sm text-[#d9c4a6]">
+          No resumes yet — run a hiring shift below and keep the ones worth their day rate.
+        </p>
+      )}
+      {game.keptResumes.length > 0 && (
+        <ul className="mt-2 space-y-2">
+          {game.keptResumes.map((r) => (
+            <li key={r.id} className="flex items-center justify-between gap-2 rounded-lg border border-[#4c3420] bg-black/35 p-2">
+              <span className="min-w-0 text-sm">
+                <span className="block truncate"><strong>{r.name}</strong> · {r.role}</span>
+                <span className="block text-xs text-[#cbb79b]">skill <span className="font-mono">{r.skill}/5</span> · <span className="font-mono">${r.rate}</span>/day · {r.verdict}</span>
+              </span>
+              <button type="button" onClick={() => onHire(r.id)} className="btn-primary min-h-[44px] shrink-0 px-3">
+                Hire
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {game.workers.length > 0 && (
+        <div className="mt-2">
+          <p className="text-sm font-semibold text-[#fbe6cc]">On the payroll:</p>
+          <ul className="mt-1 space-y-1 text-sm text-[#d9c4a6]">
+            {game.workers.map((w) => (
+              <li key={w.id}>
+                {w.name} · skill <span className="font-mono">{w.skill}/5</span> · <span className="font-mono">${w.rate}</span>/day ·{' '}
+                {w.stationedAt ? `stationed at ${w.stationedAt}` : 'unstationed — station them from the Map'}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <button
+        type="button"
+        onClick={onRunShift}
+        disabled={!shiftGate.ok}
+        className="btn-ghost mt-3 min-h-[44px] w-full px-4 disabled:opacity-50"
+      >
+        {shiftGate.ok
+          ? `Run the Hiring Pile · ${C.SHIFT_AP_COST} AP`
+          : 'No hiring shift left today'}
+      </button>
+      <PanelFlash flash={flash} />
+    </div>
+  );
+}

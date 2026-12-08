@@ -1,5 +1,18 @@
 # Garage hub redesign — inspection report
 
+> **SUPERSEDED 8 Dec 2026 (evening):** the hub this report
+> describes — the code-drawn SVG room, then the Room | Today |
+> Desk tabs — was replaced by the war-room table
+> (`src/components/WarRoomGarage.tsx`, art
+> `public/art/garage-war-room.webp`). The report below is kept
+> as history; the current design is in `docs/ARCHITECTURE.md`
+> ("War-room garage") and `docs/AUDIT.md`. The engine calls and
+> the surviving `data-testid` anchors it lists (`garage`,
+> `garage-map`, `garage-end-day`, `garage-orders`,
+> `garage-desk`, `garage-cat`, `day-summary`, `garage-flash`)
+> are still the manual-check anchors; `garage-tab-*` and
+> `garage-zone-*` are gone with the tabs and the room.
+
 **Scope:** read-only inspection, 8 Dec 2026. No build files changed, nothing committed. Verified against local HEAD `55869b5` (HashRouter, base-path independence). Tests re-run this pass: **70/70 pass, 0 fail**.
 
 ## 0. The missing reference images — a gap, stated first
