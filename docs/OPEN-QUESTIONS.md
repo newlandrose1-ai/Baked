@@ -369,11 +369,9 @@ First pass of the UX optimisation (spec: `docs/AUDIT-UX-2026-12-08.md`).
   engine's abandoned-shift rule).
 - **Glass Palace label verified:** no "Shelved" remains
   player-facing; the zone is live.
-- **Still open:** Salt's modifiers (Shaky Hands / Cheap Scale)
-  are still toggleable in Salt order mode — the sweep removed
-  them from Flour's order path only. Should Salt match Flour
-  (clean pours on real orders), or are Salt's modifiers part of
-  the game? Needs a call; flagged, not changed. The >500 kB
+- **Decided 8 Dec 2026 (Hamish):** Salt keeps its modifiers. Shaky Hands /
+  Cheap Scale stay toggleable in Salt order mode — they are part of the
+  game for Salt, while Flour's order mode pours clean. The >500 kB
   single-chunk build warning (lazy route split) is still open.
   And the whole sweep still needs a real-phone check (see
   docs/VERIFICATION.md).
