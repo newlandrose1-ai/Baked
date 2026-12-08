@@ -243,3 +243,33 @@
   play, not from the bible, which leaves them open. Whether a
   shift abandoned mid-sort should stay spent (it does now) is a
   feel question for the first browser play-through.
+
+## Resolved in the garage hub pass — 8 Dec 2026 (evening)
+
+- **The Wholesaler has an identity now.** Bible §9's Home Base
+  tab is the Wholesaler zone in the garage room: a panel with
+  live stock and the existing `buySalt` / `buyFlour` engine
+  calls (0 AP, prices and caps TUNABLE in config.ts). No new
+  buying logic, no cosmetic shop.
+- **The garage is a room, not a stack.** One code-drawn scene
+  (`GarageRoom.tsx`, inline SVG + CSS, zero new raster files)
+  with six fixed zone footprints (`GARAGE_ZONE_RECTS` in
+  config.ts). The supplied garage images Hamish mentioned never
+  arrived, so the existing oven/lounge renders were the look
+  references; the room is drawn, not recomposed from art.
+- **The map returns to the garage.** `/map` now links "← Back
+  to the Garage" as well as "← Back to the Menu".
+- **The Aquarium Wall is an honest placeholder.** The bible
+  shelves the Glass Palace, so the zone is dimmed, tagged
+  "Shelved", not a button, no fish drawn, nothing invented
+  about species, acquisition, care, costs, effects or capacity.
+- **The Hard Rubbish display shows only what exists.** The
+  speaker appears on the shelves and in the panel only once
+  found; the panel says plainly that no other finds exist yet.
+- **The Desk's ledger half is marked, not faked.** A "Ledger —
+  not yet" line sits on the Desk; the hiring half is unchanged.
+- **Still open / deliberately not locked:** room dimensions,
+  display-slot count, fish capacity, decoration limits,
+  aquarium progression, any new economy rules; the
+  flour-bricking minigame (gated behind the unbuilt shelving
+  upgrade); Tony/Nigel portraits; the garage-cat decision (#14).

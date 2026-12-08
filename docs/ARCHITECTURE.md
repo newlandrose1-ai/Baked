@@ -168,6 +168,51 @@ shows the closed door and hands over, instead of opening it and
 dropping the player back at a closed door. If a real
 door-opening clip arrives, swap `GarageDoorTransition` for it.
 
+## Garage room — the segmented Home Base hub (8 Dec 2026)
+
+The Garage (`/garage`) is one code-drawn room
+(`src/components/GarageRoom.tsx`): back wall at the top, floor
+toward the viewer — a slightly angled top-down read, not a
+literal isometric projection, so it stays legible at 360 px.
+Six fixed zone footprints as % rects in config.ts
+(`GARAGE_ZONE_RECTS`, same pattern as the map pin positions);
+a zone's own screen evolves without the room being redesigned.
+
+- **World Map / Dispatch** → `/map` (live pending-order badge).
+- **Glass Palace / Aquarium Wall** — placeholder only, not a
+  button: the bible shelves the aquarium, so the tanks are empty,
+  dimmed, tagged "Shelved", and nothing about fish is invented.
+- **Hard Rubbish Display** — shelves; the speaker glyph appears
+  only when `speakerFound` is true. Its panel lists only finds
+  that exist.
+- **The Desk** — scrolls to the Desk section below (hiring is
+  unchanged); a "Ledger — not yet" line marks the missing half.
+- **Wholesaler** — bible §9's Home Base tab, finally with a
+  place: a panel with live stock and the existing `buySalt` /
+  `buyFlour` engine calls (0 AP). Ingredients only; no cosmetic
+  shop.
+- **Oven / Workbench** — a panel listing today's pending orders,
+  each navigating to its minigame in order mode. No baking in
+  the panel itself.
+
+Zone panels use `GarageZoneSheet`, the NodeSheet pattern
+(bottom sheet, backdrop + X + Escape, "← Back to the garage"
+footer). The day loop stays below the room — Gaz card, Stock &
+cash, Today's orders, End Day, the Desk — because orders are
+the loop, not a zone. `/map` links back to the Garage as well
+as the Menu.
+
+**Backdrop decision:** the room stands alone. The old
+eye-level photo backdrop (`garage-interior.webp`, the open
+garage viewed from outside) clashed with a top-down SVG room,
+so it was removed from the Garage; the file stays in the repo
+and is still used by the door transition. The scene is inline
+SVG + CSS — zero new raster files (the unused oven/lounge
+renders were look references only). Room dimensions, display
+slots, fish capacity, decoration limits, aquarium progression
+and any new economy rules are deliberately NOT locked in this
+pass.
+
 No minigame may mutate the game store directly — each one calls the
 engine, and the engine is the only settlement owner
 (`engine.settleOrder` in `src/game/engine.ts`).

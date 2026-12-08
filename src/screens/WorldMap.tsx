@@ -48,6 +48,9 @@ export default function WorldMapScreen() {
         <div className="min-w-0">
           <h1 className="font-display text-4xl font-bold tracking-wide text-paper sm:text-5xl">The Patch</h1>
           <p className="text-sm text-muted-foreground">Gaz&apos;s turf board · territories &amp; bakeries</p>
+          <Link to="/garage" className="mt-1 inline-block min-h-[44px] py-2 text-sm text-[#e8a33d] underline decoration-dotted underline-offset-4">
+            ← Back to the Garage
+          </Link>{' '}
           <Link to="/" className="mt-1 inline-block min-h-[44px] py-2 text-sm text-[#e8a33d] underline decoration-dotted underline-offset-4">
             ← Back to the Menu
           </Link>

@@ -537,3 +537,86 @@ before + 9 new), lint and build pass.
   economy, sting wiring, Tony/Nigel portraits, sprite
   transparency, Gav vs Gaz — all still open. None of them
   blocks the slice.
+
+## Garage hub — segmented Home Base — 8 Dec 2026 (evening)
+
+Hamish approved building the hub now, using the existing garage
+art as reference — the new images he mentioned never arrived
+(verified: no new image files; see docs/GARAGE-HUB-REPORT.md,
+the inspection report this pass implements). The Garage is now
+one code-drawn room (`src/components/GarageRoom.tsx`): back wall
+at the top, floor toward the viewer, slightly angled top-down
+read, six fixed zone footprints as % rects in config.ts
+(`GARAGE_ZONE_RECTS`, same pattern as the map pin positions).
+
+### What each zone does
+
+- **World Map / Dispatch** (back wall, centre-right): corkboard
+  with red string and pins. Tap → `/map`. Live caption: pending
+  order count. Keeps the `garage-map` testid.
+- **Aquarium Wall / Glass Palace** (back wall, left): empty,
+  cloth-covered tanks, dimmed, "Shelved" tag. NOT a button —
+  `aria-disabled`, no tap handler, no fish drawn. The bible
+  shelves the Glass Palace; nothing is invented about it.
+- **Hard Rubbish Display** (left floor): shelves, empty until a
+  find is displayed. The speaker glyph appears only when
+  `speakerFound` is true. Tap → panel listing the speaker (when
+  found) and stating plainly that no other finds exist yet.
+- **The Desk** (right floor): tap scrolls to the existing Desk
+  section below and highlights it briefly. A "Ledger — not yet"
+  line marks the missing bible §9 half. Hiring itself is
+  unchanged (engine gate, `/minigames/hiring`).
+- **Wholesaler** (front, left): ingredient shelves + price board
+  read from config (salt $5, flour $4 — not hardcoded). Tap →
+  panel with live stock and the existing `buySalt`/`buyFlour`
+  engine calls (0 AP). This is the bible §9 Home Base tab,
+  finally given a place. No cosmetic shop.
+- **Oven / Workbench** (front, right): oven with a warm door,
+  bench, loaf. Tap → panel listing today's pending orders, each
+  with its existing "Bake it" navigation to the correct
+  minigame in order mode. No baking in the panel itself.
+
+### What changed around the room
+
+- **Backdrop decision:** the room stands alone. The old
+  eye-level photo backdrop (`garage-interior.webp`) clashed with
+  a top-down SVG room, so it is gone from the Garage — the file
+  stays in the repo and is still used by the door transition.
+  The Garage root is now flat `#0d0704`.
+- **Old Actions grid removed:** "Head to the Map" and the two
+  buy buttons lived there; their functions moved into the room
+  (Dispatch zone, Wholesaler panel). Their testids moved with
+  them: `garage-map` is the Dispatch zone button,
+  `garage-buy-salt` / `garage-buy-flour` are the Wholesaler
+  panel's buttons (present in the DOM only while the panel is
+  open). End Day moved after the orders section — it ends the
+  day loop, not a zone.
+- **Day-loop strip kept below the room:** Gaz card with idle
+  line, Stock & cash (`garage-inventory`), Today's orders,
+  End Day, the Desk. Orders are the loop, not a zone, and are
+  not hidden behind a tap. Cat-tip button unchanged.
+- **Map return path:** `/map` now links "← Back to the Garage"
+  as well as "← Back to the Menu" — the garage→map→garage round
+  trip no longer detours through the Menu.
+- **Onboarding re-pointed, not rewritten:** the draft steps'
+  targets are now the Wholesaler zone ('inventory') and the
+  Dispatch zone ('map'); the copy is untouched.
+- **No new game state.** No display-selection state, no shape
+  change — `isValidGameState` untouched, older saves still load.
+- **Zero new raster files.** The scene is inline SVG + CSS; the
+  two unused garage renders (oven, lounge) were look references
+  only.
+
+### Still not done
+
+- No browser play-through of the room — same BLOCKED status as
+  before. Tap targets at 360 px (back-wall zones are 48 px tall
+  at 360 px wide, above the 44 px minimum, by calculation only),
+  the panel return path, and the desktop layout have never been
+  watched on a real phone.
+- Not locked in this pass (per the brief): room dimensions,
+  display-slot count, fish capacity, decoration limits,
+  aquarium progression, any new economy rules.
+- The ledger half of the Desk, the flour-bricking minigame
+  (gated behind the unbuilt shelving upgrade), and the Glass
+  Palace itself remain unbuilt — all recorded, none faked.

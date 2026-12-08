@@ -264,3 +264,42 @@ export const REGULARS: RegularDef[] = [
 export function regularById(id: string): RegularDef | undefined {
   return REGULARS.find((r) => r.id === id);
 }
+
+// --- Garage room zone footprints (8 Dec 2026, garage hub pass) ---
+//
+// The Home Base garage is one code-drawn room (src/components/
+// GarageRoom.tsx): back wall at the top, floor toward the viewer —
+// a slightly angled top-down read, not a literal isometric
+// projection, so it stays legible at 360 px. Each zone is a fixed
+// footprint in % of the room scene (same pattern as LocationDef.map
+// pin positions), so a zone's own screen can evolve without the
+// room being redesigned. TUNABLE — move a zone by changing its
+// rect here; the drawing in GarageRoom.tsx must move with it.
+// Nothing is locked in this pass: room dimensions, display-slot
+// count, fish capacity, decoration limits, aquarium progression
+// and any new economy rules are all open (docs/OPEN-QUESTIONS.md).
+export type GarageZoneId =
+  | 'aquarium'
+  | 'dispatch'
+  | 'rubbish'
+  | 'desk'
+  | 'wholesaler'
+  | 'oven';
+
+export const GARAGE_ZONE_RECTS: Record<
+  GarageZoneId,
+  { x: number; y: number; w: number; h: number }
+> = {
+  // Back wall, left — empty tanks (placeholder, bible-shelved).
+  aquarium: { x: 2, y: 3, w: 30, h: 19 },
+  // Back wall, centre-right — the map corkboard.
+  dispatch: { x: 36, y: 3, w: 62, h: 19 },
+  // Left floor — Hard Rubbish display shelves.
+  rubbish: { x: 2, y: 28, w: 28, h: 34 },
+  // Right floor — the Desk.
+  desk: { x: 70, y: 28, w: 28, h: 34 },
+  // Front, left — ingredient shelves + price board.
+  wholesaler: { x: 2, y: 66, w: 46, h: 30 },
+  // Front, right — oven + workbench.
+  oven: { x: 52, y: 66, w: 46, h: 30 },
+};

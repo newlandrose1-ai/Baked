@@ -375,3 +375,38 @@ See `docs/AUDIT.md` ("Second audit"). Verified in this pass:
   `/Baked/` (GitHub Pages) or confirmed the hash routes
   (`/#/garage`, `/#/map`) navigate on a real phone — the Pages URL
   itself is verified separately afterwards.
+
+## Garage hub — verified 8 Dec 2026 (evening)
+
+- `src/components/GarageRoom.tsx` (new): one SVG/CSS room,
+  six zone rects from `GARAGE_ZONE_RECTS` in config.ts; zone
+  buttons are real `<button>`s with visible labels + live
+  captions; the Aquarium Wall is a non-interactive div
+  (`aria-disabled`, no handler, no fish). Zero new raster files.
+- `src/components/GarageZoneSheet.tsx` (new): generic bottom
+  sheet in the NodeSheet pattern (backdrop + X + Escape +
+  "← Back to the garage" footer). `src/components/GaragePanels.tsx`
+  (new): Wholesaler (live stock + existing engine buy calls),
+  Oven (pending orders → existing minigame routes), Hard Rubbish
+  (speaker only when found, otherwise "Nothing on display yet").
+- `src/screens/GarageScreen.tsx`: room at the top, day-loop
+  strip below (Gaz, Stock & cash, orders, End Day, Desk);
+  photo backdrop removed (room stands alone — see
+  docs/ARCHITECTURE.md); old Actions grid removed, its testids
+  moved with the actions (garage-map → Dispatch zone,
+  garage-buy-salt/flour → Wholesaler panel buttons).
+  Onboarding targets re-pointed to the Wholesaler/Dispatch zone
+  buttons; copy untouched. No new game state.
+- `src/screens/WorldMap.tsx`: "← Back to the Garage" link added
+  beside "← Back to the Menu".
+- `npm run lint` (`tsc --noEmit`) — **passes**.
+- `npm test` — **70 / 70 tests pass** (unchanged, no tests
+  weakened or deleted).
+- `npm run build` — **passes** (`vite build`, ~480 KB JS, ~92 KB CSS).
+- Built-output check: no root-absolute asset reference
+  (`"/art/`, `"/video/`, `"/assets/`, `href="/`, `src="/`)
+  anywhere in `dist/` — the base-path work survives this pass.
+- Still NOT browser-verified: no browser here can reach a
+  server (BLOCKED as before). Nobody has watched the room at
+  360 px (tap targets, panel return path) or on desktop, or
+  confirmed the map's new garage return on a real phone.

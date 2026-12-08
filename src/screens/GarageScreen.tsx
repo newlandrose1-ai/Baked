@@ -5,9 +5,13 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Map as MapIcon, ShoppingBag, X } from 'lucide-react';
+import { X } from 'lucide-react';
+import { OvenPanel, RubbishPanel, WholesalerPanel } from '../components/GaragePanels.tsx';
+import GarageRoom from '../components/GarageRoom.tsx';
+import { GarageZoneSheet } from '../components/GarageZoneSheet.tsx';
 import { Hud } from '../components/Hud.tsx';
 import { asset } from '../lib/asset.ts';
+import type { GarageZoneId } from '../game/config.ts';
 import * as C from '../game/config.ts';
 import { buyFlour, buySalt, canStartShift, endDay, hireWorker, todaysOrders } from '../game/engine.ts';
 import {
@@ -16,7 +20,6 @@ import {
   currentStep,
   nextTipIndex,
   ONBOARDING_STEPS,
-  OnboardingTarget,
   setOnboarding,
   skipOnboarding,
   useOnboarding,
@@ -83,9 +86,21 @@ export default function GarageScreen() {
   const [flash, setFlash] = useState<{ ok: boolean; text: string } | null>(null);
   const [tip, setTip] = useState<number | null>(null);
   const [tipOpen, setTipOpen] = useState(false);
-  const inventoryRef = useRef<HTMLElement>(null);
-  const mapRef = useRef<HTMLDivElement>(null);
+  const [panel, setPanel] = useState<'wholesaler' | 'oven' | 'rubbish' | null>(null);
+  const [deskHighlight, setDeskHighlight] = useState(false);
+  const deskTimer = useRef<number | null>(null);
+  // Onboarding re-point (8 Dec 2026, garage hub pass): the walkthrough's
+  // 'inventory' step now targets the Wholesaler zone and 'map' the
+  // Dispatch zone — the refs live on the room's zone buttons.
+  const inventoryRef = useRef<HTMLButtonElement>(null);
+  const mapRef = useRef<HTMLButtonElement>(null);
+  const deskRef = useRef<HTMLElement>(null);
   const ctaRef = useRef<HTMLButtonElement>(null);
+
+  // Clear the Desk highlight timer on unmount.
+  useEffect(() => () => {
+    if (deskTimer.current !== null) window.clearTimeout(deskTimer.current);
+  }, []);
 
   // Bring the highlighted part into view above Gaz's dialogue panel; focus the CTA.
   useEffect(() => {
@@ -107,7 +122,6 @@ export default function GarageScreen() {
 
   const advance = () => setOnboarding(advanceOnboarding(onboarding));
   const skip = () => setOnboarding(skipOnboarding());
-  const focusClass = (t: OnboardingTarget) => (step && step.target === t ? 'onboard-focus pointer-events-none' : '');
 
   const pokeCat = () => {
     if (onboardingActive) return; // tips are off while Gaz is talking
@@ -116,14 +130,38 @@ export default function GarageScreen() {
     setTipOpen(true);
   };
 
+  // Buying lives in the Wholesaler panel now — the panel shows the
+  // result in place, so these return the engine result instead of
+  // setting the Garage flash.
   const onBuySalt = () => {
     const r = store.dispatch(buySalt);
-    setFlash(r.ok ? { ok: true, text: r.message ?? 'Bought salt.' } : { ok: false, text: r.reason });
+    return { ok: r.ok, text: r.ok ? (r.message ?? 'Bought salt.') : r.reason };
   };
 
   const onBuyFlour = () => {
     const r = store.dispatch(buyFlour);
-    setFlash(r.ok ? { ok: true, text: r.message ?? 'Bought flour.' } : { ok: false, text: r.reason });
+    return { ok: r.ok, text: r.ok ? (r.message ?? 'Bought flour.') : r.reason };
+  };
+
+  // Zone taps: Dispatch navigates to the map, Desk scrolls to the
+  // Desk section below, the other three open their panel. The
+  // Aquarium Wall has no handler — it is not a button (see
+  // GarageRoom.tsx).
+  const handleZone = (zone: GarageZoneId) => {
+    if (zone === 'dispatch') {
+      nav('/map');
+      return;
+    }
+    if (zone === 'desk') {
+      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      deskRef.current?.scrollIntoView?.({ block: 'center', behavior: reduced ? 'auto' : 'smooth' });
+      setDeskHighlight(true);
+      if (deskTimer.current !== null) window.clearTimeout(deskTimer.current);
+      deskTimer.current = window.setTimeout(() => setDeskHighlight(false), 1600);
+      return;
+    }
+    // 'aquarium' never reaches here — it has no tap handler.
+    if (zone === 'wholesaler' || zone === 'oven' || zone === 'rubbish') setPanel(zone);
   };
 
   const onEndDay = () => {
@@ -155,15 +193,12 @@ export default function GarageScreen() {
       : 'Easy, mate… grab a scroll and have a yarn.';
 
   return (
-    <div className="relative min-h-dvh overflow-x-clip text-[#f6ead5]" data-testid="garage">
-      {/* Backdrop: the workshop itself, darkened for reading.
-          /art/garage-interior.webp is Garage_Ext.jpg (8 Dec 2026):
-          the open garage viewed from outside, per bible §9. */}
-      <div className="pointer-events-none fixed inset-0" aria-hidden="true">
-        <img src={asset('/art/garage-interior.webp')} alt="" className="h-full w-full object-cover object-[30%_50%]" fetchPriority="high" />
-        <div className="absolute inset-0 bg-gradient-to-b from-[#120a05]/70 via-[#140b06]/60 to-[#0d0704]/90" />
-      </div>
-
+    <div className="relative min-h-dvh overflow-x-clip bg-[#0d0704] text-[#f6ead5]" data-testid="garage">
+      {/* Backdrop decision (8 Dec 2026, garage hub pass): the room
+          stands alone. The old eye-level photo backdrop
+          (garage-interior.webp) clashed with the top-down SVG room,
+          so it is gone from the Garage — the file stays in the repo
+          and is still used by the door transition. */}
       <Hud game={game} />
 
       <main className={`relative mx-auto w-full max-w-md px-3 pt-4 lg:max-w-4xl ${onboardingActive ? 'pb-64' : 'pb-28'}`}>
@@ -173,7 +208,19 @@ export default function GarageScreen() {
           <p className="text-sm text-[#d9c4a6]">{game.bakeryName} — run out of a roller-door workshop.</p>
         </header>
 
-        <div className="grid gap-3 lg:grid-cols-2">
+        {/* The room — one scene, six zones. Tapping a zone opens its
+            screen or panel; the day loop stays below it. */}
+        <GarageRoom
+          game={game}
+          onZone={handleZone}
+          onboardingFocus={step?.target ?? null}
+          inventoryZoneRef={inventoryRef}
+          mapZoneRef={mapRef}
+        />
+
+        {/* Day-loop strip: Gaz + stock. Orders are the loop, not a
+            zone, and stay visible below the room. */}
+        <div className="mt-3 grid gap-3 lg:grid-cols-2">
           {/* Gaz */}
           <section className="neon-card flex items-start gap-3 rounded-xl p-3" aria-label="Gaz" data-testid="gaz-card">
             <GazAvatar className="h-16 w-16" />
@@ -184,7 +231,7 @@ export default function GarageScreen() {
           </section>
 
           {/* Inventory */}
-          <section ref={inventoryRef} className={`neon-card rounded-xl p-3 ${focusClass('inventory')}`} aria-label="Inventory" data-testid="garage-inventory">
+          <section className="neon-card rounded-xl p-3" aria-label="Inventory" data-testid="garage-inventory">
             <h2 className="mb-2 font-serif-baked text-lg font-bold text-[#fbe6cc]">Stock & cash</h2>
             <div className="grid grid-cols-2 gap-2">
               <div className="rounded-lg border border-[#4c3420] bg-black/35 p-2.5">
@@ -212,28 +259,13 @@ export default function GarageScreen() {
           </section>
         </div>
 
-        {/* Actions */}
-        <div className="mt-3 grid gap-2 lg:grid-cols-2">
-          <div ref={mapRef} className={`rounded-xl ${focusClass('map')}`}>
-            <button type="button" onClick={() => nav('/map')} className="btn-primary flex min-h-[56px] w-full items-center justify-center gap-2 text-lg" data-testid="garage-map">
-              <MapIcon className="h-5 w-5" /> Head to the Map
-            </button>
-          </div>
-          <button type="button" onClick={onBuySalt} className="btn-ghost flex min-h-[56px] w-full items-center justify-center gap-2" data-testid="garage-buy-salt">
-            <ShoppingBag className="h-5 w-5" /> Buy {C.SALT_PACK_GRAMS} g salt — ${C.SALT_PACK_PRICE} <span className="text-xs opacity-70">(0 AP)</span>
-          </button>
-          <button type="button" onClick={onBuyFlour} className="btn-ghost flex min-h-[56px] w-full items-center justify-center gap-2" data-testid="garage-buy-flour">
-            <ShoppingBag className="h-5 w-5" /> Buy {C.FLOUR_PACK_GRAMS / 1000} kg flour — ${C.FLOUR_PACK_PRICE} <span className="text-xs opacity-70">(0 AP)</span>
-          </button>
-          <button type="button" onClick={onEndDay} className="btn-ghost flex min-h-[56px] w-full items-center justify-center gap-2" data-testid="garage-end-day">
-            End Day {game.day} → Day {game.day + 1}
-          </button>
-        </div>
-        {flash && (
-          <p role="status" className={`mt-2 rounded px-3 py-2 text-sm ${flash.ok ? 'bg-[#2f4a2c]/85 text-[#e3f5dd]' : 'bg-[#5e1b17]/85 text-[#ffd9d4]'}`} data-testid="garage-flash">
-            {flash.text}
-          </p>
-        )}
+        {/* The old Actions grid is gone (8 Dec 2026, garage hub
+            pass): Map and buying now live in the room — Dispatch
+            navigates to /map, the Wholesaler panel buys. Their
+            testids moved with them: garage-map is the Dispatch zone
+            button, garage-buy-salt / garage-buy-flour are the
+            Wholesaler panel's buttons. End Day stays here, after
+            the orders — it ends the day loop, not a zone. */}
 
         {/* Today's orders — the day loop, wired to the minigames. */}
         <section className="neon-card mt-3 rounded-xl p-3" aria-label="Today's orders" data-testid="garage-orders">
@@ -285,9 +317,25 @@ export default function GarageScreen() {
           )}
         </section>
 
+        {/* End Day — after the orders, where the day ends. */}
+        <button type="button" onClick={onEndDay} className="btn-ghost mt-3 flex min-h-[56px] w-full items-center justify-center gap-2" data-testid="garage-end-day">
+          End Day {game.day} → Day {game.day + 1}
+        </button>
+        {flash && (
+          <p role="status" className={`mt-2 rounded px-3 py-2 text-sm ${flash.ok ? 'bg-[#2f4a2c]/85 text-[#e3f5dd]' : 'bg-[#5e1b17]/85 text-[#ffd9d4]'}`} data-testid="garage-flash">
+            {flash.text}
+          </p>
+        )}
+
         {/* The Desk — kept resumes from the Hiring Pile, and workers. */}
-        <section className="neon-card mt-3 rounded-xl p-3" aria-label="The Desk" data-testid="garage-desk">
+        <section
+          ref={deskRef}
+          className={`neon-card mt-3 rounded-xl p-3 ${deskHighlight ? 'onboard-focus' : ''}`}
+          aria-label="The Desk"
+          data-testid="garage-desk"
+        >
           <h2 className="mb-2 font-serif-baked text-lg font-bold text-[#fbe6cc]">The Desk</h2>
+          <p className="mb-1 text-xs text-[#cbb79b]">Ledger — not yet. The hiring half is real; the ledger and profile stats (bible §9) are not built yet.</p>
           <p className="text-sm text-[#cbb79b]">
             {shiftGate.ok
               ? `Hiring shifts: ${shiftsLeft} left today · ${C.SHIFT_AP_COST} AP a shift · ${game.resumePile.length} resumes in the folder.`
@@ -337,6 +385,25 @@ export default function GarageScreen() {
           </button>
         </section>
       </main>
+
+      {/* Zone panels — Wholesaler, Oven, Hard Rubbish. The sheet
+          pattern is the map's NodeSheet; every panel returns to the
+          garage with "← Back to the garage". */}
+      {panel === 'wholesaler' && (
+        <GarageZoneSheet title="Wholesaler" tagline="Home Base tab · ingredients only" accent="#e8a33d" onClose={() => setPanel(null)}>
+          <WholesalerPanel game={game} onBuySalt={onBuySalt} onBuyFlour={onBuyFlour} />
+        </GarageZoneSheet>
+      )}
+      {panel === 'oven' && (
+        <GarageZoneSheet title="Oven / Workbench" tagline="Today's baking" accent="#e8a33d" onClose={() => setPanel(null)}>
+          <OvenPanel orders={orders} />
+        </GarageZoneSheet>
+      )}
+      {panel === 'rubbish' && (
+        <GarageZoneSheet title="Hard Rubbish" tagline="Selected finds, on display" accent="#c0452f" onClose={() => setPanel(null)}>
+          <RubbishPanel speakerFound={game.speakerFound} />
+        </GarageZoneSheet>
+      )}
 
       {/* The cat */}
       <div className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] right-3 z-30 flex flex-col items-end">
