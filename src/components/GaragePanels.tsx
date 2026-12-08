@@ -52,14 +52,14 @@ export function WholesalerPanel({
           <p className="font-mono text-2xl font-bold tabular-nums text-[#f6ead5]">
             {game.salt}<span className="text-sm"> g</span>
           </p>
-          <p className="mt-1 font-mono text-[11px] text-[#cbb79b]">tub {C.SALT_CAP_GRAMS} g</p>
+          <p className="mt-1 text-[11px] text-[#cbb79b]">tub <span className="font-mono tabular-nums">{C.SALT_CAP_GRAMS} g</span></p>
         </div>
         <div className="rounded-lg border border-[#4c3420] bg-black/35 p-2.5">
           <p className="text-xs uppercase tracking-wide text-[#cbb79b]">Flour</p>
           <p className="font-mono text-2xl font-bold tabular-nums text-[#f6ead5]">
             {(game.flourGrams / 1000).toFixed(1)}<span className="text-sm"> kg</span>
           </p>
-          <p className="mt-1 font-mono text-[11px] text-[#cbb79b]">cap {C.FLOUR_CAP_GRAMS / 1000} kg</p>
+          <p className="mt-1 text-[11px] text-[#cbb79b]">cap <span className="font-mono tabular-nums">{C.FLOUR_CAP_GRAMS / 1000} kg</span></p>
         </div>
         <div className="col-span-2 rounded-lg border border-[#4c3420] bg-black/35 p-2.5">
           <p className="text-xs uppercase tracking-wide text-[#cbb79b]">Cash</p>

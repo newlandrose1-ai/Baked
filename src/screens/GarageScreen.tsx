@@ -232,17 +232,20 @@ export default function GarageScreen() {
   ) : null;
 
   return (
-    <div className="pixel-bg relative min-h-dvh overflow-x-clip text-[#f6ead5]" data-testid="garage">
+    <div className="pixel-bg relative flex min-h-dvh flex-col overflow-x-clip text-[#f6ead5]" data-testid="garage">
       {/* The old "Gaz's Garage" header is gone (8 Dec 2026, garage
           tabs pass): it duplicated the Hud (Day + bakery name) and
           cost ~100 px on every tab. The Hud is the header now. */}
       <Hud game={game} />
 
-      <main className="relative mx-auto w-full max-w-md px-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 lg:max-w-4xl">
+      <main className="relative mx-auto flex w-full max-w-md flex-1 flex-col px-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 lg:max-w-4xl">
         {/* Tabs: one tab at a time, each fitting one phone viewport.
             The dead pb-28/pb-64 bottom padding is gone with the
-            scroll — the layout fits, so nothing needs pushing up. */}
-        <div role="tablist" aria-label="Garage sections" className="mb-3 grid grid-cols-3 gap-1 rounded-xl border border-[#4c3420] bg-black/40 p-1">
+            scroll — the layout fits, so nothing needs pushing up.
+            WARMED 8 Dec 2026 (visual-consistency sweep): the tab
+            bar was black/40 — now warm dark brown, same family
+            as the map and salt screens. */}
+        <div role="tablist" aria-label="Garage sections" className="mb-3 grid grid-cols-3 gap-1 rounded-xl border border-[#4c3420] bg-[#1d130c]/70 p-1">
           {(['room', 'today', 'desk'] as GarageTab[]).map((id) => (
             <button
               key={id}
@@ -266,9 +269,11 @@ export default function GarageScreen() {
         {/* Room tab: the room + Gaz's line only. Nothing else.
             On desktop the room stays a readable column (max-w-lg)
             instead of scaling to the full 4xl shell — the room is
-            drawn for phone width. */}
+            drawn for phone width. The tab fills the viewport
+            (8 Dec 2026 sweep): Gaz's line sits at the bottom so
+            the room doesn't leave a black void under it. */}
         {visibleTab === 'room' && (
-          <div className="mx-auto w-full max-w-md lg:max-w-lg">
+          <div className="mx-auto flex w-full max-w-md flex-1 flex-col lg:max-w-lg">
             <GarageRoom
               game={game}
               onZone={handleZone}
@@ -276,9 +281,9 @@ export default function GarageScreen() {
               inventoryZoneRef={inventoryRef}
               mapZoneRef={mapRef}
             />
-            <div className="mt-2 flex items-center gap-2" aria-label="Gaz" data-testid="gaz-card">
-              <GazAvatar className="h-10 w-10" />
-              <p className="min-w-0 text-sm italic leading-snug text-[#efdcbf]" data-testid="gaz-line">“{onboardingActive ? 'Hang on, let me show you round.' : idleLine}”</p>
+            <div className="mt-auto flex items-center gap-2 pt-3" aria-label="Gaz" data-testid="gaz-card">
+              <GazAvatar className="h-12 w-12" />
+              <p className="min-w-0 text-[15px] italic leading-snug text-[#efdcbf]" data-testid="gaz-line">“{onboardingActive ? 'Hang on, let me show you round.' : idleLine}”</p>
             </div>
           </div>
         )}
@@ -288,7 +293,7 @@ export default function GarageScreen() {
             Stock lives in the Hud and the Wholesaler panel — the
             old Stock & cash section was deleted as duplication. */}
         {visibleTab === 'today' && (
-          <section aria-label="Today's orders" data-testid="garage-orders">
+          <section aria-label="Today's orders" data-testid="garage-orders" className="flex flex-1 flex-col">
             {orders.length === 0 && <p className="text-sm text-[#d9c4a6]">No orders today.</p>}
             <ul className="space-y-2">
               {orders.map((o) => (
@@ -307,7 +312,7 @@ export default function GarageScreen() {
                         Bake it
                       </button>
                     ) : (
-                      <span className="shrink-0 font-mono text-[11px] text-[#cbb79b]">{o.status}</span>
+                      <span className="shrink-0 text-[11px] text-[#cbb79b]">{o.status}</span>
                     )}
                   </div>
                   <p className="flex min-h-[44px] flex-wrap items-center gap-x-1 text-xs text-[#cbb79b]">
@@ -339,7 +344,7 @@ export default function GarageScreen() {
                   className="flex min-h-[44px] w-full items-center justify-between gap-2 px-3 text-left"
                 >
                   <span className="font-serif-baked text-base font-bold text-[#fbe6cc]">Last night</span>
-                  <span className="font-mono text-xs text-[#cbb79b]">{summaryOpen ? '▾ hide' : '▸ show'}</span>
+                  <span className="text-xs text-[#cbb79b]">{summaryOpen ? '▾ hide' : '▸ show'}</span>
                 </button>
                 {summaryOpen && (
                   <ul className="list-disc border-t border-[#4c3420] px-3 py-2 pl-8 text-sm text-[#d9c4a6]">
@@ -350,18 +355,22 @@ export default function GarageScreen() {
                 )}
               </div>
             )}
-            <button type="button" onClick={onEndDay} className="btn-ghost mt-2 flex min-h-[56px] w-full items-center justify-center gap-2" data-testid="garage-end-day">
-              End Day {game.day} → Day {game.day + 1}
-            </button>
-            {flashEl}
+            <div className="mt-auto pt-2">
+              <button type="button" onClick={onEndDay} className="btn-ghost flex min-h-[56px] w-full items-center justify-center gap-2" data-testid="garage-end-day">
+                End Day {game.day} → Day {game.day + 1}
+              </button>
+              {flashEl}
+            </div>
           </section>
         )}
 
-        {/* Desk tab: the whole Desk, no scroll to reach it. */}
+        {/* Desk tab: the whole Desk, no scroll to reach it.
+            The hiring button is pinned at the bottom (8 Dec 2026
+            sweep) so a bare Desk doesn't leave a void. */}
         {visibleTab === 'desk' && (
           <section
             ref={deskRef}
-            className={`neon-card rounded-xl p-3 ${deskHighlight ? 'onboard-focus' : ''}`}
+            className={`neon-card flex flex-1 flex-col rounded-xl p-3 ${deskHighlight ? 'onboard-focus' : ''}`}
             aria-label="The Desk"
             data-testid="garage-desk"
           >
@@ -405,17 +414,19 @@ export default function GarageScreen() {
                 </ul>
               </div>
             )}
-            <button
-              type="button"
-              onClick={() => nav('/minigames/hiring')}
-              disabled={!shiftGate.ok}
-              className="btn-ghost mt-3 min-h-[44px] w-full px-4 disabled:opacity-50"
-            >
-              {shiftGate.ok
-                ? `Run the Hiring Pile · ${C.SHIFT_AP_COST} AP`
-                : 'No hiring shift left today'}
-            </button>
-            {flashEl}
+            <div className="mt-auto pt-3">
+              <button
+                type="button"
+                onClick={() => nav('/minigames/hiring')}
+                disabled={!shiftGate.ok}
+                className="btn-ghost min-h-[44px] w-full px-4 disabled:opacity-50"
+              >
+                {shiftGate.ok
+                  ? `Run the Hiring Pile · ${C.SHIFT_AP_COST} AP`
+                  : 'No hiring shift left today'}
+              </button>
+              {flashEl}
+            </div>
           </section>
         )}
       </main>
@@ -478,8 +489,8 @@ export default function GarageScreen() {
               <div className="flex items-start gap-3">
                 <GazAvatar className="h-14 w-14" />
                 <div className="min-w-0 flex-1">
-                  <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#ff9aa6]">
-                    Gaz · {onboarding.step + 1}/{ONBOARDING_STEPS.length}
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#ff9aa6]">
+                    Gaz · <span className="font-mono tabular-nums">{onboarding.step + 1}/{ONBOARDING_STEPS.length}</span>
                   </p>
                   <p className="mt-0.5 rounded-lg bg-[#f6ead5] px-3 py-2 text-[15px] leading-snug text-[#2a1a0e]" data-testid="onboarding-line">
                     {step.line}

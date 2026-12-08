@@ -475,8 +475,13 @@ export const ScaleVesselCanvas: React.FC<ScaleVesselCanvasProps> = ({
     return () => cancelAnimationFrame(rafId);
   }, [order, hasShaky, hasCheap, band, snapshotRef, onTickFrame]);
 
+  // SHORTER ON PHONES 8 Dec 2026 (visual-consistency sweep):
+  // 380 px pushed the pour button below the fold on a phone.
+  // 240 px on phones keeps the whole screen in one viewport;
+  // desktop keeps the full 380 px stage. The drawing reads its
+  // own clientHeight, so it adapts.
   return (
-    <div className="relative w-full h-[380px] rounded-xl bg-[#141210] border border-[#2E2925] overflow-hidden">
+    <div className="relative w-full h-[240px] sm:h-[380px] rounded-xl bg-[#1a120b] border border-[#4c3420] overflow-hidden">
       <canvas
         ref={canvasRef}
         className="w-full h-full block"

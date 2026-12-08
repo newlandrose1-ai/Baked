@@ -10,6 +10,7 @@ import {
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { settleOrder } from '../../game/engine.ts';
 import { store, useStore } from '../../game/store.ts';
+import { Hud } from '../../components/Hud.tsx';
 import {
   AlertTriangle,
   ArrowRight,
@@ -199,7 +200,10 @@ export default function SaltBaggingGame() {
   const [feedback, setFeedback] = useState<FeedbackBannerState>({
     kind: 'info',
     title: 'Bench ready',
-    detail: 'Judge salt pieces by size, hover or tap to weigh, then click to bag.',
+    // The two-tap rule lives here now (8 Dec 2026 sweep): the strip
+    // used to render the title only, so the rule was nowhere on
+    // the main screen — only in the drawer's fine print.
+    detail: 'Tap a piece to weigh it, then tap it again — or Bag — to add it to the baggie.',
   });
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
   const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
@@ -659,15 +663,29 @@ export default function SaltBaggingGame() {
 
   return (
     <div className="min-h-dvh bakery-worktop text-[#f3e4cd] flex flex-col">
-      {/* Minimal Status Top Bar */}
+      <Hud game={game} />
+      {/* Minimal Status Top Bar — the Hud above is the game's
+          header (day/cash/salt/flour/AP); this row is the bench's
+          own: a way back to the Garage before submitting (the
+          audit's missing pre-submit exit), the screen name, order
+          progress, sound, and the Bench drawer. The demo-ledger
+          revenue used to sit here — fake numbers in order mode —
+          so it is gone; revenue lives in the drawer ledger. */}
       <header className="border-b border-[#4c3420] bg-[#1e120a]/90 shrink-0">
-        <div className="max-w-5xl mx-auto px-3 sm:px-5 h-12 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
+        <div className="max-w-5xl mx-auto px-3 sm:px-5 min-h-12 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <button
+              type="button"
+              onClick={() => nav('/garage')}
+              className="btn-ghost min-h-[44px] shrink-0 px-2.5 text-sm"
+            >
+              ← Garage
+            </button>
             <span className="font-serif-baked text-lg sm:text-xl font-bold tracking-tight text-[#f6ead5] whitespace-nowrap">
-              Baked
+              Salt Bagging
             </span>
             <span className="text-xs font-mono tabular-nums text-[#dfbd82] whitespace-nowrap">
-              ${ledger.revenue} · Bag {activeOrderIndex}/{SAMPLE_ORDERS.length}
+              Bag {activeOrderIndex}/{SAMPLE_ORDERS.length}
             </span>
           </div>
 
@@ -732,7 +750,7 @@ export default function SaltBaggingGame() {
               {/* Digital Scale LCD */}
               <div className="scale-lcd rounded px-2.5 py-1.5 sm:px-4 sm:py-2 flex items-center gap-2.5 sm:gap-3">
                 <div>
-                  <div className="text-[10px] uppercase tracking-wider text-[#95a18e] font-mono">
+                  <div className="text-[10px] uppercase tracking-wider text-[#95a18e]">
                     {isCheapScaleActive && !snapshot.hasSubmitted
                       ? 'Cheap Scale'
                       : snapshot.hasSubmitted
@@ -765,22 +783,26 @@ export default function SaltBaggingGame() {
               hasSubmitted={snapshot.hasSubmitted}
             />
 
-            {/* Single compact real-time feedback strip */}
+            {/* Single compact real-time feedback strip — title AND
+                detail (8 Dec 2026 sweep): the detail was computed
+                and never shown, so the two-tap rule and the
+                overfill warning never reached the player. */}
             <div
               role="status"
               aria-live="polite"
-              className="flex items-center justify-between gap-2 text-[11px] sm:text-xs pt-0.5 border-t border-[#ffffff]/10"
+              className="flex items-start justify-between gap-2 text-[11px] sm:text-xs pt-1 border-t border-[#ffffff]/10"
             >
-              <div className="flex items-center gap-1.5 min-w-0">
+              <div className="flex items-start gap-1.5 min-w-0">
                 {feedback.kind === 'overfill' || feedback.kind === 'warn' ? (
-                  <AlertTriangle className="w-3.5 h-3.5 text-[#ebb15d] shrink-0" />
+                  <AlertTriangle className="w-3.5 h-3.5 text-[#ebb15d] shrink-0 mt-px" />
                 ) : feedback.kind === 'tolerance' || feedback.kind === 'submit' ? (
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#9bd896] shrink-0" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#9bd896] shrink-0 mt-px" />
                 ) : (
-                  <Info className="w-3.5 h-3.5 text-[#d6c2a5] shrink-0" />
+                  <Info className="w-3.5 h-3.5 text-[#d6c2a5] shrink-0 mt-px" />
                 )}
-                <span className="font-medium text-[#f3e4cd] truncate">
-                  {feedback.title}
+                <span className="min-w-0 leading-snug">
+                  <span className="font-medium text-[#f3e4cd]">{feedback.title}</span>
+                  <span className="block text-[#cbb79b]">{feedback.detail}</span>
                 </span>
               </div>
               {isCheapScaleActive &&
@@ -807,7 +829,7 @@ export default function SaltBaggingGame() {
                   Baggie
                 </h2>
                 {isDragOverBag && (
-                  <span className="text-[11px] font-mono text-[#9bd896]">
+                  <span className="text-[11px] text-[#9bd896]">
                     Drop to bag
                   </span>
                 )}
@@ -839,7 +861,7 @@ export default function SaltBaggingGame() {
                 {/* Upper pouch lip + double-ridge zip-seal track */}
                 <div className="h-1.5 bg-white/10" aria-hidden="true" />
                 <div className="h-5 bg-gradient-to-b from-white/22 via-[#c9d7e2]/15 to-white/10 border-y-2 border-[#f2e8d8]/45 flex items-center justify-between px-3">
-                  <span className="text-[10px] font-mono uppercase tracking-wider text-[#f3e4cd]/80">
+                  <span className="text-[10px] uppercase tracking-wider text-[#f3e4cd]/80">
                     Zip Seal
                   </span>
                   <span className="text-[10px] font-mono tabular-nums text-[#f3e4cd]/85">

@@ -160,7 +160,10 @@ export default function MenuScreen() {
         <img
           src={asset('/art/garage-title.webp')}
           alt=""
-          className="h-full w-full object-cover"
+          // menu-door-img (src/index.css): letterboxed below a
+          // ~1.14:1 viewport so the painted BAKED fits whole at
+          // 360 px — object-cover cropped it to "AK" on phones.
+          className="menu-door-img h-full w-full"
           fetchPriority="high"
         />
         <span className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/25 via-transparent to-black/60" aria-hidden="true" />

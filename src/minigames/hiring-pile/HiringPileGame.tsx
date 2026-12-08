@@ -15,6 +15,7 @@ import { useShift } from './useShift.ts';
 import { SHIFT_AP_COST, SHIFT_DURATION_MS, SHIFTS_PER_DAY } from '../../game/config.ts';
 import { canStartShift, startShift } from '../../game/engine.ts';
 import { store, useStore } from '../../game/store.ts';
+import { Hud } from '../../components/Hud.tsx';
 import './hiring-pile.css';
 
 /**
@@ -270,6 +271,7 @@ export default function HiringPileGame({
 
   return (
     <div className="hp-scene">
+      <Hud game={game} />
       {/* Upper garage room visible over the back edge of the desk */}
       <div className="hp-room-backdrop" aria-hidden="true" />
       <div className="hp-ambient-glow" aria-hidden="true" />
@@ -290,9 +292,9 @@ export default function HiringPileGame({
         <main className="hp-game">
           {phase === 'start' && (
             <section className="hp-screen hp-start-screen" aria-label="Hiring folder">
-              <div className="hp-top-minimal">
-                <span className="hp-day-quiet">Day {day}</span>
-
+              <div className="hp-top-minimal" style={{ justifyContent: 'flex-end' }}>
+                {/* The Day lives in the Hud now — this row is just
+                    the exits. */}
                 <div className="hp-top-icons">
                   <button
                     type="button"
@@ -371,6 +373,19 @@ export default function HiringPileGame({
           {inPlayScreen && (
             <section className="hp-screen hp-play-screen" aria-label="Sorting pile">
               <div className="hp-play-cues">
+                {/* Mid-shift exit (8 Dec 2026 sweep): leaving
+                    abandons the shift — the AP stays spent and any
+                    keeps so far are never settled to the Desk
+                    (engine's abandoned-shift rule). The timer
+                    cleans itself up on unmount. */}
+                <button
+                  type="button"
+                  className="hp-icon-pill"
+                  onClick={() => nav('/garage')}
+                  aria-label="Leave the shift and go back to the Garage"
+                >
+                  ← Garage
+                </button>
                 <span className={`hp-secs-quiet${low ? ' low' : ''}`} aria-label={`${secs} seconds left`}>
                   {secs}s
                 </span>

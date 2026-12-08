@@ -237,22 +237,36 @@ gone with the scroll.
   zone buttons there); zone taps are ignored during the
   walkthrough. Copy untouched.
 
-### Shared visual language — started on the Garage (8 Dec 2026)
+### Shared visual language — applied everywhere (8 Dec 2026)
 
-The UX audit found four visual languages in the game; this is
-the one pattern, applied to the Garage first and rolling out
-screen by screen (Map, Flour, Salt, Hiring follow):
+The UX audit found four visual languages in the game; the
+visual-consistency sweep (8 Dec 2026, evening) applied the one
+pattern to every screen, using Salt Bagging — warm brown wood
+bench, dark slate panels, cream serif headings, gold accents —
+as the reference. The hub's black/orange chrome keeps its
+structure but was warmed toward the family (`.pixel-bg` base
+#0d0704 → warm dark brown #17100a) so it reads as the same game:
 
 - **One header:** the sticky Hud (Day · $ · salt · flour · AP ·
-  bakery name · Menu) on every game screen.
+  bakery name · Menu) on every game screen — Garage, Map, Flour,
+  Salt, Hiring, Aquarium. No screen duplicates its numbers.
 - **One sheet:** `GarageZoneSheet`'s pattern — bottom sheet,
-  drag handle, title + tagline, 44 px X, "← Back to …" footer.
+  drag handle, title + tagline, 44 px X, "← Back to …" footer —
+  for garage zones, the map's NodeSheet, the Salt Bench drawer,
+  and Flour's order-ticket info sheet (back label "← Back to
+  pouring"). The sheet footer label is a prop (`backLabel`).
 - **One button language:** `btn-primary` (amber, 44 px min,
   52 px for primary actions) and `btn-ghost` for everything the
   player taps. One-off button styles are removed as screens are
-  done.
+  done; Hiring's round keep/toss buttons and paper pills are the
+  one deliberate exception (the desk scene's own chrome).
 - **One type scale:** Fraunces for display headings, Plus
-  Jakarta Sans for body, JetBrains Mono for numbers only.
+  Jakarta Sans for body, JetBrains Mono for numbers only. The
+  typewriter faces (Special Elite / IBM Plex Mono/Sans) were
+  removed in the sweep — no screen may introduce a fourth
+  typeface. (Hiring's anime "DON!"-style VFX glyphs still use a
+  system Arial Black/Impact stack for the sound-effect lettering;
+  that is a VFX glyph, not a UI face.)
 - **One card:** `neon-card` (dark, amber border) for game UI.
 - **One brand:** "Baked" everywhere. "Bread Dealer" (the
   codename) and "Prototype" leave player-facing UI.
@@ -265,7 +279,8 @@ screen by screen (Map, Flour, Salt, Hiring follow):
   isometric look — cel shading (light top edge + dark bottom
   edge per piece), drop shadows under the furniture, lamp glow,
   oven-door glow — same zone rects, same interactions. Zone
-  chips carry a border so they read as buttons.
+  chips carry a border so they read as buttons. The room scene
+  is 400×340 (aspect 20/17) so it fills a tall phone better.
 
 No minigame may mutate the game store directly — each one calls the
 engine, and the engine is the only settlement owner

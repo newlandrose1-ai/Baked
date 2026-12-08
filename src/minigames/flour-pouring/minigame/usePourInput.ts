@@ -59,14 +59,26 @@ export function usePourInput({
       (e: React.PointerEvent) => {
         if (!enabled) return;
         e.preventDefault();
+        // FIXED 8 Dec 2026 (visual-consistency sweep): the pour
+        // used to stop the moment a finger slid off the button —
+        // onPointerLeave fired mid-hold, and without touch-action
+        // the browser could steal the touch for scrolling. A 4 s
+        // hold on the tour gave 10.5 g once and ~85 g another time
+        // on a linear 42 g/s engine, purely from lost contact.
+        // Pointer capture keeps the pour running until the finger
+        // lifts (pointerup) or the touch is cancelled, wherever
+        // it wanders; the button also gets touch-action: none.
+        try {
+          e.currentTarget.setPointerCapture(e.pointerId);
+        } catch {
+          // Capture can fail if the pointer is already gone; the
+          // up/cancel handlers below still stop the pour.
+        }
         onPourStart();
       },
       [enabled, onPourStart]
     ),
     onPointerUp: useCallback(() => {
-      onPourStop();
-    }, [onPourStop]),
-    onPointerLeave: useCallback(() => {
       onPourStop();
     }, [onPourStop]),
     onPointerCancel: useCallback(() => {

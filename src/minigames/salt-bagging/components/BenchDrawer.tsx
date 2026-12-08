@@ -22,6 +22,22 @@ interface BenchDrawerProps {
   onRestockLedger: () => void;
 }
 
+/** Human ledger labels (8 Dec 2026 sweep): the ledger used to
+    print raw stock keys (`coarse_sea_salt 30u`). The good names
+    already exist on the orders — this maps the keys to them. */
+const GOOD_LABELS: Record<string, string> = {
+  coarse_sea_salt: 'Coarse sea salt',
+  brining_salt: 'Brining salt',
+  flaky_finishing_salt: 'Flaky finishing salt',
+};
+
+function goodLabel(goodId: string): string {
+  return (
+    GOOD_LABELS[goodId] ??
+    goodId.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase())
+  );
+}
+
 export function BenchDrawer({
   open,
   onClose,
@@ -96,7 +112,7 @@ export function BenchDrawer({
 
         {/* Customer Orders */}
         <section className="space-y-2">
-          <h3 className="text-xs font-mono uppercase tracking-wider text-[#dfbd82]">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-[#dfbd82]">
             Customer Orders
           </h3>
           <div className="grid grid-cols-1 gap-2">
@@ -137,7 +153,7 @@ export function BenchDrawer({
 
         {/* Modifiers */}
         <section className="space-y-2">
-          <h3 className="text-xs font-mono uppercase tracking-wider text-[#dfbd82]">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-[#dfbd82]">
             Active Modifiers
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -159,7 +175,7 @@ export function BenchDrawer({
                     <span className="font-serif-baked font-semibold text-sm">
                       {mod.name}
                     </span>
-                    <span className="font-mono text-xs font-bold">
+                    <span className="text-xs font-bold">
                       {isActive ? 'ON' : 'OFF'}
                     </span>
                   </div>
@@ -183,11 +199,11 @@ export function BenchDrawer({
             </span>
           </div>
 
-          <div className="grid grid-cols-1 gap-1 font-mono tabular-nums text-[#cbb79b]">
+          <div className="grid grid-cols-1 gap-1 text-[#cbb79b]">
             {Object.entries(ledger.inventoryByGoodId).map(([goodId, qty]) => (
               <div key={goodId} className="flex justify-between">
-                <span>{goodId}</span>
-                <span>{qty}u</span>
+                <span>{goodLabel(goodId)}</span>
+                <span className="font-mono tabular-nums">{qty} units</span>
               </div>
             ))}
           </div>
@@ -197,10 +213,10 @@ export function BenchDrawer({
           )}
 
           {lastSettlement && lastSettlement.ok && (
-            <div className="pt-2 border-t border-[#4b453e] font-mono tabular-nums text-[#e6d6bc]">
-              Last: {lastSettlement.receipt.orderId} · {lastSettlement.receipt.finalWeight}g (
-              {lastSettlement.receipt.bagStatus}) · -{lastSettlement.receipt.ingredientConsumed}u · +$
-              {lastSettlement.receipt.revenueEarned}
+            <div className="pt-2 border-t border-[#4b453e] text-[#e6d6bc]">
+              Last: <span className="font-mono tabular-nums">{lastSettlement.receipt.finalWeight} g</span> (
+              {lastSettlement.receipt.bagStatus}) · <span className="font-mono tabular-nums">−{lastSettlement.receipt.ingredientConsumed} units</span> ·{' '}
+              <span className="font-mono tabular-nums">+${lastSettlement.receipt.revenueEarned}</span>
             </div>
           )}
 

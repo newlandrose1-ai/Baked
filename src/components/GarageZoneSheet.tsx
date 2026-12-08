@@ -16,12 +16,17 @@ export function GarageZoneSheet({
   accent,
   onClose,
   children,
+  /** Footer button label — default is the garage round trip.
+      Other screens reuse the sheet pattern with their own return
+      (e.g. Flour's order ticket goes "← Back to pouring"). */
+  backLabel = '← Back to the garage',
 }: {
   title: string;
   tagline: string;
   accent: string;
   onClose: () => void;
   children: ReactNode;
+  backLabel?: string;
 }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -67,7 +72,7 @@ export function GarageZoneSheet({
             onClick={onClose}
             className="btn-ghost mt-4 flex min-h-[52px] w-full items-center justify-center gap-2"
           >
-            ← Back to the garage
+            {backLabel}
           </button>
         </div>
       </section>

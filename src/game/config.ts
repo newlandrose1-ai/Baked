@@ -290,7 +290,8 @@ export const GARAGE_ZONE_RECTS: Record<
   GarageZoneId,
   { x: number; y: number; w: number; h: number }
 > = {
-  // Back wall, left — empty tanks (placeholder, bible-shelved).
+  // Back wall, left — the Glass Palace (aquarium wall, live since
+  // 8 Dec 2026; bible-shelved, Hamish directed it in as optional).
   aquarium: { x: 2, y: 3, w: 30, h: 19 },
   // Back wall, centre-right — the map corkboard.
   dispatch: { x: 36, y: 3, w: 62, h: 19 },

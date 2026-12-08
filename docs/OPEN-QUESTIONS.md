@@ -334,3 +334,46 @@ First pass of the UX optimisation (spec: `docs/AUDIT-UX-2026-12-08.md`).
   the build's >500 kB single-chunk warning (a lazy route split
   would fix it); the aquarium wall itself has never been
   watched on a real phone.
+
+## Resolved in the visual-consistency sweep — 8 Dec 2026 (evening)
+
+- **Flour is reskinned into the warm-brown family.** The dark
+  slate lab look, "Bread Dealer" brand and "Flour Pouring
+  Prototype" label are gone from the screen. Salt Bagging is the
+  reference look for the whole game.
+- **Flour modifiers removed from the order path.** Shaky Hands /
+  Cheap Scale no longer touch a real order — order mode pours
+  clean (linear 42 g/s, true scale). Practice presets keep the
+  toggles. Recorded as a feel/system-boundary fix, not a bible
+  change: the ±7.5% band is untouched.
+- **The pour-rate ramp was touch handling, not the ramp.** The
+  engine is linear; the tour's variance came from
+  `onPointerLeave` + no `touch-action` on the pour button. Fixed
+  with pointer capture. The ±7.5% band is untouched.
+- **Flour result screen rebuilt.** Debug tables and the raw JSON
+  dump are gone; one outcome card with the engine's real
+  settlement message. A failed settlement still offers a re-pour
+  (the order stays pending).
+- **Title masthead fits at 360 px.** `.menu-door-img` letterboxes
+  the door below a 6/5 aspect ratio (measured word bbox). The
+  door behaviour itself (tap to open, transition) is unchanged.
+- **Map back links separated** into two pill buttons; the Map
+  gets the Hud and the shared background.
+- **Salt's pre-submit exit exists** (header "← Garage"), its
+  feedback strip shows the detail (and the two-tap rule), its
+  ledger uses human labels, and its header no longer shows demo
+  revenue in order mode.
+- **Hiring's typewriter faces are gone** (Fraunces / JetBrains
+  Mono / Plus Jakarta Sans throughout); a mid-shift exit exists
+  (abandoning forfeits the shift's unreported keeps — the
+  engine's abandoned-shift rule).
+- **Glass Palace label verified:** no "Shelved" remains
+  player-facing; the zone is live.
+- **Still open:** Salt's modifiers (Shaky Hands / Cheap Scale)
+  are still toggleable in Salt order mode — the sweep removed
+  them from Flour's order path only. Should Salt match Flour
+  (clean pours on real orders), or are Salt's modifiers part of
+  the game? Needs a call; flagged, not changed. The >500 kB
+  single-chunk build warning (lazy route split) is still open.
+  And the whole sweep still needs a real-phone check (see
+  docs/VERIFICATION.md).

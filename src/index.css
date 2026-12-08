@@ -274,13 +274,29 @@
    (8 Dec 2026, garage tabs pass). A faint 14 px checker gives a
    pixel-art feel over a warm lamp glow; CSS only, no image files.
    It starts on the Garage and rolls out screen by screen with
-   the rest of the shared visual language (see docs/ARCHITECTURE.md). */
+   the rest of the shared visual language (see docs/ARCHITECTURE.md).
+   WARMED 8 Dec 2026 (visual-consistency sweep): the base was near-
+   black (#0d0704) — the hub's black/orange chrome read as a
+   second game next to the warm-brown map/salt/hiring screens.
+   The base is now a warm dark brown; the orange active states
+   stay, so the hub keeps its structure and joins the family. */
 .pixel-bg {
-  background-color: #0d0704;
+  background-color: #17100a;
   background-image:
     radial-gradient(ellipse 90% 45% at 50% 0%, rgba(232, 163, 61, 0.10), transparent 70%),
     repeating-conic-gradient(rgba(246, 234, 213, 0.028) 0% 25%, transparent 0% 50%);
   background-size: 100% 100%, 14px 14px;
+}
+/* Menu door masthead (Menu.tsx) — the BAKED word is painted into
+   garage-title.webp (bright bbox x 410–1569 of 1920, measured
+   8 Dec 2026). With object-cover it needs a viewport wider than
+   ~1.14:1 to show the whole word; a phone (~0.5:1) showed only
+   "AK". Below that aspect the image is letterboxed (contain) so
+   the full word fits at 360 px; wide screens keep the full-bleed
+   door (cover). The page behind is black, so the bars blend in. */
+.menu-door-img { object-fit: contain; }
+@media (min-aspect-ratio: 6/5) {
+  .menu-door-img { object-fit: cover; }
 }
 /* District-register pill on the Map header (WorldMap). It had no
    style at all until this audit — the `plate` class was defined

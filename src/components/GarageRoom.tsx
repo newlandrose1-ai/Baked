@@ -107,12 +107,16 @@ function ZoneGlyph({ glyph, className }: { glyph: GarageZoneId; className?: stri
 
 // The room itself: floor planks, back wall, rug, and one piece of
 // furniture per zone, drawn to the same % rects the buttons use.
-// viewBox 400×300 matches the container's aspect-[4/3], so the
+// viewBox 400×340 matches the container's aspect-[20/17], so the
 // drawing and the hit areas stay aligned at any width.
+// TALLER 8 Dec 2026 (visual-consistency sweep): the room was 4:3
+// and left ~40% empty black below it on tall phones. The scene
+// grew 40 px of floor at the bottom and the two front-row groups
+// (Wholesaler, Oven) moved down with it — same art, more room.
 function RoomArt({ speakerFound }: { speakerFound: boolean }) {
   return (
     <svg
-      viewBox="0 0 400 300"
+      viewBox="0 0 400 340"
       preserveAspectRatio="none"
       className="absolute inset-0 h-full w-full"
       aria-hidden="true"
@@ -136,13 +140,13 @@ function RoomArt({ speakerFound }: { speakerFound: boolean }) {
       </defs>
       {/* Back wall + floor */}
       <rect x="0" y="0" width="400" height="70" fill="#2a1a0e" />
-      <rect x="0" y="70" width="400" height="230" fill="#4a3421" />
+      <rect x="0" y="70" width="400" height="270" fill="#4a3421" />
       <line x1="0" y1="70" x2="400" y2="70" stroke="#b88a4a" strokeWidth="2.5" />
       {/* Wall shadow band + lamp glow from above */}
       <rect x="0" y="70" width="400" height="10" fill="#000" opacity="0.18" />
       <ellipse cx="200" cy="34" rx="190" ry="46" fill="url(#lampGlow)" />
       {/* Floor planks */}
-      {[98, 126, 154, 182, 210, 238, 266].map((y) => (
+      {[98, 126, 154, 182, 210, 238, 266, 294, 322].map((y) => (
         <line key={y} x1="0" y1={y} x2="400" y2={y} stroke="#3a2a1a" strokeWidth="1.5" />
       ))}
       {[60, 150, 240, 330].map((x, i) => (
@@ -215,7 +219,9 @@ function RoomArt({ speakerFound }: { speakerFound: boolean }) {
       <rect x="290" y="130" width="6" height="52" fill="#4c3420" />
       <rect x="376" y="130" width="6" height="52" fill="#4c3420" />
 
-      {/* Wholesaler — ingredient shelves: flour sacks, salt tub. */}
+      {/* Wholesaler — ingredient shelves: flour sacks, salt tub.
+          Shifted down with the taller floor (see the viewBox note). */}
+      <g transform="translate(0 28)">
       <ellipse cx="100" cy="288" rx="88" ry="5" fill="#000" opacity="0.25" />
       <rect x="12" y="202" width="176" height="82" fill="none" stroke="#4c3420" strokeWidth="2.5" />
       <line x1="12" y1="232" x2="188" y2="232" stroke="#b88a4a" strokeWidth="3.5" />
@@ -236,8 +242,11 @@ function RoomArt({ speakerFound }: { speakerFound: boolean }) {
       <rect x="70" y="238" width="40" height="7" rx="3.5" fill="#f6ead5" opacity="0.7" />
       <rect x="124" y="238" width="34" height="22" fill="#6b5236" stroke="#4c3420" strokeWidth="1.5" />
       <line x1="126" y1="240" x2="156" y2="240" stroke="#e8c27a" strokeOpacity="0.4" strokeWidth="1.5" />
+      </g>
 
-      {/* Oven / Workbench — oven with a warm door, bench, loaf. */}
+      {/* Oven / Workbench — oven with a warm door, bench, loaf.
+          Shifted down with the taller floor (see the viewBox note). */}
+      <g transform="translate(0 28)">
       <ellipse cx="300" cy="288" rx="90" ry="5" fill="#000" opacity="0.25" />
       <rect x="214" y="206" width="84" height="76" rx="4" fill="#2a1a0e" stroke="#4c3420" strokeWidth="2.5" />
       <line x1="214" y1="208" x2="298" y2="208" stroke="#e8c27a" strokeOpacity="0.45" strokeWidth="1.5" />
@@ -252,6 +261,7 @@ function RoomArt({ speakerFound }: { speakerFound: boolean }) {
       <ellipse cx="346" cy="232" rx="24" ry="9" fill="#d9a05b" stroke="#8a6b45" strokeWidth="1.5" />
       <ellipse cx="346" cy="229" rx="20" ry="6" fill="#e8b877" opacity="0.8" />
       <path d="M334 230 l6 -3 M346 228 l6 -3" stroke="#8a6b45" strokeWidth="1.5" />
+      </g>
     </svg>
   );
 }
@@ -317,7 +327,7 @@ export default function GarageRoom({
   return (
     <div>
       <div
-        className="relative aspect-[4/3] w-full overflow-hidden rounded-xl border-2 border-[#4c3420] bg-[#2a1a0e]"
+        className="relative aspect-[20/17] w-full overflow-hidden rounded-xl border-2 border-[#4c3420] bg-[#2a1a0e]"
         role="group"
         aria-label="Gaz's garage — tap a zone to go there"
       >

@@ -740,3 +740,122 @@ Palace. Hamish directed the aquarium wall in as an optional
 feature anyway — recorded in docs/OPEN-QUESTIONS.md as his
 decision overriding the shelved status for this feature only.
 The bible itself was not rewritten.
+
+## Visual-consistency + UI-win sweep — 8 Dec 2026 (evening)
+
+A real visual tour of the live Pages site on a phone (540×1170,
+tabs build) found the game speaking four visual languages, with
+Flour Pouring the odd one out. The sweep (this pass) unified them
+around the best screen — Salt Bagging's warm-brown family — and
+fixed the tour's concrete findings. No bible mechanics, engine,
+settlement, save shape, launch sequence or Menu door behaviour
+changed; no new systems, no invented content.
+
+**Typography — one scale, enforced.** Fraunces for display,
+Plus Jakarta Sans for body/UI, JetBrains Mono for numbers only,
+on every screen. The typewriter faces are gone: Special Elite /
+IBM Plex Mono/Sans removed from `index.html` and repointed in
+`hiring-pile.css` (Hiring keeps its paper/wood charm — tagline,
+pay box, star pips — on the three faces). Monospace UI text
+removed from Flour (band-track labels, "CUSTOMER ORDER") and the
+Salt Bench Ledger (stock keys like `coarse_sea_salt 30u` are now
+human labels, e.g. "Coarse sea salt · 30 units"), the Garage
+("Gaz · 1/2", order status, "hide/show"), and Salt's LCD/zip-seal
+labels. Numbers stay mono everywhere (Hud, prices, weights,
+loyalty) — that is what the face is for.
+
+**Flour Pouring reskin + fit.** The dark-slate lab look is now
+the warm-brown family (`bakery-worktop` background, warm panels,
+serif headings, gold accents, the shared button language).
+"Bread Dealer" and "Flour Pouring Prototype" are gone from the
+screen (the codename stays in docs/repo names only). The screen
+fits one phone viewport: the vessel canvas is 240 px on phones
+(380 px on desktop), the order ticket lives behind one ⓘ button
+(a `GarageZoneSheet` with "← Back to pouring") instead of a
+second viewport below the fold, and the pour button is above the
+fold, never clipped mid-pour.
+
+**Pour-rate ramp — investigated, and it was touch handling, not
+the ramp.** The tour's 4 s hold gave 10.5 g once and ~85 g another
+time, overshooting to 620.6 g. The engine rate is linear 42 g/s
+with no modifiers — verified in `FlourPouringEngine.tick` — so
+the variance was lost contact: the pour button had no
+`touch-action: none` and `onPointerLeave` stopped the pour the
+moment a finger slid off. Fixed in `usePourInput`: pointer
+capture on down (pour runs until lift/cancel, wherever the finger
+wanders), `onPointerLeave` removed, `touch-none` on the button.
+The ±7.5% band is untouched — a feel fix, not a bible change.
+
+**Flour modifiers removed from the order path.** Shaky Hands /
+Cheap Scale were a prototype harness that changed a real order's
+difficulty — a back door in the day loop. In order mode the pour
+is always clean (no modifiers, true scale readout); the toggles
+stay on practice presets only, which are the demo harness.
+
+**Flour result screen rebuilt.** The debug tables, band flags
+(`inBand=true`), accuracy metric, perfect-hit hook row and the
+raw JSON dump ("Returned Result Object") are gone. One outcome
+card: delivered vs target, band outcome (Perfect / In band /
+Undercut / Overfilled / Underfilled), flour used, wasted
+overfill, fixed price, and the engine's real settlement message
+(money, loyalty, tells) in order mode. A settled order is one
+"Back to Garage" button; practice (or a failed settlement, where
+the order is still pending) keeps a re-pour.
+
+**Title screen.** The BAKED masthead was clipped to "AK" at phone
+width: the painted word spans x 410–1569 of the 1920-wide
+`garage-title.webp` (measured), and `object-cover` needs a
+viewport wider than ~1.14:1 to show it whole. New `.menu-door-img`
+rule in `src/index.css`: `object-fit: contain` below a 6/5 aspect
+ratio (the full word fits at 360 px), `cover` above it (full-bleed
+door on landscape/desktop). Black letterbox bars blend into the
+menu's black background.
+
+**Map.** The two back links ran together on one line; they are now
+two distinct `btn-ghost` pill buttons. The Map also gets the
+sticky Hud and the shared `.pixel-bg`.
+
+**Empty space, filled with layout, not invented content.** The
+Garage Room scene grew 40 px of floor (viewBox 400×340,
+aspect 20/17; the Wholesaler and Oven groups moved down with it),
+and the Room/Desk tabs now fill the viewport (flex column, Gaz's
+line and the hiring button pinned at the bottom). The Hiring
+folder and card stage are bigger (folder 340×272, stage up to
+58svh). No fake ledger, no fake finds, no invented copy.
+
+**One header, one sheet, one button language, everywhere.**
+Every game screen now gets the sticky Hud (Garage, Map, Flour,
+Salt, Hiring, Aquarium) and a clear way back to the Garage:
+Flour and Salt have a "← Garage" button in the header, Hiring
+has one on the folder screen and mid-shift (leaving abandons the
+shift — AP stays spent, partial keeps are never settled, per the
+engine's abandoned-shift rule; the shift timer cleans up on
+unmount), the Map's back links are pills, the Aquarium already
+had its back button. Salt's missing pre-submit exit is fixed by
+the header button, and its feedback strip now shows the detail
+as well as the title — which is also where the two-tap rule
+("tap a piece to weigh it, then tap it again — or Bag — to add
+it") finally appears on the main screen. Salt's header no longer
+shows the demo-ledger revenue in order mode (fake numbers); the
+revenue lives in the Bench drawer ledger.
+
+**Salt is the reference screen.** It keeps its look — only the
+ledger labels, the pre-submit exit, the feedback strip and the
+typography stragglers changed.
+
+**Glass Palace label verified:** no "Shelved" remains in the
+Room code or anywhere player-facing; the zone caption is "8 tanks
+· tap to visit" and the route is live. (One stale comment in
+`config.ts` calling the zone a placeholder was corrected.)
+
+**Verification:** `npm run lint` passes, `npm test` 70/70
+(unchanged, no tests weakened or deleted), `npm run build`
+passes (JS ~529 kB, CSS ~103 kB; the >500 kB single-chunk warning
+is pre-existing). Built `dist/` has no root-absolute asset refs
+and no player-facing "Bread Dealer" / "Prototype" / "Returned
+Result Object" (the one "Prototype" hit in the built JS is
+`Object.getPrototypeOf` — framework internals; the two source
+hits are comments). Still NOT browser-verified: the no-scroll
+claim per screen, the masthead fix, the Flour reskin and the
+pour-input fix have not been watched on a real phone — see
+docs/VERIFICATION.md.

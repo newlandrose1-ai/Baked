@@ -497,3 +497,38 @@ First pass of the UX optimisation (spec: `docs/AUDIT-UX-2026-12-08.md`).
 - Still NOT browser-verified: the wall, its tank stack, the
   expanded modal and the zone tap have never been watched on a
   real phone — the live Pages site is the route to a real check.
+
+## Visual-consistency + UI-win sweep — verified 8 Dec 2026 (evening)
+
+- `npm run lint` (`tsc --noEmit`) — **passes**.
+- `npm test` — **70 / 70 pass** (unchanged, no tests weakened
+  or deleted).
+- `npm run build` — **passes** (JS 528.86 kB, gzip 159.61 kB;
+  CSS 102.25 kB, gzip 20.97 kB). The >500 kB single-chunk
+  warning is pre-existing (lazy route split recorded as a
+  follow-up, not done in this pass).
+- Built-output checks on `dist/`: no root-absolute asset refs
+  (`"/art/`, `"/video/`, `src="/`, `href="/`); no player-facing
+  "Bread Dealer" (0 hits), "Returned Result Object" (0 hits),
+  or "Prototype" in player strings — the single "Prototype" hit
+  in the built JS is `Object.getPrototypeOf`/`Object.prototype`
+  (framework internals); the two source hits are code comments.
+- Verified in source: the typewriter font link is gone from
+  `index.html`; `hiring-pile.css` points at Fraunces / JetBrains
+  Mono / Plus Jakarta Sans; Flour order mode passes
+  `EMPTY_MODIFIERS` to the engine (no modifier UI is rendered
+  in order mode); `usePourInput` uses pointer capture and has no
+  `onPointerLeave`; the Menu door image uses `.menu-door-img`
+  (contain below a 6/5 aspect ratio, cover above); the painted
+  BAKED bbox was measured from the actual WebP (x 410–1569 of
+  1920, y 285–575 of 1019 — the contain threshold is ~1.14:1);
+  no "Shelved" remains player-facing; every game screen renders
+  the Hud.
+- Still NOT browser-verified: the no-scroll claim per screen
+  (Flour at 240 px canvas, Salt with the added Hud row, Hiring
+  with the Hud, Garage tabs filling the viewport), the masthead
+  fix at 360 px, the Flour reskin, the pour-input fix under a
+  real finger, and the mid-shift exit — none of it has been
+  watched on a real phone yet. The live Pages site is the route
+  to a real check (this build has not been uploaded to gh-pages
+  yet — neither has the aquarium build before it).

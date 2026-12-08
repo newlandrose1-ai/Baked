@@ -10,8 +10,12 @@
    the converted /art/garage-interior-2.webp (same render).
    The old v1 layout classes (.game/.screen/.primary/...) are gone:
    the wrapper is now the desk scene, see HiringPileGame.tsx.
-   Fonts: Special Elite / IBM Plex Mono / IBM Plex Sans, loaded in
-   index.html (the build kit's documented <head> step). */
+   Fonts: Fraunces / JetBrains Mono / Plus Jakarta Sans, loaded in
+   index.html. The v2 build kit's typewriter faces (Special Elite,
+   IBM Plex Mono/Sans) were removed 8 Dec 2026 (visual-consistency
+   sweep): the whole game is three faces — Fraunces for display,
+   Plus Jakarta Sans for body/UI, JetBrains Mono for numbers only.
+   Hiring keeps its paper/wood palette and charm on those faces. */
 
 /* Hiring Pile styles — hand-inked indie comic palette matched to Garage_Interior_2_9019ec48.jpg */
 :root {
@@ -31,18 +35,21 @@
   --hp-good: #8bc996;
   --hp-bad: #ee8272;
   --hp-line: rgba(241, 230, 210, 0.22);
-  --hp-type: 'Special Elite', 'Courier New', monospace;
-  --hp-fancy: 'Playfair Display', Georgia, serif;
-  --hp-mono: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
-  --hp-ui: 'IBM Plex Sans', system-ui, sans-serif;
+  --hp-type: 'Fraunces', Georgia, serif;
+  --hp-fancy: 'Fraunces', Georgia, serif;
+  --hp-mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  --hp-ui: 'Plus Jakarta Sans', system-ui, sans-serif;
   color-scheme: dark;
 }
 
-/* The stack */
+/* The stack — TALLER 8 Dec 2026 (visual-consistency sweep):
+   the folder-intro and shift-report screens left dead space on
+   tall phones. The stage and folder are bigger so the desk scene
+   fills the viewport instead of floating in it. */
 .hp-stage {
   position: relative;
   width: 100%;
-  height: clamp(340px, 56svh, 470px);
+  height: clamp(360px, 58svh, 500px);
   margin-bottom: 0;
   touch-action: pan-y;
   user-select: none;
@@ -1087,6 +1094,10 @@
   overflow: hidden;
   background: #191516;
 }
+/* The sticky Hud sits at the top of the scene (added 8 Dec 2026,
+   visual-consistency sweep — every game screen gets the Hud).
+   The desk surface is fixed, so its top is pushed down by the
+   Hud's height (~48 px) to keep the same room visible above it. */
 
 /* Upper garage interior visible across the back of the workbench */
 .hp-room-backdrop {
@@ -1131,7 +1142,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  top: clamp(76px, 14dvh, 132px);
+  top: clamp(124px, calc(14dvh + 48px), 180px);
   z-index: 0;
   pointer-events: none;
   background-color: #3c2c23;
@@ -1275,7 +1286,8 @@
   justify-content: center;
   gap: 5px;
   cursor: pointer;
-  font: 600 12px/1 var(--hp-mono);
+  /* UI label, not a number — the body face (8 Dec 2026 sweep). */
+  font: 600 12px/1 var(--hp-ui);
   box-shadow: 2px 3px 0 rgba(14, 11, 12, 0.72);
   transition: transform 0.12s ease;
 }
@@ -1302,8 +1314,8 @@
 
 .hp-folder-btn {
   position: relative;
-  width: min(318px, 84vw);
-  height: 248px;
+  width: min(340px, 88vw);
+  height: 272px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -1806,7 +1818,8 @@
   margin: 0;
   padding: 0 8px 4px;
   text-align: center;
-  font: 600 12px/1.5 var(--hp-mono);
+  /* UI line, not a number — the body face (8 Dec 2026 sweep). */
+  font: 600 12px/1.5 var(--hp-ui);
   letter-spacing: 0.04em;
   color: var(--hp-text);
   text-shadow: 0 2px 6px rgba(10, 8, 9, 0.95);
