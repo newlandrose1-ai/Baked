@@ -128,11 +128,27 @@
     it is a simple drawn cat silhouette placeholder until this is
     decided. Tips still work.)
 
-15. **The power-up sting.** The 4-panel Gaz + Cat lightning sting
-    supplied 8 Dec 2026 is a candidate only. Bible §12: stings must
-    be short, skippable, context-specific, and the sting list needs
-    reconciliation against the locked character context before
-    implementation. Is this panel set approved, and where does it play?
+15. **The power-up sting — RESOLVED 9 Dec 2026.** Hamish
+    directed ~2 s anime page transitions: a character going
+    all-out on a mundane thing, exaggerated, like a shonen action
+    beat. The sting list is now wired in — `StingOverlay.tsx`
+    plays on route change from `App.tsx`, for
+    `STING_DURATION_MS` (2000 ms, TUNABLE in `src/game/config.ts`),
+    skippable by tap/click or Escape, never on first load / launch
+    intro, never under prefers-reduced-motion. The mapping is the
+    single source of truth (`ROUTE_STINGS` in `src/game/config.ts`,
+    guarded by `src/game/stings.test.ts`): `/` →
+    `gaz-cat-power-up.webp`; `/garage` → `cat-on-phone.webp`;
+    `/map` → `dice-rattle.webp`; `/minigames/flour` and
+    `/minigames/salt` → `gaz-welding-blast.webp`;
+    `/minigames/hiring` → `cat-checking-orders.webp`;
+    `/minigames/aquarium` → no sting (nothing fits yet). The
+    second welding angle (`gaz-welding-back.webp`) is stored as a
+    spare. The two new pose sheets supplied with this batch turned
+    out to be duplicates of the stored `gaz-poses-3.webp` /
+    `cat-poses-3.webp` (PSNR ~42 dB) and are catalogued only —
+    see `docs/art/ART.md`. Swap entries in `ROUTE_STINGS`; do not
+    scatter sting logic through screens.
 
 16. **Intro video title — RESOLVED 8 Dec 2026: use it anyway.**
     The supplied launch video is a Grey.Filter card that reads "THE

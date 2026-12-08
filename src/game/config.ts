@@ -377,3 +377,61 @@ export function mapInitialScrollLeft(scrollWidth: number, clientWidth: number): 
 export const POUR_START_RATE_G_PER_S = 60;
 export const POUR_RAMP_DOUBLING_MS = 800;
 export const POUR_MAX_RATE_G_PER_S = 600;
+
+// PAGE-TRANSITION STINGS (9 Dec 2026, Hamish: ~2 s anime
+// transitions between pages — a character going all-out on a
+// mundane thing, exaggerated, like a shonen action beat).
+// The player is StingOverlay.tsx; App.tsx shows the sting for
+// the route being arrived at, on top of the newly mounted screen.
+// The new screen mounts immediately underneath — the sting never
+// blocks or delays game state, settlement, AP or saves, and it
+// is skippable by tap/click or Escape, and never plays at all
+// under prefers-reduced-motion. TUNABLE: duration only; the
+// mapping itself is the approved list (docs/OPEN-QUESTIONS.md
+// #15, resolved 9 Dec 2026). Swap entries here, not in screens.
+export const STING_DURATION_MS = 2000;
+
+/** One entry of the route → sting map. `image` is a public-dir path (resolved through asset() at render time). */
+export interface RouteSting {
+  image: string;
+  alt: string;
+}
+
+/**
+ * Route → sting shown on arrival. Single source of truth — keep
+ * the map here, not logic spread through screens. Routes with no
+ * entry get no sting (e.g. the aquarium: nothing fits yet, do not
+ * force one). The launch intro and first load never play a sting:
+ * App.tsx only plays on a route *change*.
+ */
+export const ROUTE_STINGS: Record<string, RouteSting> = {
+  '/': {
+    image: 'art/stings/gaz-cat-power-up.webp',
+    alt: 'Gaz and Cat powering up with lightning auras',
+  },
+  '/garage': {
+    image: 'art/stings/cat-on-phone.webp',
+    alt: 'Cat on the phone, taking the call',
+  },
+  '/map': {
+    image: 'art/stings/dice-rattle.webp',
+    alt: 'Gaz and Cat rolling dice over the war table — RATTLE!',
+  },
+  '/minigames/flour': {
+    image: 'art/stings/gaz-welding-blast.webp',
+    alt: 'Gaz in a welding mask, blowtorch blasting sparks',
+  },
+  '/minigames/salt': {
+    image: 'art/stings/gaz-welding-blast.webp',
+    alt: 'Gaz in a welding mask, blowtorch blasting sparks',
+  },
+  '/minigames/hiring': {
+    image: 'art/stings/cat-checking-orders.webp',
+    alt: 'Cat checking orders on her phone',
+  },
+};
+
+/** The sting for a route pathname, or null when that route has none. Pure so it is testable. */
+export function stingForRoute(pathname: string): RouteSting | null {
+  return ROUTE_STINGS[pathname] ?? null;
+}

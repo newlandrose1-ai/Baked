@@ -19,6 +19,11 @@ import { useEffect } from 'react';
  * decisions (docs/OPEN-QUESTIONS.md #15). When that list lands,
  * wire it in one place — e.g. in App.tsx around route changes —
  * rather than scattering sting logic through the screens.
+ *
+ * Update 9 Dec 2026: the list landed and it IS wired in — App.tsx
+ * shows the mapped sting (ROUTE_STINGS in src/game/config.ts) on
+ * route change, for STING_DURATION_MS. The mapping is the single
+ * source of truth; swap entries there, not here.
  */
 export default function StingOverlay({
   image,

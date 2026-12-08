@@ -118,17 +118,35 @@ Reduced-motion users skip the whole sequence. It plays on every
 launch for now: there is no save system yet, so there is no
 "returning player" state to skip it for — see open question #19.
 
-### Transition stings — candidates, not wired in
+### Transition stings — wired in (9 Dec 2026)
 
 | File | What it is |
 | --- | --- |
 | `stings/gaz-motorbike-start.webp` (864×1152, 4 panels) | Gaz on the Honda: "PUTT… cough", "…click…", "STOMP! CHUG-CHUG-", "FWOOOOOSH!!!" — a start-the-bike sequence. |
 | `stings/gaz-cat-power-up.webp` (from the first batch) | Gaz and Cat powering up with lightning auras. |
+| `stings/dice-rattle.webp` (864×1152, 4 panels) | Gaz and Cat rolling dice over the war-game table, "RATTLE!" SFX, d20s showing 20 and a 1, hot-pink background. A ready-made sting in the same format as the existing 4-panel stings. |
+| `stings/cat-on-phone.webp` (1439×2048) | Cat full-body, phone to her ear, black dress, hot-pink background. |
+| `stings/cat-checking-orders.webp` (896×1200) | Cat full-body, looking down at her phone, hot-pink background. |
+| `stings/gaz-welding-blast.webp` (2048×1825) | Gaz in a welding mask with a blowtorch, huge cyan-white light burst, Cat shocked, her phone flying. |
+| `stings/gaz-welding-back.webp` (2048×1578) | Same blast from behind Gaz, mask up, blowtorch sparking, Cat shocked on the right. Second angle of the same moment. **Not wired** — kept as the spare angle; the blast sting uses `gaz-welding-blast.webp`. |
 
-Both are candidates under bible §12 (short, skippable,
-context-specific). A player exists — `src/components/StingOverlay.tsx`
-— but it is deliberately not wired into navigation yet: which sting
-plays on which transition is an open decision.
+The player is `src/components/StingOverlay.tsx`. It is now wired
+in — `App.tsx` shows the mapped sting on route change, on top of
+the newly mounted screen, for `STING_DURATION_MS` (2000 ms,
+TUNABLE in `src/game/config.ts`), skippable by tap/click or
+Escape, never on first load / launch intro, never under
+prefers-reduced-motion. The mapping is the single source of truth
+(`ROUTE_STINGS` in `src/game/config.ts`, open question #15
+resolved 9 Dec 2026):
+
+| To | Sting |
+| --- | --- |
+| `/` (menu) | `gaz-cat-power-up.webp` |
+| `/garage` | `cat-on-phone.webp` |
+| `/map` | `dice-rattle.webp` (scouting is a gamble) |
+| `/minigames/flour`, `/minigames/salt` | `gaz-welding-blast.webp` (heat, going all-out) |
+| `/minigames/hiring` | `cat-checking-orders.webp` (Cat the Analyst runs the Desk) |
+| `/minigames/aquarium` | No sting — nothing fits yet, do not force one. |
 
 ### Sprite sheets — Cat (3 sheets, all 1024×1024)
 
@@ -224,3 +242,22 @@ has not identified, and no existing wired art was replaced without
 a reason: the Wesley pin changed only because the new DEFAULT
 crop verified cleanly by eye, and the garage-interior-2 backdrop
 is the render v2's own scene was built against.
+
+## Third batch — transition stings + pose sheets (9 Dec 2026)
+
+Seven JPGs supplied 9 Dec 2026 for the anime page transitions
+(Hamish: ~2 s stings, a character going all-out on a mundane
+thing). Originals preserved in `docs/incoming/art/` under their
+supplied filenames. Five converted to WebP q82 and wired as
+transition stings (see "Transition stings" above); the two pose
+sheets are duplicates of sheets already stored — catalogued only.
+
+| Supplied file | In `public/art/` | Size | What it is | Wired in? |
+| --- | --- | --- | --- | --- |
+| `12775_19_pvye.jpg` | `stings/dice-rattle.webp` | 864×1152 → WebP 272 KB | 4-panel manga page: Gaz and Cat rolling dice over the war-game table, "RATTLE!" SFX, d20s showing 20 and a 1, hot-pink background. | **Yes** — `/map` sting. |
+| `12759_20_tlh7.jpg` | `stings/cat-on-phone.webp` | 1439×2048 → WebP 85 KB | Cat full-body, phone to her ear, black dress, hot-pink background. | **Yes** — `/garage` sting. |
+| `12760_21_turk.jpg` | `stings/cat-checking-orders.webp` | 896×1200 → WebP 42 KB | Cat full-body, looking down at her phone, hot-pink background. | **Yes** — `/minigames/hiring` sting. |
+| `12757_22_qzi0.jpg` | `stings/gaz-welding-blast.webp` | 2048×1825 → WebP 210 KB | Gaz in a welding mask with a blowtorch, huge cyan-white light burst, Cat shocked, her phone flying. | **Yes** — `/minigames/flour` and `/minigames/salt` sting. |
+| `12756_23_bmdk.jpg` | `stings/gaz-welding-back.webp` | 2048×1578 → WebP 154 KB | Same blast from behind Gaz, mask up, blowtorch sparking, Cat shocked on the right. | No — spare angle; the blast sting uses `gaz-welding-blast.webp`. |
+| `12753_24_ryu5.jpg` | — (duplicate) | 1024×1024 | Gaz pose sheet, 4×4 = 16 poses (front, walk, back, fighting stance, punch, block, kick, crouch, jump, leaning on wall, holding a bottle, holding a knife, sitting on a stool, collapsed on the floor). Same image as the stored `sprites/gaz-poses-3.webp` — pose-for-pose identical, PSNR ~42 dB against it (re-encode noise, not a new render). Checkerboard baked in, no transparency. | No — catalogued only; the stored sheet is already covered by the sprite-sheet rules above. |
+| `10724_25_iv61.jpg` | — (duplicate) | 1024×1024 | Cat pose sheet, 4×3 = 12 poses (front, walk, run, back, side walk, side walk, front, side, kneel, sit, lying down, crouch). Same image as the stored `sprites/cat-poses-3.webp` — pose-for-pose identical, PSNR ~42 dB against it. Checkerboard baked in, no transparency. | No — catalogued only; same as above. |
