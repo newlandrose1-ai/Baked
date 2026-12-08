@@ -1,20 +1,35 @@
 /**
- * Menu screen — ADAPTED, not verbatim.
- * Original: docs/incoming/screens/Menu.tsx.orig
+ * Menu screen — the closed-garage title scene.
  *
- * The original was a TanStack Router file route for "/"
- * (createFileRoute + head meta). This repo uses react-router-dom
- * (see src/App.tsx), so the route wrapper and head meta were removed
- * and the component is exported as MenuScreen. Nothing else changed:
- * the save-file format (.baked.json), settings, flour-burst and
- * dust effects, and menu art import are all as supplied.
- * Menu art itself was NOT supplied — see src/assets/menu-ui.png.asset.json.
+ * Rebuilt 8 Dec 2026 (drawn-map pass). The supplied Menu was a
+ * picture of a flour-dusted bakery table with invisible plate
+ * buttons whose positions were placeholders (see
+ * src/lib/menu-config.ts) and a stub image. The menu is now what
+ * bible §11's opening flow says it is: the closed garage
+ * exterior — the door with BAKED painted across it
+ * (garage-title.webp) — and the door itself is the way in.
+ *
+ * Tapping the door plays the garage-door-open transition
+ * (GarageDoorTransition — the same CSS roller-door lift from the
+ * launch sequence) and lands in the Garage interior. New Bake /
+ * Load / Settings are real visible buttons in the bar below the
+ * door. The launch sequence (video → ext → logo) ends here; the
+ * player opens the door. See docs/ARCHITECTURE.md ("Opening flow").
+ *
+ * The dialogs (New Bake / Load / Settings) are the supplied
+ * ones, unchanged except that New Bake now resets the live store
+ * to a fresh day 1 before naming the bakery — before this fix it
+ * only set the name and kept whatever progress was saved.
+ * The `.baked.json` download/upload is still the older format and
+ * is not wired to the live store (docs/OPEN-QUESTIONS.md #10).
  */
 import { useEffect, useRef, useState } from "react";
-import menuArt from "@/assets/menu-ui.png.asset.json";
+import { useNavigate } from "react-router-dom";
+import GarageDoorTransition from "@/components/GarageDoorTransition";
+import { setBakeryName } from "@/game/engine";
+import { store } from "@/game/store";
 import {
   DEFAULT_SETTINGS,
-  MENU_ITEMS,
   parseSaveFile,
   type MenuId,
   type SaveFile,
@@ -46,13 +61,20 @@ type Burst = { id: number; x: number; y: number };
 const DUST = Array.from({ length: 14 }, (_, i) => ({ left: (i * 37) % 100, delay: (i * 0.7) % 9, dur: 9 + (i % 5) * 2 }));
 
 export default function MenuScreen() {
+  const nav = useNavigate();
   const [bursts, setBursts] = useState<Burst[]>([]);
   const [open, setOpen] = useState<MenuId | null>(null);
-  const [status, setStatus] = useState("Pick an option to begin.");
+  const [status, setStatus] = useState("Tap the door to open up.");
   const [name, setName] = useState("My Bakery");
   const [current, setCurrent] = useState<SaveFile | null>(null);
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
+  const [doorOpening, setDoorOpening] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const mainRef = useRef<HTMLElement>(null);
+  // The live save, read once for the "save found" line. The door
+  // itself is the way back in — new or continuing.
+  const [save] = useState(() => store.getState());
+  const hasSave = save.day > 1 || save.money !== 50 || save.scouted.length > 0;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(null);
@@ -60,11 +82,32 @@ export default function MenuScreen() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  const flourBurst = (clientX: number, clientY: number) => {
+    const r = mainRef.current?.getBoundingClientRect();
+    if (!r) return;
+    const b = { id: Date.now(), x: clientX - r.left, y: clientY - r.top };
+    setBursts((v) => [...v, b]);
+    setTimeout(() => setBursts((v) => v.filter((x) => x.id !== b.id)), 700);
+  };
+
+  // The door is the way in: tap it, the roller door lifts, and the
+  // player lands in the Garage interior. Works by touch, click
+  // and keyboard (it is a real button).
+  const openDoor = (e: React.MouseEvent) => {
+    blip(330, settings.sfx);
+    flourBurst(e.clientX, e.clientY);
+    setDoorOpening(true);
+  };
+
   const createNew = () => {
     const file: SaveFile = { app: "baked", version: 1, name, createdAt: new Date().toISOString(), data: { settings } };
     setCurrent(file);
     setStatus(`New bake "${name}" started.`);
     setOpen(null);
+    // A new bake starts fresh — day 1, bible kit, no scouted turf.
+    store.reset();
+    store.dispatch((g) => setBakeryName(g, name));
+    setDoorOpening(true);
   };
 
   const onFile = async (f: File | undefined) => {
@@ -80,15 +123,46 @@ export default function MenuScreen() {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-background p-4">
-      <div className="menu-intro relative w-full max-w-[1536px] overflow-hidden rounded-xl shadow-2xl" style={{ aspectRatio: "1536 / 1024" }}>
-        <img src={menuArt.url} alt="Baked main menu on a flour-dusted bakery table" className="absolute inset-0 h-full w-full object-cover" fetchPriority="high" />
-        <div className="lamp-flicker pointer-events-none absolute inset-0" />
-        <div className="pointer-events-none absolute inset-0 overflow-hidden">
-          {DUST.map((d, i) => (
-            <span key={i} className="dust-mote" style={{ left: `${d.left}%`, animationDelay: `${d.delay}s`, animationDuration: `${d.dur}s` }} />
-          ))}
-        </div>
+    <main ref={mainRef} className="relative min-h-dvh overflow-hidden bg-black text-[#f6ead5]">
+      {/* The closed garage door — the whole screen is the way in. */}
+      <button
+        type="button"
+        onClick={openDoor}
+        onMouseEnter={() => blip(520, settings.sfx)}
+        onFocus={() => blip(520, settings.sfx)}
+        aria-label="Open the garage door — enter the game"
+        className="absolute inset-0 block h-full w-full cursor-pointer focus-visible:outline-2 focus-visible:outline-ring"
+      >
+        <img
+          src="/art/garage-title.webp"
+          alt=""
+          className="h-full w-full object-cover"
+          fetchPriority="high"
+        />
+        <span className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/25 via-transparent to-black/60" aria-hidden="true" />
+        {/* First-time cue: the door is the way in. Pulses gently
+            above the menu bar; gone once the door is opening. */}
+        {!doorOpening && (
+          <span
+            className="tap-hint pointer-events-none absolute inset-x-0 bottom-[11.5rem] flex flex-col items-center gap-1 text-[#fbe6cc]"
+            aria-hidden="true"
+          >
+            <span className="text-xs font-bold tracking-[0.3em]">TAP TO OPEN</span>
+            <svg width="22" height="12" viewBox="0 0 22 12" fill="none" aria-hidden="true">
+              <path d="M2 2l9 8 9-8" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </span>
+        )}
+      </button>
+
+      {/* Lamp glow + flour dust, kept from the supplied menu. */}
+      <div className="lamp-flicker pointer-events-none absolute inset-0" aria-hidden="true" />
+      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+        {DUST.map((d, i) => (
+          <span key={i} className="dust-mote" style={{ left: `${d.left}%`, animationDelay: `${d.delay}s`, animationDuration: `${d.dur}s` }} />
+        ))}
+      </div>
+      <div className="pointer-events-none absolute inset-0 z-[5]" aria-hidden="true">
         {bursts.map((b) => (
           <span key={b.id} className="pointer-events-none absolute" style={{ left: b.x, top: b.y }}>
             {Array.from({ length: 10 }, (_, i) => (
@@ -96,80 +170,90 @@ export default function MenuScreen() {
             ))}
           </span>
         ))}
-
-        {MENU_ITEMS.map((item) => (
-          <button
-            key={item.id}
-            onMouseEnter={() => blip(520, settings.sfx)}
-            onFocus={() => blip(520, settings.sfx)}
-            onClick={(e) => {
-              blip(330, settings.sfx);
-              const r = e.currentTarget.parentElement!.getBoundingClientRect();
-              const b = { id: Date.now(), x: e.clientX - r.left, y: e.clientY - r.top };
-              setBursts((v) => [...v, b]);
-              setTimeout(() => setBursts((v) => v.filter((x) => x.id !== b.id)), 700);
-              setTimeout(() => setOpen(item.id), 160);
-            }}
-            aria-label={item.label}
-            title={item.hint}
-            className="menu-plate group absolute rounded-md focus-visible:outline-2 focus-visible:outline-ring"
-            style={{ left: `${item.box.left}%`, top: `${item.box.top}%`, width: `${item.box.width}%`, height: `${item.box.height}%` }}
-          >
-            <span className="pointer-events-none absolute left-full top-1/2 ml-3 -translate-y-1/2 whitespace-nowrap rounded bg-card/90 px-2 py-1 text-xs text-card-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
-              {item.hint}
-            </span>
-          </button>
-        ))}
-
-        <p className="absolute bottom-3 right-4 rounded bg-card/80 px-3 py-1 text-sm text-card-foreground" role="status">
-          {current ? `Current: ${current.name} · ` : ""}{status}
-        </p>
-
-        {open && (
-          <div className="fade-in absolute inset-0 flex items-center justify-center bg-background/60 backdrop-blur-sm" onClick={() => setOpen(null)}>
-            <div role="dialog" data-pop aria-label={open} className="w-[min(90%,420px)] rounded-xl border-2 border-border bg-card p-6 text-card-foreground shadow-2xl" onClick={(e) => e.stopPropagation()}>
-              {open === "new" && (
-                <>
-                  <h2 className="font-display text-2xl">New Bake</h2>
-                  <label className="mt-4 block text-sm">Bakery name
-                    <input value={name} onChange={(e) => setName(e.target.value)} className="mt-1 w-full rounded border border-input bg-background px-3 py-2" />
-                  </label>
-                  <div className="mt-5 flex gap-2">
-                    <button onClick={createNew} className="btn-primary">Start</button>
-                    <button onClick={() => setOpen(null)} className="btn-ghost">Cancel</button>
-                  </div>
-                </>
-              )}
-              {open === "load" && (
-                <>
-                  <h2 className="font-display text-2xl">Load</h2>
-                  <p className="mt-2 text-sm text-muted-foreground">Open a .baked.json file, or save the current one to share with other tools.</p>
-                  <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={(e) => onFile(e.target.files?.[0])} />
-                  <div className="mt-5 flex flex-wrap gap-2">
-                    <button onClick={() => fileRef.current?.click()} className="btn-primary">Open file…</button>
-                    <button disabled={!current} onClick={() => current && download(current)} className="btn-ghost disabled:opacity-50">Save current</button>
-                    <button onClick={() => setOpen(null)} className="btn-ghost">Close</button>
-                  </div>
-                </>
-              )}
-              {open === "settings" && (
-                <>
-                  <h2 className="font-display text-2xl">Settings</h2>
-                  {(["music", "sfx"] as const).map((k) => (
-                    <label key={k} className="mt-4 block text-sm">{k === "music" ? "Music" : "Sound effects"}: {settings[k]}
-                      <input type="range" min={0} max={100} value={settings[k]} onChange={(e) => setSettings({ ...settings, [k]: Number(e.target.value) })} className="mt-1 w-full accent-primary" />
-                    </label>
-                  ))}
-                  <label className="mt-4 flex items-center gap-2 text-sm">
-                    <input type="checkbox" checked={settings.flourDust} onChange={(e) => setSettings({ ...settings, flourDust: e.target.checked })} /> Lamp glow effect
-                  </label>
-                  <div className="mt-5"><button onClick={() => { setStatus("Settings saved."); setOpen(null); }} className="btn-primary">Done</button></div>
-                </>
-              )}
-            </div>
-          </div>
-        )}
       </div>
+
+      {/* Menu bar — real buttons, thumb height, safe-area aware. */}
+      <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/85 via-black/60 to-transparent px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-10">
+        <p className="text-center font-serif-baked text-xl font-bold leading-tight text-[#fbe6cc]" role="status">
+          {hasSave ? `Day ${save.day} · ${save.bakeryName} — tap the door to open up.` : status}
+        </p>
+        {current && (
+          <p className="mt-0.5 text-center text-xs text-[#cbb79b]">Current: {current.name}</p>
+        )}
+        <div className="mx-auto mt-3 flex max-w-md gap-2">
+          <button
+            type="button"
+            onClick={() => { blip(330, settings.sfx); setOpen("new"); }}
+            className="btn-primary min-h-[52px] flex-1 text-base"
+          >
+            New Bake
+          </button>
+          <button
+            type="button"
+            onClick={() => { blip(330, settings.sfx); setOpen("load"); }}
+            className="btn-ghost min-h-[52px] flex-1 text-base"
+          >
+            Load
+          </button>
+          <button
+            type="button"
+            onClick={() => { blip(330, settings.sfx); setOpen("settings"); }}
+            className="btn-ghost min-h-[52px] flex-1 text-base"
+          >
+            Settings
+          </button>
+        </div>
+      </div>
+
+      {/* The door, lifting — with its rumble, unless the player
+          has sound effects off. */}
+      {doorOpening && <GarageDoorTransition onDone={() => nav("/garage")} muted={settings.sfx <= 0} />}
+
+      {open && (
+        <div className="fade-in absolute inset-0 z-20 flex items-center justify-center bg-background/60 backdrop-blur-sm" onClick={() => setOpen(null)}>
+          <div role="dialog" data-pop aria-label={open} className="w-[min(90%,420px)] rounded-xl border-2 border-border bg-card p-6 text-card-foreground shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            {open === "new" && (
+              <>
+                <h2 className="font-display text-2xl">New Bake</h2>
+                <p className="mt-2 text-sm text-muted-foreground">Starting fresh — day 1, the bible kit, no turf claimed.</p>
+                <label className="mt-4 block text-sm">Bakery name
+                  <input value={name} onChange={(e) => setName(e.target.value)} className="mt-1 w-full rounded border border-input bg-background px-3 py-2" />
+                </label>
+                <div className="mt-5 flex gap-2">
+                  <button onClick={createNew} className="btn-primary">Start</button>
+                  <button onClick={() => setOpen(null)} className="btn-ghost">Cancel</button>
+                </div>
+              </>
+            )}
+            {open === "load" && (
+              <>
+                <h2 className="font-display text-2xl">Load</h2>
+                <p className="mt-2 text-sm text-muted-foreground">Open a .baked.json file, or save the current one to share with other tools.</p>
+                <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={(e) => onFile(e.target.files?.[0])} />
+                <div className="mt-5 flex flex-wrap gap-2">
+                  <button onClick={() => fileRef.current?.click()} className="btn-primary">Open file…</button>
+                  <button disabled={!current} onClick={() => current && download(current)} className="btn-ghost disabled:opacity-50">Save current</button>
+                  <button onClick={() => setOpen(null)} className="btn-ghost">Close</button>
+                </div>
+              </>
+            )}
+            {open === "settings" && (
+              <>
+                <h2 className="font-display text-2xl">Settings</h2>
+                {(["music", "sfx"] as const).map((k) => (
+                  <label key={k} className="mt-4 block text-sm">{k === "music" ? "Music" : "Sound effects"}: {settings[k]}
+                    <input type="range" min={0} max={100} value={settings[k]} onChange={(e) => setSettings({ ...settings, [k]: Number(e.target.value) })} className="mt-1 w-full accent-primary" />
+                  </label>
+                ))}
+                <label className="mt-4 flex items-center gap-2 text-sm">
+                  <input type="checkbox" checked={settings.flourDust} onChange={(e) => setSettings({ ...settings, flourDust: e.target.checked })} /> Lamp glow effect
+                </label>
+                <div className="mt-5"><button onClick={() => { setStatus("Settings saved."); setOpen(null); }} className="btn-primary">Done</button></div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
       {!settings.flourDust && <style>{`.lamp-flicker{display:none}`}</style>}
     </main>
   );

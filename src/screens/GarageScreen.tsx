@@ -48,10 +48,25 @@ function SheetCrop({ src, sheet, rect, className, label }: {
 // NOTE: the sheet spells him "Gav"; the bible and this screen say
 // "Gaz". Spelling is unresolved — see docs/OPEN-QUESTIONS.md.
 const GAZ = { src: '/art/gaz.webp', sheet: { w: 1536, h: 1024 }, rect: { x: 12, y: 553, w: 300, h: 300 } };
-// The cat's smug face (800×533 sheet). STILL MISSING 8 Dec 2026:
-// Cat_lock.jpg is Cat the character (a woman, full-body), not the
-// garage cat animal, so it was NOT wired in here. See docs/art/ART.md.
-const CAT = { src: '/art/cat.webp', sheet: { w: 800, h: 533 }, rect: { x: 392, y: 255, w: 145, h: 145 } };
+// The cat's smug face. STILL MISSING 8 Dec 2026: /art/cat.webp
+// does not exist — Cat_lock.jpg is Cat the character (a woman,
+// full-body), not the garage cat animal, so it was NOT wired in
+// here (see docs/art/ART.md). Until the art decision lands
+// (docs/OPEN-QUESTIONS.md #14), the tip button is a simple drawn
+// cat silhouette — a UI glyph, not art — instead of a broken image.
+const CatGlyph = ({ className }: { className?: string }) => (
+  <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
+    <circle cx="32" cy="32" r="30" fill="#2a1a0e" />
+    <path
+      d="M20 44c0-9 5-15 12-15s12 6 12 15c0 3-2 5-5 5H25c-3 0-5-2-5-5Z"
+      fill="#e8c27a"
+    />
+    <path d="M22 30l-3-8 8 3M42 30l3-8-8 3" fill="#e8c27a" />
+    <circle cx="27" cy="38" r="1.8" fill="#2a1a0e" />
+    <circle cx="37" cy="38" r="1.8" fill="#2a1a0e" />
+    <path d="M29 43h6" stroke="#2a1a0e" strokeWidth="1.8" strokeLinecap="round" />
+  </svg>
+);
 
 const GazAvatar = ({ className }: { className?: string }) => (
   <SheetCrop {...GAZ} label="Gaz" className={`shrink-0 rounded-lg border-2 border-[#b88a4a]/70 ${className ?? ''}`} />
@@ -134,7 +149,7 @@ export default function GarageScreen() {
       : 'Easy, mate… grab a scroll and have a yarn.';
 
   return (
-    <div className="relative min-h-dvh overflow-x-hidden text-[#f6ead5]" data-testid="garage">
+    <div className="relative min-h-dvh overflow-x-clip text-[#f6ead5]" data-testid="garage">
       {/* Backdrop: the workshop itself, darkened for reading.
           /art/garage-interior.webp is Garage_Ext.jpg (8 Dec 2026):
           the open garage viewed from outside, per bible §9. */}
@@ -183,6 +198,9 @@ export default function GarageScreen() {
                 <p className="text-xs uppercase tracking-wide text-[#cbb79b]">Cash</p>
                 <p className="font-mono text-3xl font-bold tabular-nums text-[#bfe8b8]" data-testid="garage-money">${game.money}</p>
                 <p className="mt-1 font-mono text-[11px] text-[#cbb79b]">{game.ap}/{C.MAX_AP} AP left today</p>
+                {game.speakerFound && (
+                  <p className="mt-1 font-mono text-[11px] text-[#cbb79b]">Speaker rigged · +${C.SPEAKER_DAILY_BONUS}/day</p>
+                )}
               </div>
             </div>
           </section>
@@ -225,7 +243,14 @@ export default function GarageScreen() {
                   <span className="font-mono text-[11px] text-[#cbb79b]">{o.status}</span>
                 </div>
                 <p className="text-xs text-[#cbb79b]">
-                  {o.locationName} · loyalty {game.loyalty[o.regularId] ?? 0} · tells {game.tells[o.regularId] ?? 0}/3
+                  <button
+                    type="button"
+                    onClick={() => nav(`/map?node=${o.locationId}`)}
+                    className="font-semibold text-[#e8a33d] underline decoration-dotted underline-offset-2"
+                  >
+                    {o.locationName}
+                  </button>
+                  {' '}· loyalty {game.loyalty[o.regularId] ?? 0} · tells {game.tells[o.regularId] ?? 0}/3
                   {o.status !== 'pending' && o.deliveredGrams !== null && (
                     <> · delivered {o.deliveredGrams} g · {o.outcome?.replace('-', ' ')} · earned ${o.revenue ?? 0}</>
                   )}
@@ -314,7 +339,7 @@ export default function GarageScreen() {
           className={`rounded-full border-2 border-[#b88a4a] shadow-lg ${onboardingActive ? 'opacity-60' : ''}`}
           data-testid="garage-cat"
         >
-          <SheetCrop {...CAT} label="The garage cat" className={`h-14 w-14 rounded-full ${onboardingActive ? '' : 'cat-bob'}`} />
+          <CatGlyph className={`h-14 w-14 rounded-full ${onboardingActive ? '' : 'cat-bob'}`} />
         </button>
       </div>
 
