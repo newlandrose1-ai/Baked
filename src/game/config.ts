@@ -78,6 +78,22 @@ export const WESLEY_TELL_1_CHANCE = 0.3;
 // no AP, guarantees sales/money, no loyalty) ---
 export const LEOPOLD_DAILY_SUPPLY = 12; // TUNABLE, $/day once scouted
 
+// --- Hiring shifts (TUNABLE, 8 Dec 2026 — Hiring Pile v2 merge) ---
+// The bible (§9) puts the resume-swipe minigame on the Desk and
+// says hiring costs money, but leaves the shift itself open. So a
+// shift costs AP and is limited to one a day: sorting resumes is
+// work, and the folder only opens once. The engine enforces this
+// (canStartShift/startShift) — no free back-door from any entry
+// point. The pile starts with 7 resumes on day 1 (v2's day-one
+// count) and 3–5 more land in the folder every morning at endDay.
+// SHIFT_DURATION_MS is the v2 shift length (20 s, was 10 s in v1).
+export const SHIFT_AP_COST = 2; // AP per shift
+export const SHIFTS_PER_DAY = 1; // shifts allowed per in-game day
+export const SHIFT_DURATION_MS = 20_000; // 20-second shift
+export const PILE_START = 7; // resumes in the folder on day 1
+export const PILE_DAILY_MIN = 3; // new resumes each morning
+export const PILE_DAILY_MAX = 5;
+
 // --- Workers (TUNABLE) ---
 // Stationed workers produce resources at the day transition, based
 // on skill; the day rate is their wage. Output is money for now —
@@ -137,6 +153,7 @@ export interface LocationDef {
   accent: string; // node colour on the turf board
   flavour: string; // one line in the world's voice
   does: string; // what this place does, plainly
+  image?: string; // sheet art for the node, e.g. the Hard Rubbish pile — public/art path
   // Pin position on the drawn map (public/art/map.webp, 1280×853),
   // as % of the image width/height. TUNABLE — placed by eye against
   // the supplied art: the bakery/home base is bottom-centre, the
@@ -166,6 +183,7 @@ export const LOCATIONS: LocationDef[] = [
     glyph: 'speaker', accent: '#c0452f',
     flavour: "Someone threw out a perfectly good speaker. Finders keepers.",
     does: 'Scout it and the speaker is yours — rigged on the garage, +$3 a day. One-time find.',
+    image: '/art/locations/hard-rubbish.webp',
     map: { x: 20, y: 68 },
   },
   {
@@ -186,10 +204,10 @@ export const LOCATIONS: LocationDef[] = [
   },
   {
     id: 'recruit-location', name: 'Recruit Location', area: 'west',
-    note: 'Recruitment — exact interaction open', scoutAp: 2,
+    note: 'Run a hiring shift here — sort the resume folder, 2 AP, once a day', scoutAp: 2,
     glyph: 'clipboard', accent: '#9b7ec4',
     flavour: 'People drift through looking for work. Some of them can hold a bag.',
-    does: 'Recruitment ground — the exact interaction is still open. Workers can be stationed here once scouted.',
+    does: 'Recruitment ground — run a hiring shift here: 20 seconds to sort the resume folder, keep the ones worth their day rate. Kept resumes land on the Desk in the Garage, ready to hire. Workers can be stationed here once scouted.',
     map: { x: 30, y: 42 },
   },
   // PROVISIONAL South-Land nodes (TUNABLE names/effects).

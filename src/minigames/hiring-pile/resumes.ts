@@ -41,10 +41,57 @@ function rollSkillAndRate(): { skill: Skill; rate: number } {
   return { skill, rate: clamp(rate, 15, 200) };
 }
 
-/** One factory per shift so names don't repeat within a pile. */
-export function createResumeFactory() {
+const SUMMARIES_BY_SKILL: Record<Skill, readonly string[]> = {
+  1: [
+    'Can lift half a bag before needing a smoke break.',
+    'Knows where the broom is kept, mostly.',
+    'Showed up on time once and brought his own spoon.',
+    'Dropped three sacks yesterday but swept up most of it.',
+    'Wrote this on a napkin behind the dumpster.',
+  ],
+  2: [
+    'Knows the back roads if the van starts up.',
+    'Worked two night shifts until the oven alarm tripped.',
+    'Counts pallets fast as long as nobody talks to him.',
+    'Prefers cash in an envelope, no questions asked.',
+    'Can stack flour bags waist-high without spilling.',
+  ],
+  3: [
+    'Reliable on third shift and keeps the scales balanced.',
+    'Never missed a pre-dawn drop in four straight winters.',
+    'Clean driving record and knows every alley dock in town.',
+    'Sifts, weighs, and seals fifty sacks an hour.',
+    'Keeps quiet when inspectors poke around the garage.',
+  ],
+  4: [
+    'Ex-foreman who runs an entire bake line off a pocket watch.',
+    'Balances batch ledgers to the gram without a calculator.',
+    'Moved three tons of bleached winter wheat before sunrise.',
+    'Trained six crews and never lost a single delivery.',
+    'Keeps ovens tuned, mixers oiled, and routes invisible.',
+  ],
+  5: [
+    'Master miller with twenty years of silent night-shift logistics.',
+    'Turns a backyard garage into a clockwork wholesale depot.',
+    'Zero shrinkage, zero noise, and every route ahead of schedule.',
+    'Memorized every supplier ledger and back-alley drop in the county.',
+    'Runs three crews effortlessly and spots bad grain by smell alone.',
+  ],
+};
+
+/** One factory per shift so names don't repeat within a pile.
+ *
+ * GAME ADAPTATION (8 Dec 2026, Hiring Pile v2 merge): the factory
+ * takes an optional starting id. The engine mints resume ids from a
+ * counter in the store (`nextResumeId`) so ids stay unique across
+ * days — a fresh factory per day would otherwise restart at 1 and
+ * collide with ids already in the pile or on the Desk, and
+ * `keepResumes` dedupes by id. Standalone use: no argument, ids
+ * start at 1 as before.
+ */
+export function createResumeFactory(startId = 1) {
   const used = new Set<string>();
-  let counter = 0;
+  let counter = startId - 1;
 
   const uniqueName = () => {
     let name = '';
@@ -60,7 +107,18 @@ export function createResumeFactory() {
     next(): Resume {
       counter++;
       const { skill, rate } = rollSkillAndRate();
-      return { id: counter, name: uniqueName(), role: pick(ROLES), skill, rate, fair: fairRate(skill) };
+      const sealed =
+        skill === 5 ? Math.random() < 0.85 : skill === 4 ? Math.random() < 0.35 : false;
+      return {
+        id: counter,
+        name: uniqueName(),
+        role: pick(ROLES),
+        summary: pick(SUMMARIES_BY_SKILL[skill]),
+        skill,
+        rate,
+        fair: fairRate(skill),
+        sealed,
+      };
     },
   };
 }
@@ -68,6 +126,25 @@ export function createResumeFactory() {
 export function verdictFor(r: Resume): Verdict {
   const m = r.rate / r.fair;
   return m <= 0.5 ? 'steal' : m <= 0.85 ? 'bargain' : m <= 1.15 ? 'fair' : m <= 1.5 ? 'pricey' : 'ripoff';
+}
+
+/** Skill-to-cost efficiency ratio (higher = more skill per dollar). */
+export function efficiencyRatio(r: Resume): number {
+  return r.skill / Math.max(1, r.rate);
+}
+
+/**
+ * Statistical top ~10% efficiency / cost ratio from rollSkillAndRate():
+ * normal rolls cap at 5/$80 = 0.0625, while the 8% gems + ~2% lucky wildcards
+ * clear >= 0.085 (e.g. 5★ <= $55, 4★ <= $45, 3★ <= $35, 2★ <= $20).
+ */
+export function isTopTenEfficiency(r: Resume): boolean {
+  return efficiencyRatio(r) >= 0.085;
+}
+
+/** High-ticket day rate that triggers the angelic choir keep reaction. */
+export function isExpensiveResume(r: Resume): boolean {
+  return r.rate >= 130;
 }
 
 export const VERDICT_LABEL: Record<Verdict, string> = {
@@ -82,7 +159,12 @@ export function ratingTitle(rating: number): string {
   return rating < 20 ? 'Skeleton crew' : rating < 40 ? 'Warm bodies' : rating < 60 ? 'Reliable crew' : rating < 80 ? 'Sharp eye' : 'Golden crew';
 }
 
-export function buildReport(kept: Resume[], seen: number): ShiftReport {
+export function buildReport(
+  kept: Resume[],
+  seen: number,
+  day = 1,
+  remaining = 0,
+): ShiftReport {
   const pool: KeptRecruit[] = kept.map((r) => ({
     ...r,
     verdict: verdictFor(r),
@@ -90,5 +172,5 @@ export function buildReport(kept: Resume[], seen: number): ShiftReport {
   }));
   const sum = pool.reduce((s, p) => s + p.score, 0);
   const rating = clamp(Math.round((sum / (4 * 80)) * 100), 0, 100);
-  return { seen, pool, rating, title: ratingTitle(rating) };
+  return { day, seen, remaining, pool, rating, title: ratingTitle(rating) };
 }

@@ -225,13 +225,55 @@ See `docs/AUDIT.md` ("Second audit"). Verified in this pass:
   a browser on the machine running the dev server, or serve the
   build from a reachable host.
 
+## Hiring Pile v2 merge + mobile-first audit — verified 8 Dec 2026 (evening)
+
+- `npm run lint` (`tsc --noEmit`) — **passes**.
+- `npm test` — **61 / 61 tests pass** (node:test via tsx): 27 Salt
+  Bagging plus 34 engine tests. Six new engine tests cover the
+  shift economy and the full hiring loop: day-1 folder seeds 7
+  resumes with unique ids; a shift costs 2 AP and runs once a day;
+  a shift is refused when AP is short or the folder is empty;
+  `settleShift` keeps resumes on the Desk and the remainder in the
+  folder, deduped across repeat settlements; `endDay` resets the
+  allowance and tops the folder up by 3–5 with fresh ids (bounded
+  and collision-checked); end-to-end shift → kept pool → hire →
+  station at the Recruit Location → produce at `endDay`.
+- `npm run build` — **passes** (`vite build`, ~461 KB JS, ~92 KB
+  CSS — up from ~432 KB, the desk scene and new effects).
+- The v2 zip was diffed file-by-file against the repo before
+  merging (see docs/INVENTORY.md); the three game adaptations
+  (`remainingPile`, factory start id, hook `initialPile`) are
+  marked in the files. The "+1d" / "Next Day" day-advance controls
+  were removed, not adapted.
+- Art from the zip was deduplicated by md5 first (one exact
+  duplicate skipped, one byte-identical file inside the zip
+  skipped). The Wesley DEFAULT crop was checked visually (full
+  cap, full face, no header text, no neighbouring figure) before
+  wiring it as the map pin portrait. The Hard Rubbish image and
+  the garage-interior-2 backdrop are the renders v2's own scene
+  and the location were built against.
+- Mobile audit was done screen by screen against the real layouts
+  at 360 px (see docs/AUDIT.md): Flour Pouring's header overflow,
+  Salt's 40 px button, the Garage's three small targets, the Hud's
+  wrong safe-area inset, and the shared dialog buttons were fixed;
+  Menu, Map, NodeSheet, ResultPanel and the v2 desk scene were
+  already at 44 px+ with safe-area insets and were left alone.
+- Still NOT browser-verified: the desk scene, the shift flow, the
+  Recruit Location sheet button, the Hard Rubbish sheet image, the
+  Wesley pin crop at 32 px, and every mobile fix above have not
+  been watched in a browser or on a real phone. The logic is
+  tested; the screens are not yet watched. The browser check
+  remains BLOCKED as before (no browser here can reach the dev
+  server at 127.0.0.1:3000; tunnels blocked) — not failed, and
+  not re-attempted for this pass.
+
 ## Known unverified items (do not claim otherwise)
 
 - The full day has not been played through in a browser — the
-  loop's logic is tested (41 tests), the screens are not watched.
+  loop's logic is tested (61 tests), the screens are not watched.
 - "Deployment 1" from the previous handover — not rechecked.
-- Hiring Pile's new `HiringPileGame.tsx` wrapper — written from the
-  kit's instructions in this repo; not yet run in a browser.
+- Hiring Pile's new desk-scene wrapper — adapted from the v2 AI
+  Studio build in this repo; not yet run in a browser.
 - The remaining stub modules (menu-config plate boxes, portraits
   for Tony/Nigel) — they typecheck by design; they are not the real
   systems. `src/game/*`, Hud and TerritoryMap are no longer stubs.

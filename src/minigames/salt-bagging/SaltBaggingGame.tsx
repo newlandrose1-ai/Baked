@@ -816,7 +816,7 @@ export default function SaltBaggingGame() {
                 type="button"
                 onClick={handleResetActiveOrder}
                 disabled={interactionDisabled || snapshot.bag.length === 0}
-                className="min-h-[40px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1 text-xs font-serif-baked rounded baked-plaque text-[#e4d3b8] hover:text-white disabled:opacity-40 cursor-pointer whitespace-nowrap shrink-0"
+                className="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1 text-xs font-serif-baked rounded baked-plaque text-[#e4d3b8] hover:text-white disabled:opacity-40 cursor-pointer whitespace-nowrap shrink-0"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Empty</span>

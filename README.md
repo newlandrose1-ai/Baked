@@ -43,7 +43,7 @@ not yet watched in a browser**:
   animal is still a missing file (the tip button is a drawn
   placeholder silhouette); menu art is now the garage exterior.
 - Verified from this repo on 8 Dec 2026: `npm run lint` passes,
-  all 55 tests pass (27 Salt Bagging + 28 engine), `npm run build`
+  all 61 tests pass (27 Salt Bagging + 34 engine), `npm run build`
   passes. The dev server has not yet been opened in a browser, so
   the full day has not been played through visually. See
   `docs/VERIFICATION.md` for the full picture.
@@ -118,7 +118,7 @@ docs/
 | `/map` | Territory Map (drawn map + turf board) |
 | `/minigames/flour` | Flour Pouring (`?order=<id>` fulfils a day-loop order) |
 | `/minigames/salt` | Salt Bagging (`?order=<id>` fulfils a day-loop order) |
-| `/minigames/hiring` | Hiring Pile (kept resumes go to the Desk) |
+| `/minigames/hiring` | Hiring Pile — one 20 s shift a day, 2 AP; kept resumes go to the Desk, the rest stay in the folder |
 
 The flow is Menu → Garage → Map. Minigame practice mode (no
 `?order=`) is only reachable by URL — the game flow uses order

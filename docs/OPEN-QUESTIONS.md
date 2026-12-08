@@ -12,9 +12,13 @@
   The Old Mill, Riverside Stalls — marked provisional in config.ts.)
 - Exact map content for Northsbury and The Eastern Fields, including
   regular placements.
-- Recruit-location interaction and worker output formulas.
-  (Audit: TUNABLE — station at a scouted node, output skill × $6/day
-  against the day rate. The bible's "products supplied" detail is open.)
+- Recruit-location interaction — RESOLVED 8 Dec 2026 (Hiring Pile
+  v2 merge): the Recruit Location runs hiring shifts — 20 seconds
+  to sort the resume folder, 2 AP, once a day (TUNABLE in
+  config.ts), offered from the node's sheet once scouted and from
+  the Garage Desk. Worker output formulas stay TUNABLE (station at
+  a scouted node, output skill × $6/day against the day rate; the
+  bible's "products supplied" detail is still open).
 - Loan repayment terms.
 - Heat, Inspector, and Instinct formulas.
 - Remaining economy and settlement formulas.
@@ -172,9 +176,9 @@
   bakery name into the live store and navigates to the Garage.
   The `.baked.json` download/upload itself is still unwired
   (see #10).
-- **Still open:** Recruit Location's exact interaction, Auto
-  Farm's trading-card economy (premium currency — later
-  system), launch-sequence replay for returning players (#19).
+- **Still open:** Auto Farm's trading-card economy (premium
+  currency — later system), launch-sequence replay for returning
+  players (#19).
 
 ## Resolved in the drawn-map pass — 8 Dec 2026
 
@@ -201,3 +205,25 @@
 - **Garage cat broken image fixed (placeholder).** The tip
   button is a drawn cat silhouette until the art decision (#14)
   lands.
+
+## Resolved in the Hiring Pile v2 merge — 8 Dec 2026 (evening)
+
+- **Recruit Location's interaction is the hiring shift.** Its sheet
+  offers "Run a hiring shift here" once scouted (same engine gate
+  as the Desk: 2 AP, one shift a day). The config note that read
+  "Recruitment — exact interaction open" now describes the shift.
+  Worker output formulas stay TUNABLE and open (see above).
+- **The hiring shift is a real part of the day loop, not a free
+  minigame.** The engine owns it (`canStartShift` / `startShift` /
+  `settleShift`): a shift costs 2 AP, one a day, and `endDay`
+  resets the allowance and tops the folder up by 3–5 resumes.
+  The Desk button, the Recruit Location sheet and the minigame
+  itself all ask the engine — there is no free back-door, not even
+  by typing the URL. Kept resumes flow shift → Desk → hire (first
+  day's wage) → station at a scouted node → produce at `endDay`,
+  covered by engine tests including dedupe across shifts.
+- **Still open around hiring:** the shift length and pile sizes are
+  TUNABLE guesses (20 s, 7 to start, 3–5 a morning) — tune from
+  play, not from the bible, which leaves them open. Whether a
+  shift abandoned mid-sort should stay spent (it does now) is a
+  feel question for the first browser play-through.

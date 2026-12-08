@@ -1,21 +1,24 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { HOME_BASE_MAP, LOCATIONS, REGULARS } from './config.ts';
+import { HOME_BASE_MAP, LOCATIONS, PILE_DAILY_MAX, PILE_DAILY_MIN, PILE_START, REGULARS, SHIFT_AP_COST, SHIFTS_PER_DAY } from './config.ts';
 import {
   buyFlour,
   buySalt,
+  canStartShift,
   checklistProgress,
   endDay,
   hireWorker,
   keepResumes,
   setBakeryName,
   settleOrder,
+  settleShift,
   scoutLocation,
+  startShift,
   stationWorker,
 } from './engine.ts';
 import { generateOrders, initialGameState } from './store.ts';
 import type { ActionResult, GameState } from './store.ts';
-import type { KeptRecruit } from '../minigames/hiring-pile/types.ts';
+import type { KeptRecruit, Resume, ShiftReport } from '../minigames/hiring-pile/types.ts';
 
 // The engine is pure over GameState: actions take a state and return
 // a patch. These tests drive it without the store or a browser.
@@ -373,6 +376,7 @@ test('hiring costs the first day wage and stationing needs a scouted node', () =
     id: 7,
     name: 'Marlene K.',
     role: 'Line cook',
+    summary: 'Ex-chemistry teacher. Precise, if a bit intense.',
     skill: 3,
     rate: 20,
     fair: 22,
@@ -394,4 +398,130 @@ test('hiring costs the first day wage and stationing needs a scouted node', () =
   // wage $20 — net -$2 from the worker.
   const next = apply(stationed, endDay(stationed, () => 0));
   assert.equal(next.money, 30 + 12 - 2);
+});
+
+// --- Hiring shift economy (8 Dec 2026, Hiring Pile v2 merge) ---
+
+function fakeResume(id: number, rate = 30): Resume {
+  return {
+    id,
+    name: `Test ${id}`,
+    role: 'Night baker',
+    summary: 'Can lift half a bag before needing a smoke break.',
+    skill: 3,
+    rate,
+    fair: 120,
+  };
+}
+
+function fakeReport(pool: KeptRecruit[], remainingPile: Resume[]): ShiftReport {
+  return {
+    day: 1,
+    seen: pool.length,
+    remaining: remainingPile.length,
+    pool,
+    rating: 50,
+    title: 'Reliable crew',
+    remainingPile,
+  };
+}
+
+test('day 1 starts with a 7-resume hiring folder and no shift used', () => {
+  const game = fresh();
+  assert.equal(game.resumePile.length, PILE_START);
+  assert.equal(game.shiftsToday, 0);
+  assert.ok(game.nextResumeId > PILE_START);
+  assert.equal(new Set(game.resumePile.map((r) => r.id)).size, PILE_START);
+});
+
+test('a hiring shift costs 2 AP and can run once a day', () => {
+  const game = fresh();
+  const started = startShift(game);
+  assert.equal(started.ok, true);
+  const after = apply(game, started);
+  assert.equal(after.ap, 10 - SHIFT_AP_COST);
+  assert.equal(after.shiftsToday, 1);
+  // Second shift the same day is refused — the allowance is spent.
+  const again = startShift(after);
+  assert.equal(again.ok, false);
+  if (again.ok) assert.fail('second shift should be refused');
+  assert.match(again.reason, /already run today/);
+  assert.equal(apply(after, again).ap, after.ap);
+  assert.equal(canStartShift(after).ok, false);
+});
+
+test('a shift is refused when AP is short or the folder is empty', () => {
+  const broke = { ...fresh(), ap: 1 };
+  const brokeResult = startShift(broke);
+  assert.equal(brokeResult.ok, false);
+  if (brokeResult.ok) assert.fail('shift with 1 AP should be refused');
+  assert.match(brokeResult.reason, /AP/);
+  const empty = { ...fresh(), resumePile: [] };
+  const emptyResult = startShift(empty);
+  assert.equal(emptyResult.ok, false);
+  if (emptyResult.ok) assert.fail('shift with an empty folder should be refused');
+  assert.match(emptyResult.reason, /empty/);
+});
+
+test('settleShift keeps resumes on the Desk and the remainder in the folder, deduped across shifts', () => {
+  const game = fresh();
+  const kept: KeptRecruit = { ...fakeResume(101, 40), verdict: 'bargain', score: 80 };
+  const rest = [fakeResume(102), fakeResume(103)];
+  const report = fakeReport([kept], rest);
+  let after = apply(game, settleShift(game, report));
+  assert.equal(after.keptResumes.length, 1);
+  assert.equal(after.keptResumes[0].id, 101);
+  assert.deepEqual(after.resumePile.map((r) => r.id), [102, 103]);
+  // Settling the same report again (double delivery, re-mount) adds
+  // nothing and writes back the same pile.
+  after = apply(after, settleShift(after, report));
+  assert.equal(after.keptResumes.length, 1);
+  assert.deepEqual(after.resumePile.map((r) => r.id), [102, 103]);
+});
+
+test('endDay resets the shift allowance and tops up the folder by 3–5 with fresh ids', () => {
+  let game = apply(fresh(), startShift(fresh()));
+  assert.equal(game.shiftsToday, 1);
+  const beforeIds = new Set(game.resumePile.map((r) => r.id));
+  const beforeNext = game.nextResumeId;
+  // rng () => 0 adds the minimum batch (3).
+  const next = apply(game, endDay(game, () => 0));
+  assert.equal(next.shiftsToday, 0);
+  assert.equal(next.resumePile.length, PILE_START + PILE_DAILY_MIN);
+  assert.equal(next.nextResumeId, beforeNext + PILE_DAILY_MIN);
+  // New ids are fresh: unique, above the old counter, never colliding
+  // with the pile that was already there.
+  const added = next.resumePile.slice(PILE_START);
+  assert.equal(new Set(added.map((r) => r.id)).size, added.length);
+  assert.ok(added.every((r) => r.id >= beforeNext));
+  assert.ok(added.every((r) => !beforeIds.has(r.id)));
+  // The top-up is bounded: rng () => 0.999 adds the maximum (5).
+  const maxed = apply(fresh(), endDay(fresh(), () => 0.999));
+  assert.equal(maxed.resumePile.length, PILE_START + PILE_DAILY_MAX);
+});
+
+test('end to end: shift → kept pool → hire → station at the Recruit Location → produce at endDay', () => {
+  let game = fresh();
+  // Run the day's shift (2 AP) and scout the Recruit Location (2 AP).
+  game = apply(game, startShift(game));
+  game = apply(game, scoutLocation(game, 'recruit-location'));
+  assert.equal(game.ap, 10 - SHIFT_AP_COST - 2);
+  // The shift kept one resume; the rest stays in the folder.
+  const kept: KeptRecruit = { ...fakeResume(201, 30), verdict: 'bargain', score: 80 };
+  game = apply(game, settleShift(game, fakeReport([kept], [fakeResume(202)])));
+  assert.equal(game.keptResumes.length, 1);
+  assert.deepEqual(game.resumePile.map((r) => r.id), [202]);
+  // Hire for the first day's wage ($30 of the starting $50).
+  game = apply(game, hireWorker(game, 201));
+  assert.equal(game.money, 20);
+  assert.equal(game.workers.length, 1);
+  // Station at the Recruit Location — the node the shift ran from.
+  game = apply(game, stationWorker(game, 201, 'recruit-location'));
+  assert.equal(game.workers[0].stationedAt, 'recruit-location');
+  // Overnight the worker produces skill 3 × $6 = $18 and is paid $30.
+  const next = apply(game, endDay(game, () => 0.99));
+  assert.equal(next.money, 20 + 18 - 30);
+  // ...and tomorrow's shift is available again, with a topped-up folder.
+  assert.equal(canStartShift(next).ok, true);
+  assert.equal(next.shiftsToday, 0);
 });

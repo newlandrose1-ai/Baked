@@ -7,6 +7,15 @@
     background-color: #24160e;
   }
 
+  /* FIXED 8 Dec 2026 (mobile audit): no page may scroll sideways
+     on a phone. `clip` (not `hidden`) so the sticky Hud keeps
+     working — clip does not create a scroll container. The drawn
+     map still pans inside its own clipped container. */
+  html,
+  body {
+    overflow-x: clip;
+  }
+
   .font-serif-baked {
     font-family: 'Fraunces', Georgia, serif;
   }
@@ -237,15 +246,22 @@
 }
 .ticket-paper { background-color: #f4efe6; color: #1c1917; }
 
-/* Placeholder button / card styles used by GarageScreen and Menu. */
+/* Placeholder button / card styles used by GarageScreen and Menu.
+   FIXED 8 Dec 2026 (mobile audit): both buttons were ~36 px tall
+   (0.5rem padding, no min-height) — under the 44 px touch target
+   on every dialog and several screens. The min-height lives here
+   so every use gets it; screens that need taller buttons set their
+   own min-h on top (52 px primaries). */
 .btn-primary {
   background: #e29d3e; color: #241914; border-radius: 0.5rem;
   padding: 0.5rem 1rem; font-weight: 600; cursor: pointer; border: 0;
+  min-height: 44px; display: inline-flex; align-items: center; justify-content: center;
 }
 .btn-primary:hover { filter: brightness(1.08); }
 .btn-ghost {
   background: transparent; color: #f6ead5; border: 1px solid #4c3420;
   border-radius: 0.5rem; padding: 0.5rem 1rem; cursor: pointer;
+  min-height: 44px; display: inline-flex; align-items: center; justify-content: center;
 }
 .btn-ghost:hover { border-color: #e29d3e; }
 .neon-card {

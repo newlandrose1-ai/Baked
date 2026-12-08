@@ -60,8 +60,8 @@ way instead of guessing from the 960×640 assumption.
 - Menu art (`menu-ui.png`) — the stub in `src/assets/` still points
   at a prototype image.
 - The garage cat animal sheet, if the tip cat stays in the game.
-- Any other regular / character sheets (Wesley, Tony, Nigel, …).
-- Map art / location images.
+- Any other regular / character sheets (Tony, Nigel, …).
+- Map art / location images — except Hard Rubbish 01, below.
 
 ---
 
@@ -179,3 +179,47 @@ Eye**, one of the three starting regulars (bible §7). Wired into the
 Map as the first entry in `src/lib/map/portraits.ts`
 (`wesley: '/art/characters/wesley.webp'`), which WorldMap preloads.
 Tony and Nigel still have no portraits.
+
+**Update, evening 8 Dec 2026 (Hiring Pile v2 supply):** the zip
+included a second Wesley render — a full character sheet,
+`characters/wesley-sheet.webp` (1024×1024, same man: doodled cap,
+glasses, black sweatshirt, green duffel, phone; 5 labelled portrait
+expressions, overworld sprites, silhouette, palette, detail
+panels). The **DEFAULT** portrait was cropped out of it — rect
+(306, 350)–(438, 516) of the 1024×1024 sheet, checked visually
+(full cap, full face, no header text, no neighbouring figure) —
+as `characters/wesley-default.webp`, and the map pins now use that
+crop instead of the full-body render. The full-body
+`wesley.webp` is kept, not deleted. The other four expressions
+(ORDERING / KNOWING / EXCITED / LOYAL) are in the sheet and are
+not cropped yet — no component asks for them; measure the rect
+the same way when one does.
+
+---
+
+## Hiring Pile v2 art — 8 Dec 2026 (evening)
+
+From `docs/incoming/hiring-pile-v2/hiring-pile_2_ivep.zip` (AI Studio
+export, 25.8 MB). Nine files in its `public/assets/aistudio/`; the
+zip's `.aistudio` log media are generation intermediates — 9 of
+their md5s match the public set, so they are not catalogued
+separately. Deduplicated against `public/assets/aistudio/` first
+(by md5).
+
+| Uploaded | In `public/art/` | Size | What it is | Wired in? |
+| --- | --- | --- | --- | --- |
+| `Bakery_Shop_74d06911.png` | — (duplicate) | — | md5-identical to the existing `public/assets/aistudio/download_8_74d06911.png`. Skipped. | No |
+| `Garage_Interior_2_9019ec48.jpg` | `garage-interior-2.webp` | 1376×768 | Garage interior with oven, bread racks, BAKERY / OPEN / FRESH neon. A distinct render from the wired `garage-interior.webp`. | **Yes** — the Hiring Pile desk scene's room backdrop (`hp-room-backdrop` in `hiring-pile.css`); v2's scene was built against this render, so the URL was re-pointed from the aistudio JPG to this WebP. |
+| `1796435234066_aaa5b9ab.jpg` | — (catalogued only) | 1376×768 | Garage interior from inside: motorbikes, sofa, neon OPEN/Beers, glass tanks. Same scene family as `garage-interior.webp`, but that one is viewed from outside through the open roller door, which is the correct view for the Garage screen (bible §9). | No |
+| `1796435640201_da7a334f.jpg` | — (catalogued only) | 1376×768 | Closed grey roller door with a covered car and glass tanks on a tarp. The tanks echo the shelved Glass Palace aquarium idea, but Glass Palace is shelved and the door has no BAKED painted on it, so it cannot replace `garage-title.webp`. | No |
+| `Hard_Rubbish_1_45fe5667.png` | `locations/hard-rubbish.webp` | 2048×1152 → WebP 382 KB | Suburban street at sunset with a hard-rubbish pile on the nature strip: mattress, fridge, sofa, oven, TV. Unambiguously the Hard Rubbish 01 location. | **Yes** — the Hard Rubbish 01 node sheet image (`LocationDef.image`, rendered in `NodeSheet.tsx`). |
+| `Middle_Class_e52ace69.png` | — (catalogued only) | — | Suburban street at sunset, brick houses and a café, no people. No clear node mapping. | No |
+| `Wesley_35514bcc.jpg` | `characters/wesley-sheet.webp` + `characters/wesley-default.webp` | 1024×1024 | Full Wesley character sheet (see "Wesley" above): 5 labelled portrait expressions, overworld sprites, silhouette, palette, detail panels. Same man Hamish already identified; a different render from `wesley.webp`. | **Yes** — the DEFAULT portrait crop (`wesley-default.webp`) is the map pin portrait. The sheet itself is stored, not displayed. |
+| `improved-isometric-illustrated-town_b3c0e09b.jpg` | — (catalogued only) | 1280×720 | The same base art as the wired `public/art/map.webp` (same parchment town, no red pins/string), with a Grok watermark bottom-right. | No — `map.webp` stays. |
+| `1796435275915_9019ec48.jpg` | — (duplicate) | — | Byte-identical to `Garage_Interior_2_9019ec48.jpg` (same md5). Skipped. | No |
+
+No image in this batch was wired as a portrait for anyone Hamish
+has not identified, and no existing wired art was replaced without
+a reason: the Wesley pin changed only because the new DEFAULT
+crop verified cleanly by eye, and the garage-interior-2 backdrop
+is the render v2's own scene was built against.

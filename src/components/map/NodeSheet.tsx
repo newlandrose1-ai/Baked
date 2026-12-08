@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { LEOPOLD_DAILY_SUPPLY, SPEAKER_DAILY_BONUS, type LocationDef } from '../../game/config.ts';
-import { scoutLocation, stationWorker } from '../../game/engine.ts';
+import { LEOPOLD_DAILY_SUPPLY, SHIFT_AP_COST, SHIFTS_PER_DAY, SPEAKER_DAILY_BONUS, type LocationDef } from '../../game/config.ts';
+import { canStartShift, scoutLocation, stationWorker } from '../../game/engine.ts';
 import { store, type GameState } from '../../game/store.ts';
 import { portraitUrls } from '../../lib/map/portraits.ts';
 import { NodeGlyph } from './NodeGlyph.tsx';
@@ -94,6 +94,18 @@ export function NodeSheet({
     nav(orderHere.kind === 'flour' ? `/minigames/flour?order=${orderHere.id}` : `/minigames/salt?order=${orderHere.id}`);
   };
 
+  // Recruit Location (8 Dec 2026, Hiring Pile v2 merge): the hiring
+  // shift lives here. Same engine gate as the Desk — the sheet asks
+  // before navigating, and the minigame charges the shift itself.
+  const shiftGate = canStartShift(game);
+  const onHireShift = () => {
+    if (!shiftGate.ok) {
+      setFlash({ ok: false, text: shiftGate.reason });
+      return;
+    }
+    nav('/minigames/hiring');
+  };
+
   // Live "what this place does" state, under the plain description.
   let liveLine: string | null = null;
   if (loc.id === 'leopolds-bakery' && scouted) liveLine = `Supplying $${LEOPOLD_DAILY_SUPPLY} a day.`;
@@ -106,6 +118,11 @@ export function NodeSheet({
     liveLine = scouted ? 'The board is open — see the Landmark Board above.' : 'Scout it to read the Landmark Board.';
   }
   if (loc.id === 'auto-farm') liveLine = 'The farm is quiet for now.';
+  if (loc.id === 'recruit-location') {
+    liveLine = scouted
+      ? `Hiring here: ${game.shiftsToday >= SHIFTS_PER_DAY ? "today's shift is done" : `${SHIFTS_PER_DAY - game.shiftsToday} shift left today · ${SHIFT_AP_COST} AP`} · ${game.resumePile.length} resumes in the folder.`
+      : 'Scout it to run hiring shifts here.';
+  }
 
   return (
     <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={loc.name}>
@@ -152,6 +169,15 @@ export function NodeSheet({
           </div>
 
           <p className="mt-3 text-[15px] italic leading-snug text-[#efdcbf]">“{loc.flavour}”</p>
+
+          {loc.image && (
+            <img
+              src={loc.image}
+              alt={`${loc.name} — a pile of hard rubbish on the nature strip at sunset`}
+              className="mt-3 w-full rounded-xl border-2 border-[#4c3420] object-cover"
+              loading="lazy"
+            />
+          )}
 
           <div className="mt-4 space-y-4">
             <section>
@@ -225,6 +251,18 @@ export function NodeSheet({
             {scouted && orderHere && (
               <button type="button" onClick={onBake} className="btn-primary flex min-h-[52px] w-full items-center justify-center gap-2 text-base">
                 Bake it — {orderHere.kind === 'flour' ? 'Flour Pouring' : 'Salt Bagging'} · {orderHere.targetWeight} g
+              </button>
+            )}
+            {scouted && loc.id === 'recruit-location' && (
+              <button
+                type="button"
+                onClick={onHireShift}
+                disabled={!shiftGate.ok}
+                className="btn-primary flex min-h-[52px] w-full items-center justify-center gap-2 text-base disabled:opacity-50"
+              >
+                {shiftGate.ok
+                  ? `Run a hiring shift here · ${SHIFT_AP_COST} AP`
+                  : shiftGate.reason}
               </button>
             )}
             {scouted && unstationed.length > 0 && (

@@ -4,13 +4,15 @@ import {
   FLOUR_ORDER_WEIGHTS,
   locationById,
   MAX_AP,
+  PILE_START,
   REGULARS,
   SALT_ORDER_PRICE,
   STARTING_FLOUR_GRAMS,
   STARTING_MONEY,
   STARTING_SALT_GRAMS,
 } from './config.ts';
-import type { KeptRecruit } from '../minigames/hiring-pile/types.ts';
+import type { KeptRecruit, Resume } from '../minigames/hiring-pile/types.ts';
+import { createResumeFactory } from '../minigames/hiring-pile/resumes.ts';
 
 /**
  * Game store — the vertical-slice state.
@@ -79,6 +81,19 @@ export interface GameState {
   daySummary: string[] | null;
   apSpentTotal: number; // cumulative AP spent — the checklist's "AP spent"
   speakerFound: boolean; // Hard Rubbish 01's speaker, rigged on the garage
+  // Hiring Pile (8 Dec 2026, v2 merge): the resume folder. The pile
+  // is engine state, not minigame state — unreviewed resumes survive
+  // the shift and carry into tomorrow, and endDay tops it up.
+  shiftsToday: number; // hiring shifts run today (limit: SHIFTS_PER_DAY)
+  resumePile: Resume[]; // unreviewed resumes in the folder
+  nextResumeId: number; // id counter so new resumes never collide with kept ones
+}
+
+/** Seed a fresh day-1 folder: PILE_START resumes, ids from 1. */
+export function seedResumePile(): { pile: Resume[]; nextId: number } {
+  const factory = createResumeFactory(1);
+  const pile = Array.from({ length: PILE_START }, () => factory.next());
+  return { pile, nextId: PILE_START + 1 };
 }
 
 /** One order per starting regular, per day. Flour weights rotate by
@@ -117,6 +132,8 @@ export function generateOrders(
   });
 }
 
+const seed = seedResumePile();
+
 export const initialGameState: GameState = {
   day: 1,
   money: STARTING_MONEY,
@@ -139,6 +156,9 @@ export const initialGameState: GameState = {
   daySummary: null,
   apSpentTotal: 0,
   speakerFound: false,
+  shiftsToday: 0,
+  resumePile: seed.pile,
+  nextResumeId: seed.nextId,
 };
 
 export type ActionResult =
@@ -163,19 +183,26 @@ function loadSaved(): GameState | null {
   }
 }
 
-const freshState = (): GameState => ({
-  ...initialGameState,
-  orders: generateOrders(1),
-  loyalty: { ...initialGameState.loyalty },
-  services: { ...initialGameState.services },
-  tells: { ...initialGameState.tells },
-  regularLocations: { ...initialGameState.regularLocations },
-  scouted: [],
-  workers: [],
-  keptResumes: [],
-  apSpentTotal: 0,
-  speakerFound: false,
-});
+const freshState = (): GameState => {
+  // A reset deals a fresh folder — new resumes, not the same seven.
+  const freshSeed = seedResumePile();
+  return {
+    ...initialGameState,
+    orders: generateOrders(1),
+    loyalty: { ...initialGameState.loyalty },
+    services: { ...initialGameState.services },
+    tells: { ...initialGameState.tells },
+    regularLocations: { ...initialGameState.regularLocations },
+    scouted: [],
+    workers: [],
+    keptResumes: [],
+    apSpentTotal: 0,
+    speakerFound: false,
+    shiftsToday: 0,
+    resumePile: freshSeed.pile,
+    nextResumeId: freshSeed.nextId,
+  };
+};
 
 let state: GameState = loadSaved() ?? freshState();
 const listeners = new Set<() => void>();

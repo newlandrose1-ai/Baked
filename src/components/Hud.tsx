@@ -15,7 +15,11 @@ export function Hud({ game }: { game: GameState }) {
         gap: '1rem',
         flexWrap: 'wrap',
         padding: '0.5rem 0.75rem',
-        paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))',
+        // FIXED 8 Dec 2026 (mobile audit): this is a TOP sticky bar,
+        // so it needs the top safe-area inset (notch), not the bottom
+        // one — the old paddingBottom left it under the notch on
+        // phones with a camera cutout.
+        paddingTop: 'max(0.5rem, env(safe-area-inset-top))',
         fontSize: '0.85rem',
         color: '#f6ead5',
         background: 'rgba(13, 7, 4, 0.92)',

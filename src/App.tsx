@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { BrowserRouter, Link, Route, Routes, useNavigate } from 'react-router-dom';
 import LaunchSequence from './components/LaunchSequence.tsx';
-import { keepResumes } from './game/engine.ts';
+import { settleShift } from './game/engine.ts';
 import { store } from './game/store.ts';
 import GarageScreen from './screens/GarageScreen.tsx';
 import MenuScreen from './screens/Menu.tsx';
@@ -65,9 +65,12 @@ function AppShell() {
           element={
             <HiringPileGame
               onShiftEnd={(report) => {
-                // Kept resumes go on the Desk (Garage) — hiring itself
-                // happens there, via the engine, not in the minigame.
-                store.dispatch((g) => keepResumes(g, report.pool));
+                // Kept resumes go on the Desk (Garage) and the
+                // unreviewed remainder stays in the folder — both
+                // through the engine, which owns the pile. Hiring
+                // itself happens on the Desk, via the engine, not
+                // in the minigame.
+                store.dispatch((g) => settleShift(g, report));
               }}
             />
           }

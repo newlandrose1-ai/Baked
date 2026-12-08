@@ -211,10 +211,14 @@ export default function FlourPouringGame() {
 
   return (
     <div className="min-h-screen workbench-surface flex flex-col">
-      {/* 3-Zone Top Bar */}
+      {/* 3-Zone Top Bar — FIXED 8 Dec 2026 (mobile audit): at 360 px
+          the brand + three preset tabs + Reset did not fit one row
+          (whitespace-nowrap everywhere), so the page scrolled
+          sideways. The bar now wraps, the padding drops to px-3,
+          and the preset tabs are 44 px targets. */}
       <header className="border-b border-[#2E2925] bg-[#12100E]/90">
-        <div className="max-w-[1200px] mx-auto px-6 py-4 flex items-center justify-between gap-8">
-          <span className="text-xl font-display font-bold tracking-tight text-[#F4EFE6] whitespace-nowrap shrink-0">
+        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3 py-3 sm:px-6 sm:py-4">
+          <span className="shrink-0 whitespace-nowrap text-xl font-display font-bold tracking-tight text-[#F4EFE6]">
             Bread Dealer
           </span>
 
@@ -223,7 +227,7 @@ export default function FlourPouringGame() {
               {gameOrder.customerName} · Day {gameOrder.day} order · ${gameOrder.price}
             </span>
           ) : (
-            <nav aria-label="Order Tolerance Presets" className="flex items-center gap-6 text-sm font-medium">
+            <nav aria-label="Order Tolerance Presets" className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-medium">
               {ORDER_PRESETS.map((preset) => {
                 const active = preset.id === activePreset.id;
                 return (
@@ -231,7 +235,7 @@ export default function FlourPouringGame() {
                     key={preset.id}
                     type="button"
                     onClick={() => handleSelectPreset(preset.id)}
-                    className={`whitespace-nowrap shrink-0 pb-0.5 transition-colors cursor-pointer ${
+                    className={`inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap px-1 py-2 transition-colors cursor-pointer ${
                       active
                         ? 'text-[#F59E0B] border-b border-[#F59E0B]'
                         : 'text-[#A8A29E] hover:text-[#F4EFE6]'
@@ -247,7 +251,7 @@ export default function FlourPouringGame() {
           <button
             type="button"
             onClick={() => resetMinigame()}
-            className="px-4 py-2 text-xs font-semibold rounded-lg bg-[#292524] hover:bg-[#3A342F] text-[#F4EFE6] border border-[#3A342F] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#3A342F] bg-[#292524] px-4 py-2 text-xs font-semibold text-[#F4EFE6] transition-colors hover:bg-[#3A342F] cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>Reset Pour</span>
@@ -257,7 +261,7 @@ export default function FlourPouringGame() {
 
       {/* Harness Strip (Modifiers + Audio) */}
       <div className="border-b border-[#26221F] bg-[#151311]">
-        <div className="max-w-[1200px] mx-auto px-6 py-2.5 flex flex-wrap items-center justify-between gap-4 text-xs">
+        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4 px-3 py-2.5 text-xs sm:px-6">
           <div className="flex flex-wrap items-center gap-3 text-[#A8A29E]">
             <span className="text-[#F4EFE6] font-medium">Flour Pouring Prototype</span>
             <span aria-hidden="true">·</span>
@@ -283,7 +287,7 @@ export default function FlourPouringGame() {
                   onClick={() => handleToggleModifier(modId)}
                   aria-pressed={active}
                   title={meta.summary}
-                  className={`px-3 py-1 rounded border text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
+                  className={`inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded border px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
                     active
                       ? 'bg-[#D97706]/20 border-[#F59E0B] text-[#FEF3C7]'
                       : 'bg-[#1C1917] border-[#2E2925] text-[#A8A29E] hover:text-[#F4EFE6]'
@@ -302,7 +306,7 @@ export default function FlourPouringGame() {
             <button
               type="button"
               onClick={handleToggleMute}
-              className="px-3 py-1 rounded border border-[#2E2925] bg-[#1C1917] hover:border-[#44403C] text-xs text-[#D6D3D1] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+              className="inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded border border-[#2E2925] bg-[#1C1917] px-3 py-2 text-xs text-[#D6D3D1] hover:border-[#44403C] cursor-pointer"
             >
               {muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
               <span>{muted ? 'Muted' : 'Sound On'}</span>
@@ -312,7 +316,7 @@ export default function FlourPouringGame() {
       </div>
 
       {/* Main Stage */}
-      <main className="flex-1 max-w-[1200px] w-full mx-auto px-6 py-8">
+      <main className="mx-auto w-full max-w-[1200px] flex-1 px-3 py-6 sm:px-6 sm:py-8">
         {submittedResult ? (
           <ResultPanel
             order={order}

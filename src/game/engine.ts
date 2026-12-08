@@ -16,12 +16,16 @@ import {
   LOYALTY_UNDER_REJECTED,
   LOYALTY_UNDERCUT,
   MAX_AP,
+  PILE_DAILY_MAX,
+  PILE_DAILY_MIN,
   regularById,
   REGULARS,
   SALT_CAP_GRAMS,
   SALT_PACK_GRAMS,
   SALT_PACK_PRICE,
   SERVE_AP,
+  SHIFT_AP_COST,
+  SHIFTS_PER_DAY,
   SPEAKER_DAILY_BONUS,
   TELL_1_SERVICES,
   TELL_2_SERVICES,
@@ -37,7 +41,8 @@ import {
 import { bibleToleranceBand } from './rules.ts';
 import { generateOrders } from './store.ts';
 import type { ActionResult, GameState, Order } from './store.ts';
-import type { KeptRecruit } from '../minigames/hiring-pile/types.ts';
+import type { KeptRecruit, ShiftReport } from '../minigames/hiring-pile/types.ts';
+import { createResumeFactory } from '../minigames/hiring-pile/resumes.ts';
 
 /**
  * Engine — the single settlement owner for the vertical slice.
@@ -337,6 +342,62 @@ export function keepResumes(game: GameState, resumes: KeptRecruit[]): ActionResu
   };
 }
 
+/**
+ * The hiring shift economy (8 Dec 2026, Hiring Pile v2 merge).
+ *
+ * A shift costs SHIFT_AP_COST AP and the day allows SHIFTS_PER_DAY
+ * of them. The engine is the gate — the Desk button and the Recruit
+ * Location sheet both ask `canStartShift` before navigating, and the
+ * minigame charges through `startShift` when the folder opens, so
+ * there is no free back-door (not even by typing the URL: the
+ * wrapper asks the engine too). A shift abandoned mid-sort is
+ * still spent — the folder only opens once a day, and the
+ * unreviewed sheets stay in the pile for tomorrow.
+ */
+export function canStartShift(game: GameState): { ok: boolean; reason: string } {
+  if (game.shiftsToday >= SHIFTS_PER_DAY) {
+    return { ok: false, reason: 'Shift already run today — the folder opens again tomorrow.' };
+  }
+  if (game.ap < SHIFT_AP_COST) {
+    return { ok: false, reason: `A shift needs ${SHIFT_AP_COST} AP — only ${game.ap} left today.` };
+  }
+  if (game.resumePile.length === 0) {
+    return { ok: false, reason: "The folder's empty — more resumes land tomorrow morning." };
+  }
+  return { ok: true, reason: '' };
+}
+
+/** Charge a shift: deduct the AP and use up the day's allowance. */
+export function startShift(game: GameState): ActionResult {
+  const gate = canStartShift(game);
+  if (!gate.ok) return { ok: false, reason: gate.reason };
+  return {
+    ok: true,
+    message: `Shift started — ${SHIFT_AP_COST} AP. ${game.resumePile.length} resumes in the folder.`,
+    patch: {
+      ap: game.ap - SHIFT_AP_COST,
+      apSpentTotal: (game.apSpentTotal ?? 0) + SHIFT_AP_COST,
+      shiftsToday: game.shiftsToday + 1,
+    },
+  };
+}
+
+/**
+ * Settle a finished shift: kept resumes go on the Desk (deduped by
+ * id, as in keepResumes) and the unreviewed remainder goes back in
+ * the folder. Safe to call twice with the same report — the second
+ * call dedupes to nothing and writes back the same pile.
+ */
+export function settleShift(game: GameState, report: ShiftReport): ActionResult {
+  const kept = keepResumes(game, report.pool);
+  const remaining = report.remainingPile ?? [];
+  return {
+    ok: true,
+    message: kept.ok ? kept.message : 'Shift settled.',
+    patch: { ...(kept.patch ?? {}), resumePile: remaining },
+  };
+}
+
 /** Hire a kept resume. The first day's wage is paid up front. */
 export function hireWorker(game: GameState, resumeId: number): ActionResult {
   const resume = game.keptResumes.find((r) => r.id === resumeId);
@@ -490,6 +551,15 @@ export function endDay(game: GameState, rng: () => number = Math.random): Action
   const newOrders = generateOrders(newDay, regularLocations);
   lines.push(`Day ${newDay} begins — fresh orders are in.`);
 
+  // The hiring folder: the day's shift allowance resets, and 3–5
+  // new resumes land on top of whatever was left unreviewed.
+  // Ids come from the store counter so they never collide with
+  // resumes already in the pile or on the Desk.
+  const addedCount = PILE_DAILY_MIN + Math.floor(rng() * (PILE_DAILY_MAX - PILE_DAILY_MIN + 1));
+  const factory = createResumeFactory(game.nextResumeId);
+  const newResumes = Array.from({ length: addedCount }, () => factory.next());
+  lines.push(`${addedCount} new resume${addedCount === 1 ? '' : 's'} landed in the hiring folder (${game.resumePile.length + addedCount} in total).`);
+
   return {
     ok: true,
     message: `Day ${game.day} done. ` + lines.join(' '),
@@ -500,6 +570,9 @@ export function endDay(game: GameState, rng: () => number = Math.random): Action
       orders: newOrders,
       regularLocations,
       daySummary: lines,
+      shiftsToday: 0,
+      resumePile: [...game.resumePile, ...newResumes],
+      nextResumeId: game.nextResumeId + addedCount,
     },
   };
 }

@@ -284,3 +284,96 @@ gone. See docs/ARCHITECTURE.md ("Opening flow").
   plays on every launch (decision #19). The Menu is now the
   landing place, so a returning player at least lands on the
   title scene rather than straight in the Garage.
+
+---
+
+## Hiring Pile v2 merge + mobile-first audit — 8 Dec 2026 (evening)
+
+Hamish supplied a new Hiring Pile build (`hiring-pile_2_ivep.zip`)
+and asked for two things: mobile-first UI/UX across the whole game,
+and the resume game properly added into the game logic.
+
+### What v2 actually changed (diffed file-by-file, not assumed)
+
+The v2 source was adopted where it genuinely improves the game:
+20-second shifts (was 10 s), a finite day-accumulating pile (7 on
+day 1, +3–5 each morning, unreviewed sheets stay), one shift a day,
+sealed dossiers, skill-based card defects, star pips, summary bios,
+combo/katana/choir/A4-sleeve effects, and the full desk-world scene
+(folder start, desk recoil, room backdrop). Pricing and skill rolls
+are unchanged. The "+1d" test button and the report "Next Day"
+button were removed, not adapted — advancing days inside the
+minigame would bypass the engine's day transition. Three small
+game adaptations were made and are marked in the files: the report
+carries `remainingPile`, the resume factory takes a starting id,
+and the hook takes an `initialPile` from the store.
+
+### The shift is now a real part of the day loop
+
+Before this pass a hiring shift was free, unlimited, and reachable
+only from a Desk link. Now the engine owns a shift economy
+(TUNABLE in `config.ts`): `SHIFT_AP_COST = 2`,
+`SHIFTS_PER_DAY = 1`, `SHIFT_DURATION_MS = 20_000`,
+`PILE_START = 7`, `PILE_DAILY_MIN = 3`, `PILE_DAILY_MAX = 5`.
+`canStartShift` / `startShift` refuse a shift the player cannot
+afford, has already used, or has no folder for; `settleShift`
+dedupes kept resumes by id and writes the unreviewed remainder
+back into the folder; `endDay` resets the allowance and tops the
+pile up with ids minted from the store counter, so new resumes can
+never collide with ids already in the pile or on the Desk. The
+Desk button, the Recruit Location sheet and the minigame wrapper
+all ask the engine — the wrapper charges the shift when the folder
+opens, so there is no free back-door by URL either. A shift
+abandoned mid-sort is still spent (the folder only opens once a
+day); the unreviewed sheets stay in the pile. Recruit Location's
+open "exact interaction" is now the hiring shift (see
+docs/OPEN-QUESTIONS.md). Six new engine tests cover the economy
+and the full loop (shift → kept pool → hire → station at the
+Recruit Location → produce at `endDay`); 61/61 tests pass.
+
+### Mobile-first audit (360 px) — what was actually broken
+
+Screen by screen, against the real layouts (not a checklist):
+
+- **Flour Pouring — broken, fixed.** The header (brand + three
+  preset tabs + Reset, all `whitespace-nowrap`) overflowed at
+  360 px and the page scrolled sideways. It now wraps, pads px-3
+  on phones, and the preset tabs are 44 px targets. Modifier and
+  mute buttons were ~28 px tall; now 44 px. Main padding px-6 →
+  px-3 on phones.
+- **Salt Bagging — one button.** The "Empty" reset was 40 px
+  (36 px at sm). Now 44 px. The rest was already mobile-first.
+- **Garage — three small targets.** The Desk "Hire" button was
+  40 px (now 44 px); the cat-tip close X was ~16 px (now a 44 px
+  hit area, absolute top-right of the bubble); the order location
+  link was inline text (now a 44 px inline-flex target).
+- **Hud — wrong safe-area.** The top sticky bar used the *bottom*
+  inset, leaving it under the notch on phones with a cutout. Now
+  uses `env(safe-area-inset-top)`.
+- **Menu dialogs — shared buttons.** `.btn-primary` / `.btn-ghost`
+  had no min-height (~36 px), so every dialog button was under
+  44 px. Both classes now carry `min-height: 44px` in
+  `src/index.css`, which fixes every screen at once. The New Bake
+  name input is now 44 px tall.
+- **Global guard.** `html, body { overflow-x: clip }` in
+  `src/index.css` — no page may scroll sideways on a phone. `clip`
+  (not `hidden`) so the sticky Hud keeps working.
+- **Already fine, left alone:** Menu (52 px buttons, safe-area,
+  dialog `min(90%, 420px)`), Map (pannable drawn map in a clipped
+  container, 44 px pins, bottom sheet with safe-area), NodeSheet
+  (44–52 px actions), Hiring Pile v2 scene (44 px icon pills,
+  64 px toss/keep buttons, 48 px report button, safe-area
+  padding, `100dvh`), Flour ResultPanel (44 px buttons).
+  Reduced-motion handling was checked, not changed: the v2 scene
+  disables its transitions under `prefers-reduced-motion`, the
+  effects helpers no-op, and the existing `src/index.css` reduced
+  -motion block still covers the door/stamp/sheet animations.
+
+### Still not done
+
+- No browser play-through exists for any of this (see
+  docs/VERIFICATION.md) — the shift flow, the desk scene and the
+  mobile fixes are verified by code, tests, lint and build only.
+- The shift numbers are TUNABLE guesses, not bible values.
+- Wesley Tell 3 / Nigel Tell 3, Instinct/heat, loans, sourdough
+  and Glass Palace remain later systems, as before.

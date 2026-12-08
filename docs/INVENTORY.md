@@ -74,6 +74,80 @@ starter files, and a working single-file `reference.html`.
 - Pricing is deliberately loose (8% gems, 8% duds, 18% wildcards);
   that is the kit's design, not a bug.
 
+## Hiring Pile v2 — 8 Dec 2026 (evening)
+
+Hamish supplied a new AI Studio export,
+`docs/incoming/hiring-pile-v2/hiring-pile_2_ivep.zip` (25.8 MB).
+Original preserved untouched; the v2 source was merged into
+`src/minigames/hiring-pile/`, not kept as a second app.
+
+**What v2 changed vs v1 in the repo** (file-by-file diff):
+
+- `types.ts`: `Resume` gains `summary` (one-sentence bio) and
+  optional `sealed` (rare high-skill dossier in a pull-string
+  cover); `ShiftReport` gains `day` and `remaining`. Game
+  adaptation: `remainingPile?: Resume[]` added, so the engine can
+  persist the unreviewed remainder.
+- `resumes.ts`: `SUMMARIES_BY_SKILL` (5 deadpan bios per skill
+  level); sealed dossiers (skill 5 sealed 85%, skill 4 35%);
+  `efficiencyRatio`, `isTopTenEfficiency` (ratio ≥ 0.085),
+  `isExpensiveResume` (rate ≥ $130). Pricing/skill rolls
+  unchanged. Game adaptation: `createResumeFactory(startId?)` so
+  the engine can mint ids from the store counter.
+- `audio.ts`: intensity-scaled `toss(intensity)` / `keep(intensity)`,
+  new `holyChoir`, `katanaSlice`, `sleeveSlide`, `unseal`; master
+  gain 0.9 → 0.92.
+- `effects.ts`: multi-stage crumple (facet shading, paper specks),
+  new `playKatanaSlice` and `playClearFolderSlide`, `playStamp`
+  takes `{ expensive, intensity }`, anime symbols.
+- `swipe.ts`: `data-no-swipe="true"` guard so the sealed-cover
+  pull-string does not trigger a swipe.
+- `useShift.ts`: 20-second shifts (was 10 s); finite
+  day-accumulating pile (day 1 starts with 7; each day adds 3–5;
+  unreviewed resumes stay; 1 shift per day via `playedToday`).
+  Game adaptation: `initialPile?: Resume[]` option (the engine
+  owns the pile) and the report now carries `remainingPile`.
+  The hook's `advanceDay` is never called in-game.
+- `ResumeCard.tsx`: star pips instead of flour sacks (`Sack =
+  StarPip` kept for compatibility); sealed cover with pull-string
+  (pointer drag, keyboard, haptic); skill-based card defects;
+  `CrudePhoto` sketched portrait for 5-star resumes (generic,
+  seeded by resume id — not a real person's portrait); summary line.
+- `App.tsx` → adapted into `HiringPileGame.tsx`: full desk-world
+  scene (folder start with peek sheets, combo counter, desk
+  recoil, A4 prop, katana/choir/stamp effects, sound toggle).
+  The "+1d" test button and the report "Next Day" button were
+  REMOVED — advancing days inside the minigame would bypass the
+  engine's `endDay`. Both are "Back to Garage" now.
+- `hiring-pile.css` ← v2's `hiring-pile.css` (card/effects) plus
+  the desk-scene rules from v2's `index.css`, minus v2's globals
+  (`body` rule, button/`:focus-visible` resets — the unified app
+  owns those in `src/index.css`) and minus v2's standalone
+  scaffolding (`index.html`, `main.tsx`, `vite.config.ts`,
+  `package.json`, `@google/genai` / `express` / `dotenv` —
+  not reintroduced). The room backdrop URL was re-pointed to
+  `/art/garage-interior-2.webp`. The old v1 layout classes
+  (`.game` / `.screen` / `.primary` …) are gone with the old wrapper.
+- Fonts: v2's typewriter faces (Special Elite, IBM Plex Mono/Sans)
+  are now loaded in `index.html` — the build kit's documented
+  `<head>` step, which v1 never did.
+
+**Shift economy (engine, not UI):** `config.ts` TUNABLEs
+`SHIFT_AP_COST = 2`, `SHIFTS_PER_DAY = 1`,
+`SHIFT_DURATION_MS = 20_000`, `PILE_START = 7`,
+`PILE_DAILY_MIN = 3`, `PILE_DAILY_MAX = 5`. `engine.canStartShift`
+/ `startShift` / `settleShift`; `endDay` resets the allowance and
+tops the pile up. Store holds `shiftsToday`, `resumePile`,
+`nextResumeId`. Recruit Location's sheet offers the shift when
+scouted (same gate). See docs/AUDIT.md (v2 section) and
+docs/OPEN-QUESTIONS.md (Recruit Location resolved).
+
+**Art in the zip:** catalogued in `docs/art/ART.md` ("Hiring Pile
+v2 art"). Wired in: Hard Rubbish image as the node's sheet image,
+Garage Interior 2 as the desk scene's room backdrop, Wesley sheet
+(DEFAULT portrait crop) as the map pin portrait. The rest is
+catalogued only; two files were md5 duplicates and skipped.
+
 ## Shared scaffolding — the two zips were identical
 
 Both zips shipped the same `package.json` (name `react-example`,

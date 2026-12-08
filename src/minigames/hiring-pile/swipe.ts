@@ -31,8 +31,10 @@ export function attachSwipe(opts: {
 
   const down = (e: PointerEvent) => {
     if (!isActive() || drag) return;
+    const target = e.target as HTMLElement | null;
+    if (target?.closest('[data-no-swipe="true"]')) return;
     const top = getTop();
-    if (!top || !top.contains(e.target as Node)) return;
+    if (!top || !target || !top.contains(target)) return;
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0, t: performance.now() };
     top.classList.add('dragging');
     try {

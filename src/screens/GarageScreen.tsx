@@ -8,7 +8,7 @@ import { useNavigate } from 'react-router-dom';
 import { Map as MapIcon, ShoppingBag, X } from 'lucide-react';
 import { Hud } from '../components/Hud.tsx';
 import * as C from '../game/config.ts';
-import { buyFlour, buySalt, endDay, hireWorker, todaysOrders } from '../game/engine.ts';
+import { buyFlour, buySalt, canStartShift, endDay, hireWorker, todaysOrders } from '../game/engine.ts';
 import {
   advanceOnboarding,
   CAT_TIPS,
@@ -142,6 +142,11 @@ export default function GarageScreen() {
   const orders = todaysOrders(game);
   const pendingOrder = orders.find((o) => o.status === 'pending');
   const saltPct = Math.min(100, Math.round((game.salt / C.SALT_CAP_GRAMS) * 100));
+  // The hiring shift gate (8 Dec 2026, v2 merge): the Desk button
+  // asks the engine before offering the shift — same rule as the
+  // Recruit Location sheet and the minigame itself.
+  const shiftGate = canStartShift(game);
+  const shiftsLeft = C.SHIFTS_PER_DAY - game.shiftsToday;
   const idleLine = pendingOrder
     ? `${pendingOrder.customerName}'s after ${pendingOrder.targetWeight} g today. Find them at ${pendingOrder.locationName} on the map.`
     : orders.length > 0
@@ -246,7 +251,7 @@ export default function GarageScreen() {
                   <button
                     type="button"
                     onClick={() => nav(`/map?node=${o.locationId}`)}
-                    className="font-semibold text-[#e8a33d] underline decoration-dotted underline-offset-2"
+                    className="inline-flex min-h-[44px] items-center py-1 font-semibold text-[#e8a33d] underline decoration-dotted underline-offset-2"
                   >
                     {o.locationName}
                   </button>
@@ -282,6 +287,11 @@ export default function GarageScreen() {
         {/* The Desk — kept resumes from the Hiring Pile, and workers. */}
         <section className="neon-card mt-3 rounded-xl p-3" aria-label="The Desk" data-testid="garage-desk">
           <h2 className="mb-2 font-serif-baked text-lg font-bold text-[#fbe6cc]">The Desk</h2>
+          <p className="text-sm text-[#cbb79b]">
+            {shiftGate.ok
+              ? `Hiring shifts: ${shiftsLeft} left today · ${C.SHIFT_AP_COST} AP a shift · ${game.resumePile.length} resumes in the folder.`
+              : shiftGate.reason}
+          </p>
           {game.keptResumes.length === 0 && game.workers.length === 0 && (
             <p className="text-sm text-[#d9c4a6]">
               No resumes yet — run the Hiring Pile from the minigames and keep the ones worth their day rate.
@@ -294,7 +304,7 @@ export default function GarageScreen() {
                   <span className="text-sm">
                     <strong>{r.name}</strong> · {r.role} · skill {r.skill}/5 · ${r.rate}/day · {r.verdict}
                   </span>
-                  <button type="button" onClick={() => onHire(r.id)} className="btn-primary min-h-[40px] px-3">
+                  <button type="button" onClick={() => onHire(r.id)} className="btn-primary min-h-[44px] px-3">
                     Hire
                   </button>
                 </li>
@@ -314,8 +324,15 @@ export default function GarageScreen() {
               </ul>
             </div>
           )}
-          <button type="button" onClick={() => nav('/minigames/hiring')} className="btn-ghost mt-3 min-h-[44px] px-4">
-            Run the Hiring Pile
+          <button
+            type="button"
+            onClick={() => nav('/minigames/hiring')}
+            disabled={!shiftGate.ok}
+            className="btn-ghost mt-3 min-h-[44px] px-4 disabled:opacity-50"
+          >
+            {shiftGate.ok
+              ? `Run the Hiring Pile · ${C.SHIFT_AP_COST} AP`
+              : 'No hiring shift left today'}
           </button>
         </section>
       </main>
@@ -323,8 +340,8 @@ export default function GarageScreen() {
       {/* The cat */}
       <div className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] right-3 z-30 flex flex-col items-end">
         {tipOpen && tip !== null && !onboardingActive && (
-          <div className="speech-bubble fade-in mb-2 max-w-[min(17rem,calc(100vw-2rem))] rounded-xl bg-[#f6ead5] px-3 py-2 text-sm text-[#2a1a0e] shadow-xl" role="status" data-testid="cat-tip">
-            <button type="button" onClick={() => setTipOpen(false)} className="float-right -mr-1 -mt-0.5 ml-2 rounded p-0.5 text-[#6b5236]" aria-label="Close tip">
+          <div className="speech-bubble fade-in mb-2 max-w-[min(17rem,calc(100vw-2rem))] rounded-xl bg-[#f6ead5] px-3 py-2 pr-12 text-sm text-[#2a1a0e] shadow-xl" role="status" data-testid="cat-tip">
+            <button type="button" onClick={() => setTipOpen(false)} className="absolute right-0.5 top-0.5 flex min-h-[44px] min-w-[44px] items-center justify-center rounded text-[#6b5236]" aria-label="Close tip">
               <X className="h-3.5 w-3.5" />
             </button>
             {CAT_TIPS[tip]}

@@ -217,7 +217,7 @@ export default function MenuScreen() {
                 <h2 className="font-display text-2xl">New Bake</h2>
                 <p className="mt-2 text-sm text-muted-foreground">Starting fresh — day 1, the bible kit, no turf claimed.</p>
                 <label className="mt-4 block text-sm">Bakery name
-                  <input value={name} onChange={(e) => setName(e.target.value)} className="mt-1 w-full rounded border border-input bg-background px-3 py-2" />
+                  <input value={name} onChange={(e) => setName(e.target.value)} className="mt-1 min-h-[44px] w-full rounded border border-input bg-background px-3 py-2" />
                 </label>
                 <div className="mt-5 flex gap-2">
                   <button onClick={createNew} className="btn-primary">Start</button>
