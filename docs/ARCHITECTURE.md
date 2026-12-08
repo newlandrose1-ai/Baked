@@ -26,6 +26,45 @@ plain screen components (originals in `docs/incoming/screens/`), map at
 one-day refactor — the screens are already isolated components — but
 don't run both routers in the same app.
 
+Since 8 Dec 2026 the router is a **HashRouter**, not a BrowserRouter.
+The same build is served from different roots (domain root, `/Baked/`
+on GitHub Pages, a local folder server), and static hosts have no
+server-side fallback for client routes — a refresh on `/map` would
+404. With the hash the route never leaves the served path:
+`/Baked/#/map` always serves `/Baked/index.html`. Route paths and
+every `navigate()` call are unchanged; only the router component in
+`src/App.tsx` changed. The launch-sequence entry check reads the
+router path (`useLocation().pathname`), not `window.location.pathname`,
+so it holds at any base.
+
+## Base path — the same build, any root (8 Dec 2026)
+
+GitHub Pages serves the project site from `/Baked/`, Netlify from the
+domain root, the playtest zip from a local folder server — and the app
+used to assume the domain root (root-absolute `/art/…`, `/video/…`
+paths and a BrowserRouter), which would have broken everywhere
+except the root. Two changes make the build base-path independent:
+
+- `vite.config.ts` sets `base: './'`, so every built asset reference
+  (entry JS/CSS, favicon) is relative, and `import.meta.env.BASE_URL`
+  is the served base at runtime.
+- `src/lib/asset.ts` exports `asset(path)`, which joins BASE_URL
+  with a public-dir path (`asset('/art/map.webp')` → `./art/map.webp`
+  on a relative build, `/Baked/art/map.webp` on Pages). All 13
+  root-absolute asset references in code go through it (config node
+  art, map art, intro video + poster, launch stills, door transition
+  art, portraits, Gaz sheet, garage interior, menu door). Route
+  paths are NOT assets — those stay `/garage`, `/map`, etc. and are
+  resolved by the HashRouter (above). The one CSS reference
+  (`hiring-pile.css` backdrop) is left as a root-absolute `url()` —
+  Vite rewrites it relative to the base at build time (verified in
+  `dist/`: `url(../art/garage-interior-2.webp)`). `index.html` needs
+  no hand edits: Vite rewrites the favicon and entry script with
+  the base.
+
+Rule for new work: never write a `/art/…` or `/video/…` path
+directly in code — always go through `asset()`.
+
 ## Alias — `@/` is `./src/`
 
 Menu and World_Map import `@/lib/...` and `@/components/...`. In this

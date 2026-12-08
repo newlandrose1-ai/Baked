@@ -12,6 +12,10 @@
  *   reads them from here, so there is one place to tune.
  */
 
+// Node art goes through src/lib/asset.ts so the image path works
+// from any served base (domain root, /Baked/ on GitHub Pages).
+import { asset } from '../lib/asset.ts';
+
 // --- Starting kit (BIBLE §5, provisional) ---
 export const STARTING_MONEY = 50;
 export const STARTING_SALT_GRAMS = 30;
@@ -183,7 +187,7 @@ export const LOCATIONS: LocationDef[] = [
     glyph: 'speaker', accent: '#c0452f',
     flavour: "Someone threw out a perfectly good speaker. Finders keepers.",
     does: 'Scout it and the speaker is yours — rigged on the garage, +$3 a day. One-time find.',
-    image: '/art/locations/hard-rubbish.webp',
+    image: asset('/art/locations/hard-rubbish.webp'),
     map: { x: 20, y: 68 },
   },
   {

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import IntroVideo from './IntroVideo.tsx';
+import { asset } from '../lib/asset.ts';
 
 /**
  * App launch sequence — the opening flow, before the Menu.
@@ -41,8 +42,8 @@ const STEP_MS: Record<Exclude<Step, 'video'>, number> = {
 };
 
 const STILL_SRC: Record<Exclude<Step, 'video'>, { src: string; alt: string }> = {
-  ext: { src: '/art/garage-hero.webp', alt: 'Gaz’s garage, roller door closed' },
-  logo: { src: '/art/garage-title.webp', alt: 'Gaz’s garage with BAKED painted across the roller door' },
+  ext: { src: asset('/art/garage-hero.webp'), alt: 'Gaz’s garage, roller door closed' },
+  logo: { src: asset('/art/garage-title.webp'), alt: 'Gaz’s garage with BAKED painted across the roller door' },
 };
 
 export default function LaunchSequence({ onDone }: { onDone: () => void }) {

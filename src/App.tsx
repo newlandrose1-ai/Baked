@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BrowserRouter, Link, Route, Routes, useNavigate } from 'react-router-dom';
+import { HashRouter, Link, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import LaunchSequence from './components/LaunchSequence.tsx';
 import { settleShift } from './game/engine.ts';
 import { hasProgress, store } from './game/store.ts';
@@ -13,28 +13,38 @@ import HiringPileGame from './minigames/hiring-pile/HiringPileGame.tsx';
 /**
  * App shell — one router for the whole game.
  *
- * Router decision (see docs/ARCHITECTURE.md): react-router-dom.
- * GarageScreen already used it. Menu.tsx and World_Map.tsx arrived as
- * TanStack Router file routes, both claiming `/`, and Start_up_VFX.tsx
- * was a third claim on `/`. Keeping TanStack would have meant a file-route
- * plugin, a generated route tree, and rewriting GarageScreen anyway.
- * So Menu and World Map were converted to plain screen components
- * (originals preserved in docs/incoming/screens/) and wired here.
- * Start_up_VFX was a Lovable blank-page placeholder, not a screen —
- * it is parked in docs/incoming/start-up-vfx/ and not routed.
+ * Router decision (see docs/ARCHITECTURE.md): react-router-dom with
+ * a HashRouter. GarageScreen already used react-router-dom; Menu.tsx
+ * and World_Map.tsx arrived as TanStack Router file routes, both
+ * claiming `/`, and Start_up_VFX.tsx was a third claim on `/`.
+ * Keeping TanStack would have meant a file-route plugin, a generated
+ * route tree, and rewriting GarageScreen anyway. So Menu and World
+ * Map were converted to plain screen components (originals preserved
+ * in docs/incoming/screens/) and wired here. Start_up_VFX was a
+ * Lovable blank-page placeholder, not a screen — it is parked in
+ * docs/incoming/start-up-vfx/ and not routed.
+ *
+ * HashRouter, not BrowserRouter: the same build is served from
+ * different roots (domain root, /Baked/ on GitHub Pages, a local
+ * folder server), and static hosts have no server-side fallback for
+ * client routes — a refresh on /map would 404. With the hash, the
+ * route never leaves the served path: /Baked/#/map always serves
+ * /Baked/index.html. Route paths and every navigate() call stay
+ * exactly as they were; only the router component changed.
  */
 export default function App() {
   return (
-    <BrowserRouter>
+    <HashRouter>
       <AppShell />
-    </BrowserRouter>
+    </HashRouter>
   );
 }
 
 function AppShell() {
   const navigate = useNavigate();
+  const location = useLocation();
   // Launch sequence (video → garage ext → logo) runs on app launch,
-  // when the app opens at the entry point "/". It ends at the Menu —
+  // when the app opens at the entry route "/". It ends at the Menu —
   // the closed-garage title scene — whose garage exterior is the
   // player's own way in: tapping it plays the door-open transition
   // into the Garage. `replace` so the back button does not replay
@@ -42,8 +52,10 @@ function AppShell() {
   // it too: if the save has real progress, land straight on the
   // Menu (docs/OPEN-QUESTIONS.md #19). Fresh players still see it.
   // See docs/ARCHITECTURE.md ("Opening flow").
+  // `location.pathname` is the *router* path (the hash), not the
+  // served URL — so this holds at any base path, root or /Baked/.
   const [runSeq] = useState(
-    () => window.location.pathname === '/' && !hasProgress(store.getState()),
+    () => location.pathname === '/' && !hasProgress(store.getState()),
   );
   const [seqDone, setSeqDone] = useState(false);
   if (runSeq && !seqDone) {

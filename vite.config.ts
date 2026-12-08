@@ -13,7 +13,14 @@ import { defineConfig } from 'vite';
 // resolves if `@` points at src. The AI Studio vite.config pointed `@`
 // at the project root instead — that is one of the conflicts listed in
 // docs/OPEN-QUESTIONS.md, resolved here in favour of src.
+// Base path: relative ('./') so the same build works from any
+// served root — domain root on Netlify, /Baked/ on GitHub Pages,
+// a local folder server for the playtest zip. All built asset
+// references (JS, CSS, favicon, entry script) become relative, and
+// public assets referenced in code go through src/lib/asset.ts,
+// which joins import.meta.env.BASE_URL. See docs/ARCHITECTURE.md.
 export default defineConfig({
+  base: './',
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {

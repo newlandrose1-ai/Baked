@@ -29,6 +29,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import GarageDoorTransition from "@/components/GarageDoorTransition";
+import { asset } from "@/lib/asset";
 import { setBakeryName } from "@/game/engine";
 import { hasProgress, store } from "@/game/store";
 import {
@@ -157,7 +158,7 @@ export default function MenuScreen() {
         className="absolute inset-0 block h-full w-full cursor-pointer focus-visible:outline-2 focus-visible:outline-ring"
       >
         <img
-          src="/art/garage-title.webp"
+          src={asset('/art/garage-title.webp')}
           alt=""
           className="h-full w-full object-cover"
           fetchPriority="high"

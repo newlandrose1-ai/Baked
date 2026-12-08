@@ -21,6 +21,10 @@
  * yet. Add entries here when their sheets are supplied — do not
  * invent portrait URLs.
  */
+// Portrait paths go through src/lib/asset.ts so they work from any
+// served base (domain root, /Baked/ on GitHub Pages).
+import { asset } from '../asset.ts';
+
 export const portraitUrls: Record<string, string> = {
-  wesley: '/art/characters/wesley-default.webp',
+  wesley: asset('/art/characters/wesley-default.webp'),
 };

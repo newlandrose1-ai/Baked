@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { HOME_BASE_MAP, LOCATIONS, REGULARS } from '../../game/config.ts';
+import { asset } from '../../lib/asset.ts';
 import type { GameState } from '../../game/store.ts';
 import { portraitUrls } from '../../lib/map/portraits.ts';
 import { NodeGlyph } from './NodeGlyph.tsx';
@@ -70,7 +71,7 @@ export function DrawnMap({
       >
         <div className="relative aspect-[1280/853] min-w-[620px] sm:min-w-0">
           <img
-            src="/art/map.webp"
+            src={asset('/art/map.webp')}
             alt="Hand-drawn map of Pane De-Casey: a parchment town with a river running through it and the bakery at the bottom"
             className="absolute inset-0 h-full w-full object-cover"
             draggable={false}

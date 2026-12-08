@@ -346,3 +346,32 @@ See `docs/AUDIT.md` ("Second audit"). Verified in this pass:
   In particular nobody has watched a `.baked.json` download/
   upload round-trip, a returning-player launch skip, or a
   corrupt-save reset happen on a real phone.
+
+## Base-path independence — verified 8 Dec 2026 (evening)
+
+- `vite.config.ts` sets `base: './'`; `src/App.tsx` uses HashRouter
+  (was BrowserRouter); `src/lib/asset.ts` (`asset()`) joins
+  `import.meta.env.BASE_URL` with public-dir paths, and all 13
+  root-absolute asset references in code go through it. No route
+  path, gameplay value, TUNABLE, or bible value changed.
+- `npm run lint` (`tsc --noEmit`) — **passes**.
+- `npm test` — **70 / 70 tests pass** (unchanged). Under the node
+  test runner `import.meta.env.BASE_URL` is undefined, so `asset()`
+  falls back to `/` — the tests only need the path strings, they
+  never load the assets.
+- `npm run build` — **passes** (`vite build`, ~464 KB JS, ~92 KB CSS).
+- Built-output check (not just source): `dist/index.html` references
+  `./favicon.svg`, `./assets/index-*.js`, `./assets/index-*.css`;
+  the built CSS backdrop is `url(../art/garage-interior-2.webp)`; the
+  built JS contains the inlined `BASE_URL: './'` in the `asset()`
+  helper and a `hashchange` listener with no `createBrowserHistory`.
+  No root-absolute asset reference (`"/art/`, `"/video/`, `"/assets/`,
+  `href="/`, `src="/`) remains anywhere in `dist/`.
+- Subpath serving check: `dist/` copied under `/Baked/` on a local
+  static server — index, JS, map/garage art, intro video and favicon
+  all returned 200 at the `/Baked/…` URLs.
+- Still NOT browser-verified: no browser here can reach a server
+  (BLOCKED as before). Nobody has watched the game load from
+  `/Baked/` (GitHub Pages) or confirmed the hash routes
+  (`/#/garage`, `/#/map`) navigate on a real phone — the Pages URL
+  itself is verified separately afterwards.

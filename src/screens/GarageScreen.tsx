@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Map as MapIcon, ShoppingBag, X } from 'lucide-react';
 import { Hud } from '../components/Hud.tsx';
+import { asset } from '../lib/asset.ts';
 import * as C from '../game/config.ts';
 import { buyFlour, buySalt, canStartShift, endDay, hireWorker, todaysOrders } from '../game/engine.ts';
 import {
@@ -47,7 +48,7 @@ function SheetCrop({ src, sheet, rect, className, label }: {
 // the Default face, not cut off. See docs/art/ART.md.
 // NOTE: the sheet spells him "Gav"; the bible and this screen say
 // "Gaz". Spelling is unresolved — see docs/OPEN-QUESTIONS.md.
-const GAZ = { src: '/art/gaz.webp', sheet: { w: 1536, h: 1024 }, rect: { x: 12, y: 553, w: 300, h: 300 } };
+const GAZ = { src: asset('/art/gaz.webp'), sheet: { w: 1536, h: 1024 }, rect: { x: 12, y: 553, w: 300, h: 300 } };
 // The cat's smug face. STILL MISSING 8 Dec 2026: /art/cat.webp
 // does not exist — Cat_lock.jpg is Cat the character (a woman,
 // full-body), not the garage cat animal, so it was NOT wired in
@@ -159,7 +160,7 @@ export default function GarageScreen() {
           /art/garage-interior.webp is Garage_Ext.jpg (8 Dec 2026):
           the open garage viewed from outside, per bible §9. */}
       <div className="pointer-events-none fixed inset-0" aria-hidden="true">
-        <img src="/art/garage-interior.webp" alt="" className="h-full w-full object-cover object-[30%_50%]" fetchPriority="high" />
+        <img src={asset('/art/garage-interior.webp')} alt="" className="h-full w-full object-cover object-[30%_50%]" fetchPriority="high" />
         <div className="absolute inset-0 bg-gradient-to-b from-[#120a05]/70 via-[#140b06]/60 to-[#0d0704]/90" />
       </div>
 

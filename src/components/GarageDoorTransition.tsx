@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { asset } from '../lib/asset.ts';
 
 /**
  * GarageDoorTransition — the roller door lifting open.
@@ -144,7 +145,7 @@ export default function GarageDoorTransition({ onDone, muted = false }: { onDone
       {/* Open garage underneath — it brightens as the door rises,
           like light spilling in from the workshop. */}
       <img
-        src="/art/garage-interior.webp"
+        src={asset('/art/garage-interior.webp')}
         alt=""
         className="door-light"
         style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
@@ -155,7 +156,7 @@ export default function GarageDoorTransition({ onDone, muted = false }: { onDone
           catching the light. */}
       <div className="door-lift" style={{ position: 'absolute', inset: 0 }}>
         <img
-          src="/art/garage-title.webp"
+          src={asset('/art/garage-title.webp')}
           alt="The garage roller door lifting open"
           style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
         />

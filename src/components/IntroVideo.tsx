@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { asset } from '../lib/asset.ts';
 
 /**
  * Launch intro video — step 1 of the launch sequence
@@ -51,8 +52,8 @@ export default function IntroVideo({ onDone }: { onDone: () => void }) {
     >
       <video
         ref={videoRef}
-        src="/video/intro/grey-filter-presents.webm"
-        poster="/video/intro/grey-filter-presents-poster.webp"
+        src={asset('/video/intro/grey-filter-presents.webm')}
+        poster={asset('/video/intro/grey-filter-presents-poster.webp')}
         autoPlay
         muted
         playsInline
