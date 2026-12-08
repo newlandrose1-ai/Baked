@@ -1,0 +1,122 @@
+/* Hiring Pile styles. Add this to index.html <head> for the fonts:
+   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500&family=Special+Elite&display=swap"> */
+:root {
+  --hp-desk: #1a2b27;
+  --hp-paper: #eef0e8;
+  --hp-ink: #1c2420;
+  --hp-ink-soft: #586360;
+  --hp-hazard: #efc21a;
+  --hp-hazard-ink: #2a2305;
+  --hp-keep: #2f8f5b;
+  --hp-toss: #bf3f2b;
+  --hp-text: #e7ece3;
+  --hp-text-soft: #9aa9a1;
+  --hp-good: #7ad3a0;
+  --hp-bad: #f08c78;
+  --hp-line: rgba(231, 236, 227, 0.18);
+  --hp-type: 'Special Elite', 'Courier New', monospace;
+  --hp-mono: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+  --hp-ui: 'IBM Plex Sans', system-ui, sans-serif;
+  color-scheme: dark;
+}
+body { background: var(--hp-desk); color: var(--hp-text); font-family: var(--hp-ui); }
+
+/* The stack */
+.hp-stage { position: relative; height: clamp(370px, 60svh, 520px); margin-bottom: 38px; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.hp-card {
+  --d: 0; --r: 0deg;
+  position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 26px;
+  background-color: var(--hp-paper);
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .1 0 0 0 0 .13 0 0 0 0 .12 0 0 0 .08 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  color: var(--hp-ink); border-radius: 3px; padding: 28px 24px;
+  box-shadow: 0 1px 0 #d2d6c9, 0 2px 0 #c4c8bb, 0 10px 22px rgba(0, 0, 0, 0.38);
+  cursor: grab; will-change: transform;
+  transform: translateY(calc(var(--d) * 7px)) rotate(var(--r)) scale(calc(1 - var(--d) * 0.012));
+  filter: brightness(calc(1 - var(--d) * 0.035));
+  transition: transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.26s;
+}
+.hp-card.dragging { transition: none; cursor: grabbing; }
+.hp-card:not([data-depth="0"]) > :not(.hp-stamp) { visibility: hidden; } /* only the top sheet is readable */
+
+/* Card content */
+.hp-name { font: 400 38px/1.1 var(--hp-type); margin: 0; }
+.hp-role { margin: 6px 0 0; font-size: 17px; color: var(--hp-ink-soft); }
+.hp-label { display: block; margin-bottom: 8px; font: 500 12px var(--hp-mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--hp-ink-soft); }
+.hp-pips { display: flex; align-items: center; gap: 6px; color: var(--hp-ink); }
+.hp-sack { width: 38px; height: 45px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; flex: none; }
+.hp-sack.on { fill: currentColor; }
+.hp-sack:not(.on) { opacity: 0.3; }
+.hp-price-wrap { display: flex; align-items: baseline; gap: 8px; }
+.hp-price { font: 600 60px/1 var(--hp-mono); font-variant-numeric: tabular-nums; background: var(--hp-hazard); color: var(--hp-hazard-ink); padding: 8px 16px; transform: rotate(-1.5deg); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.28); }
+.hp-per { font: 500 17px var(--hp-mono); color: var(--hp-ink-soft); }
+
+/* Drag stamps: --k and --t are set by swipe.ts while dragging */
+.hp-stamp { position: absolute; top: 22px; font: 400 38px/1 var(--hp-type); letter-spacing: 0.08em; padding: 4px 14px; border: 3px solid currentColor; border-radius: 4px; pointer-events: none; text-transform: uppercase; background: rgba(238, 240, 232, 0.88); }
+.hp-stamp.keep { left: 18px; color: var(--hp-keep); transform: rotate(-12deg); opacity: var(--k, 0); }
+.hp-stamp.toss { right: 18px; color: var(--hp-toss); transform: rotate(12deg); opacity: var(--t, 0); }
+
+/* Effects: a clone of the decided sheet lives in .hp-fx while it crumples or gets stamped */
+.hp-fx { position: absolute; inset: 0; z-index: 50; pointer-events: none; }
+.hp-fx .hp-card { transition: none; transform: none; filter: none; cursor: default; box-shadow: 0 1px 0 #d2d6c9, 0 8px 18px rgba(0, 0, 0, 0.35); }
+.hp-crease { position: absolute; inset: 0; opacity: 0; border-radius: 3px; background:
+  linear-gradient(115deg, transparent 30%, rgba(0, 0, 0, 0.2) 31%, transparent 34%),
+  linear-gradient(35deg, transparent 45%, rgba(255, 255, 255, 0.8) 46%, transparent 49%),
+  linear-gradient(160deg, transparent 58%, rgba(0, 0, 0, 0.16) 59%, transparent 63%),
+  linear-gradient(80deg, transparent 14%, rgba(0, 0, 0, 0.14) 15%, transparent 18%),
+  linear-gradient(60deg, transparent 72%, rgba(255, 255, 255, 0.6) 73%, transparent 75%); }
+.hp-stamp-fx { position: absolute; left: 50%; top: 48%; z-index: 3; white-space: nowrap;
+  font: 400 64px/1 var(--hp-type); letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--hp-keep); border: 6px solid var(--hp-keep); border-radius: 6px; padding: 6px 20px;
+  box-shadow: inset 0 0 0 2px rgba(47, 143, 91, 0.45); mix-blend-mode: multiply; opacity: 0;
+  transform: translate(-50%, -50%) rotate(-14deg); }
+.hp-inkring { position: absolute; left: 50%; top: 48%; width: 220px; height: 220px; margin: -110px 0 0 -110px; border-radius: 50%; border: 3px solid var(--hp-keep); opacity: 0; z-index: 2; }
+
+/* Report verdict chips */
+.hp-chip { font: 600 11px var(--hp-mono); letter-spacing: 0.1em; text-transform: uppercase; padding: 3px 8px; border-radius: 3px; border: 1px solid currentColor; }
+.hp-chip.steal { color: var(--hp-good); background: rgba(122, 211, 160, 0.14); }
+.hp-chip.bargain { color: var(--hp-good); }
+.hp-chip.fair { color: var(--hp-text-soft); }
+.hp-chip.pricey { color: var(--hp-hazard); }
+.hp-chip.ripoff { color: var(--hp-bad); }
+
+@media (prefers-reduced-motion: reduce) { .hp-card { transition: none; } }
+
+/* ------------------------------------------------------------------ */
+/* Layout / start / play / report classes.                             */
+/* hiring-pile.css as supplied only defined the hp-* card styles.      */
+/* These layout classes are taken from docs/incoming/hiring-pile/      */
+/* reference.html (the working single-file prototype) so the new       */
+/* HiringPileGame.tsx wrapper renders the same way. Do not edit the    */
+/* hp-* card styles above to match these — they are two spellings of   */
+/* the same look, kept separate on purpose.                            */
+/* ------------------------------------------------------------------ */
+.game { width: 100%; max-width: 440px; margin-inline: auto; overflow-x: clip; }
+.screen { display: flex; flex-direction: column; gap: 16px; }
+.screen h1 { font: 400 clamp(44px, 14vw, 60px)/1 var(--hp-type); margin: 12px 0 0; }
+.lede { margin: 0; color: var(--hp-text-soft); max-width: 36ch; }
+.primary { height: 56px; border: 0; border-radius: 4px; background: var(--hp-hazard); color: var(--hp-hazard-ink); cursor: pointer; font: 600 14px var(--hp-mono); letter-spacing: 0.12em; text-transform: uppercase; }
+.primary:hover { filter: brightness(1.08); }
+.secondary { height: 46px; border: 1.5px solid var(--hp-line); border-radius: 4px; background: none; cursor: pointer; font: 500 13px var(--hp-mono); letter-spacing: 0.1em; text-transform: uppercase; }
+.secondary:hover { border-color: var(--hp-hazard); }
+.top { display: flex; align-items: baseline; justify-content: space-between; font-family: var(--hp-mono); font-variant-numeric: tabular-nums; }
+.top #secs { font-size: 30px; font-weight: 600; line-height: 1; }
+.top #kept { font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--hp-text-soft); }
+.bar { height: 3px; background: var(--hp-line); border-radius: 2px; overflow: hidden; }
+.bar i { display: block; height: 100%; width: 100%; background: var(--hp-hazard); }
+.stage { position: relative; height: clamp(370px, 60svh, 520px); margin-bottom: 38px; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.actions { display: flex; justify-content: center; gap: 40px; }
+.btn { width: 60px; height: 60px; border-radius: 50%; border: 2px solid; background: transparent; display: grid; place-items: center; cursor: pointer; font-size: 24px; }
+.btn.toss { border-color: var(--hp-toss); color: var(--hp-bad); }
+.btn.keep { border-color: var(--hp-keep); color: var(--hp-good); }
+.btn.toss:hover { background: var(--hp-toss); color: #fff; }
+.btn.keep:hover { background: var(--hp-keep); color: #fff; }
+.rating { display: flex; align-items: baseline; gap: 14px; }
+.rating .big { font: 600 72px/1 var(--hp-mono); color: var(--hp-hazard); }
+.rating .ttl { font: 400 26px/1.15 var(--hp-type); }
+.rlist { list-style: none; margin: 0; padding: 0; }
+.rrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 12px 0; border-bottom: 1px solid var(--hp-line); }
+.r-name { font: 400 20px var(--hp-type); }
+.r-nums { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font: 500 14px var(--hp-mono); font-variant-numeric: tabular-nums; }
+.r-nums .hp-pips { color: var(--hp-hazard); gap: 2px; }
+.r-nums .hp-sack { width: 13px; height: 16px; }
+.cta { display: grid; gap: 10px; }
