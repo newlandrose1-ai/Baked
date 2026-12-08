@@ -23,7 +23,7 @@ import WarRoomGarage from '../components/WarRoomGarage.tsx';
 import { asset } from '../lib/asset.ts';
 import { WAR_ROOM_HOTSPOTS, type WarRoomHotspotId } from '../game/config.ts';
 import * as C from '../game/config.ts';
-import { buyFlour, buySalt, canStartShift, endDay, hireWorker, todaysOrders } from '../game/engine.ts';
+import { buyFlour, buySalt, canStartShift, endDay, hireWorker, rest, todaysOrders } from '../game/engine.ts';
 import {
   advanceOnboarding,
   CAT_TIPS,
@@ -169,6 +169,14 @@ export default function GarageScreen() {
     setFlash(r.ok ? { ok: true, text: r.message ?? 'Day done.' } : { ok: false, text: r.reason });
   };
 
+  // Rest (HANDOVER §11.2 / §14.2): 1 AP to cool the heat down
+  // before the day transition. Useless with no heat, so the
+  // button is off then — same rule as the engine.
+  const onRest = () => {
+    const r = store.dispatch(rest);
+    setFlash(r.ok ? { ok: true, text: r.message ?? 'Rested.' } : { ok: false, text: r.reason });
+  };
+
   const onHire = (resumeId: number) => {
     const r = store.dispatch((g) => hireWorker(g, resumeId));
     setFlash(r.ok ? { ok: true, text: r.message ?? 'Hired.' } : { ok: false, text: r.reason });
@@ -307,8 +315,18 @@ export default function GarageScreen() {
           </div>
         )}
 
-        {/* End Day, pinned at the bottom of the screen. */}
+        {/* End Day, pinned at the bottom of the screen. Rest sits
+            above it: the heat release valve, 1 AP for −3 heat. */}
         <div className="mt-auto pt-2">
+          <button
+            type="button"
+            onClick={onRest}
+            disabled={game.ap < C.REST_AP_COST || game.heat <= 0}
+            className="btn-ghost mb-2 flex min-h-[44px] w-full items-center justify-center gap-2 disabled:opacity-50"
+            data-testid="garage-rest"
+          >
+            Rest — {C.REST_AP_COST} AP · −{Math.abs(C.HEAT_REST)} heat
+          </button>
           <button type="button" onClick={onEndDay} className="btn-ghost flex min-h-[56px] w-full items-center justify-center gap-2" data-testid="garage-end-day">
             End Day {game.day} → Day {game.day + 1}
           </button>

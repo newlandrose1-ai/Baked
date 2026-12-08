@@ -157,8 +157,10 @@ export function RubbishPanel({ speakerFound }: { speakerFound: boolean }) {
  * The Desk, as a bottom sheet (8 Dec 2026, war-room pass — it
  * used to be a whole tab). Same content as the old Desk tab: kept
  * resumes with Hire buttons, the payroll, and the hiring-shift
- * launcher gated by the engine. The ledger and profile stats
- * (bible §9) are still not built — the panel says so plainly.
+ * launcher gated by the engine. The ledger (bible §9, HANDOVER
+ * §18) is real now — the last entries, most recent first, with
+ * the cash change on each — replacing the old "Ledger — not yet"
+ * line (9 Dec 2026 vertical-slice audit).
  */
 export function DeskPanel({
   game,
@@ -177,7 +179,27 @@ export function DeskPanel({
 }) {
   return (
     <div data-testid="garage-desk">
-      <p className="mb-1 text-xs text-[#cbb79b]">Ledger — not yet. The hiring half is real; the ledger and profile stats (bible §9) are not built yet.</p>
+      <p className="text-sm font-semibold text-[#fbe6cc]">Ledger</p>
+      {game.ledger.length === 0 ? (
+        <p className="mt-1 text-sm text-[#d9c4a6]">Nothing yet — buy, bake or scout and it lands here.</p>
+      ) : (
+        <ul className="mt-1 max-h-44 space-y-1 overflow-y-auto text-sm text-[#d9c4a6]" data-testid="garage-ledger">
+          {[...game.ledger].slice(-8).reverse().map((e) => {
+            const cash = e.moneyAfter - e.moneyBefore;
+            return (
+              <li key={e.id} className="rounded border border-[#4c3420] bg-black/35 px-2 py-1">
+                <span className="text-xs text-[#cbb79b]">Day {e.day} · {e.type}</span>{' '}
+                {e.note}
+                {cash !== 0 && (
+                  <span className={`font-mono ${cash > 0 ? 'text-[#bfe8b8]' : 'text-[#ff9aa6]'}`}>
+                    {' '}({cash > 0 ? `+$${cash}` : `−$${-cash}`})
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
       <p className="text-sm text-[#cbb79b]">
         {shiftGate.ok
           ? `Hiring shifts: ${shiftsLeft} left today · ${C.SHIFT_AP_COST} AP a shift · ${game.resumePile.length} resumes in the folder.`

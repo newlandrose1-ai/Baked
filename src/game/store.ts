@@ -62,6 +62,56 @@ export interface Order {
   deliveredGrams: number | null;
   revenue: number | null;
   outcome: OrderOutcome;
+  /** Wesley Tell 1 second opportunity (HANDOVER §13.1): a bonus
+      order granted by the 30% proc. It costs 0 AP to serve and is
+      settled independently of the order that spawned it. */
+  bonus?: boolean;
+}
+
+/**
+ * Ledger entry (HANDOVER §18, 9 Dec 2026 audit). Every economic
+ * or state-changing event writes one: the before/after pair for
+ * each of cash, flour, salt, AP, loyalty (of `customerId`, when
+ * the event touches a customer) and heat, so any change is
+ * auditable from the entry alone. `note` is the human line; the
+ * Desk shows the recent entries. Product ID and result-payload
+ * reference are not applicable: the slice is bake-to-order with
+ * no product inventory (see docs/AUDIT-VERTICAL-SLICE-2026-12-09.md),
+ * and the settled order's id + `outcome` is the payload reference.
+ */
+export type LedgerEventType =
+  | 'day-start'
+  | 'day-end'
+  | 'buy'
+  | 'settle'
+  | 'rejected'
+  | 'scout'
+  | 'rest'
+  | 'hire'
+  | 'shift'
+  | 'inspection'
+  | 'missed-regular';
+
+export interface LedgerEntry {
+  id: string;
+  day: number;
+  seq: number;
+  type: LedgerEventType;
+  customerId?: string;
+  outcome?: string;
+  note: string;
+  moneyBefore: number;
+  moneyAfter: number;
+  flourBefore: number;
+  flourAfter: number;
+  saltBefore: number;
+  saltAfter: number;
+  apBefore: number;
+  apAfter: number;
+  loyaltyBefore: number;
+  loyaltyAfter: number;
+  heatBefore: number;
+  heatAfter: number;
 }
 
 export interface Worker {
@@ -96,6 +146,13 @@ export interface GameState {
   shiftsToday: number; // hiring shifts run today (limit: SHIFTS_PER_DAY)
   resumePile: Resume[]; // unreviewed resumes in the folder
   nextResumeId: number; // id counter so new resumes never collide with kept ones
+  /** Heat (HANDOVER §14): pressure from sales, scouting and missed
+      regulars; bled off by rest and the day transition. 0–∞ in the
+      state, clamped at 0 on every change; 30+ risks inspection. */
+  heat: number;
+  /** Ledger (HANDOVER §18): one entry per economic or
+      state-changing event, newest last. */
+  ledger: LedgerEntry[];
 }
 
 /** Seed a fresh day-1 folder: PILE_START resumes, ids from 1. */
@@ -137,8 +194,33 @@ export function generateOrders(
       deliveredGrams: null,
       revenue: null,
       outcome: null,
+      bonus: false,
     };
   });
+}
+
+/** The Day 1 opening entry: the ledger starts with the starting
+    kit on record, so the first day is auditable from entry one. */
+export function dayStartLedgerEntry(): LedgerEntry {
+  return {
+    id: 'd1-1',
+    day: 1,
+    seq: 1,
+    type: 'day-start',
+    note: 'Day 1 begins — $50, 12.5 kg flour, 30 g salt, 6 AP.',
+    moneyBefore: STARTING_MONEY,
+    moneyAfter: STARTING_MONEY,
+    flourBefore: STARTING_FLOUR_GRAMS,
+    flourAfter: STARTING_FLOUR_GRAMS,
+    saltBefore: STARTING_SALT_GRAMS,
+    saltAfter: STARTING_SALT_GRAMS,
+    apBefore: MAX_AP,
+    apAfter: MAX_AP,
+    loyaltyBefore: 0,
+    loyaltyAfter: 0,
+    heatBefore: 0,
+    heatAfter: 0,
+  };
 }
 
 const seed = seedResumePile();
@@ -168,6 +250,8 @@ export const initialGameState: GameState = {
   shiftsToday: 0,
   resumePile: seed.pile,
   nextResumeId: seed.nextId,
+  heat: 0,
+  ledger: [dayStartLedgerEntry()],
 };
 
 export type ActionResult =
@@ -206,6 +290,12 @@ export function isValidGameState(value: unknown): value is GameState {
   ) {
     return false;
   }
+  // Heat and ledger arrived with the 9 Dec 2026 vertical-slice
+  // audit: a save from before then has neither. They are optional
+  // here and normalised to 0 / [] by the loaders below, so an old
+  // save still loads instead of being thrown away as corrupt.
+  if (g.heat !== undefined && !isFiniteNumber(g.heat)) return false;
+  if (g.ledger !== undefined && !Array.isArray(g.ledger)) return false;
   if (typeof g.bakeryName !== 'string') return false;
   if (!Array.isArray(g.orders) || !Array.isArray(g.scouted)) return false;
   if (!Array.isArray(g.workers) || !Array.isArray(g.keptResumes)) return false;
@@ -259,7 +349,12 @@ export function parseStoredSave(raw: string | null): GameState | null {
     return null;
   }
   if (!isValidGameState(parsed)) return null;
-  return { ...initialGameState, ...parsed };
+  const state = { ...initialGameState, ...parsed };
+  // Pre-heat/ledger saves normalise to a cold start with an empty
+  // ledger (the day-start entry only seeds a genuinely fresh game).
+  if (typeof parsed.heat !== 'number') state.heat = 0;
+  if (!Array.isArray(parsed.ledger)) state.ledger = [];
+  return state;
 }
 
 /** Has this bakery actually been played? A fresh day-1 save with
@@ -315,6 +410,8 @@ const freshState = (): GameState => {
     shiftsToday: 0,
     resumePile: freshSeed.pile,
     nextResumeId: freshSeed.nextId,
+    heat: 0,
+    ledger: [dayStartLedgerEntry()],
   };
 };
 

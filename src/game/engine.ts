@@ -5,6 +5,16 @@ import {
   FLOUR_CAP_GRAMS,
   FLOUR_PACK_GRAMS,
   FLOUR_PACK_PRICE,
+  HEAT_END_DAY_DECAY,
+  HEAT_FIRST_SALE,
+  HEAT_INSPECTION_GUARANTEED,
+  HEAT_INSPECTION_THRESHOLD,
+  HEAT_MISSED_REGULAR,
+  HEAT_PER_SALE,
+  HEAT_PER_SCOUT,
+  HEAT_REST,
+  HEAT_UNDER_ACCEPTED_EXTRA,
+  INSPECTION_FINE,
   LEOPOLD_DAILY_SUPPLY,
   locationById,
   LOCATIONS,
@@ -15,11 +25,15 @@ import {
   LOYALTY_UNDER_ACCEPTED,
   LOYALTY_UNDER_REJECTED,
   LOYALTY_UNDERCUT,
+  MAJOR_UNDER_FRACTION,
   MAX_AP,
+  MISSED_DAY_LOYALTY,
+  NIGEL_UNDERCUT_MULTIPLIER,
   PILE_DAILY_MAX,
   PILE_DAILY_MIN,
   regularById,
   REGULARS,
+  REST_AP_COST,
   SALT_CAP_GRAMS,
   SALT_PACK_GRAMS,
   SALT_PACK_PRICE,
@@ -34,13 +48,14 @@ import {
   TONY_CLOSE_BONUS_LOOSE,
   TONY_CLOSE_BONUS_TIGHT,
   TONY_TELL_1_REVEAL_COUNT,
+  TONY_UNDER_ACCEPTED_PENALTY,
   UNDER_GREEN_ACCEPT_CHANCE,
   WESLEY_TELL_1_CHANCE,
   WORKER_OUTPUT_PER_SKILL,
 } from './config.ts';
 import { bibleToleranceBand } from './rules.ts';
 import { generateOrders } from './store.ts';
-import type { ActionResult, GameState, Order } from './store.ts';
+import type { ActionResult, GameState, LedgerEntry, LedgerEventType, Order } from './store.ts';
 import type { KeptRecruit, ShiftReport } from '../minigames/hiring-pile/types.ts';
 import { createResumeFactory } from '../minigames/hiring-pile/resumes.ts';
 
@@ -74,6 +89,59 @@ function clamp(n: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, n));
 }
 
+// --- Ledger (HANDOVER §18) ---
+// One entry per economic or state-changing event. The caller
+// passes the deltas; before/after pairs are computed from the
+// pre-action state, so an entry is auditable on its own.
+
+export interface LedgerDeltas {
+  money?: number;
+  flour?: number;
+  salt?: number;
+  ap?: number;
+  loyalty?: number;
+  heat?: number;
+}
+
+export function ledgerEntry(
+  game: GameState,
+  type: LedgerEventType,
+  deltas: LedgerDeltas,
+  opts: { customerId?: string; outcome?: string; note: string },
+): LedgerEntry {
+  const loyaltyBefore = opts.customerId ? (game.loyalty[opts.customerId] ?? 0) : 0;
+  return {
+    id: `d${game.day}-${game.ledger.length + 1}`,
+    day: game.day,
+    seq: game.ledger.length + 1,
+    type,
+    ...(opts.customerId ? { customerId: opts.customerId } : {}),
+    ...(opts.outcome ? { outcome: opts.outcome } : {}),
+    note: opts.note,
+    moneyBefore: game.money,
+    moneyAfter: game.money + (deltas.money ?? 0),
+    flourBefore: game.flourGrams,
+    flourAfter: game.flourGrams + (deltas.flour ?? 0),
+    saltBefore: game.salt,
+    saltAfter: game.salt + (deltas.salt ?? 0),
+    apBefore: game.ap,
+    apAfter: game.ap + (deltas.ap ?? 0),
+    loyaltyBefore,
+    loyaltyAfter: loyaltyBefore + (deltas.loyalty ?? 0),
+    heatBefore: game.heat,
+    heatAfter: game.heat + (deltas.heat ?? 0),
+  };
+}
+
+/** Ingredient cost of a delivered amount, from the pack prices
+    (HANDOVER §10.1: settlement must calculate the ingredient
+    cost consumed). Flour $4/kg, salt $5/30 g. */
+export function ingredientCost(kind: 'flour' | 'salt', grams: number): number {
+  return kind === 'flour'
+    ? (grams * FLOUR_PACK_PRICE) / FLOUR_PACK_GRAMS
+    : (grams * SALT_PACK_PRICE) / SALT_PACK_GRAMS;
+}
+
 export function buySalt(game: GameState): ActionResult {
   if (game.salt + SALT_PACK_GRAMS > SALT_CAP_GRAMS) {
     return { ok: false, reason: 'Salt tub is already full.' };
@@ -81,12 +149,17 @@ export function buySalt(game: GameState): ActionResult {
   if (game.money < SALT_PACK_PRICE) {
     return { ok: false, reason: 'Not enough cash for salt.' };
   }
+  const note = `Bought ${SALT_PACK_GRAMS} g salt for $${SALT_PACK_PRICE}.`;
   return {
     ok: true,
-    message: `Bought ${SALT_PACK_GRAMS} g salt for $${SALT_PACK_PRICE}.`,
+    message: note,
     patch: {
       money: game.money - SALT_PACK_PRICE,
       salt: game.salt + SALT_PACK_GRAMS,
+      ledger: [
+        ...game.ledger,
+        ledgerEntry(game, 'buy', { money: -SALT_PACK_PRICE, salt: SALT_PACK_GRAMS }, { note }),
+      ],
     },
   };
 }
@@ -98,12 +171,17 @@ export function buyFlour(game: GameState): ActionResult {
   if (game.money < FLOUR_PACK_PRICE) {
     return { ok: false, reason: 'Not enough cash for flour.' };
   }
+  const note = `Bought ${FLOUR_PACK_GRAMS / 1000} kg flour for $${FLOUR_PACK_PRICE}.`;
   return {
     ok: true,
-    message: `Bought ${FLOUR_PACK_GRAMS / 1000} kg flour for $${FLOUR_PACK_PRICE}.`,
+    message: note,
     patch: {
       money: game.money - FLOUR_PACK_PRICE,
       flourGrams: game.flourGrams + FLOUR_PACK_GRAMS,
+      ledger: [
+        ...game.ledger,
+        ledgerEntry(game, 'buy', { money: -FLOUR_PACK_PRICE, flour: FLOUR_PACK_GRAMS }, { note }),
+      ],
     },
   };
 }
@@ -130,7 +208,51 @@ export function scoutLocation(game: GameState, locationId: string): ActionResult
       ap: game.ap - loc.scoutAp,
       scouted: [...game.scouted, locationId],
       apSpentTotal: (game.apSpentTotal ?? 0) + loc.scoutAp,
+      heat: game.heat + HEAT_PER_SCOUT,
       ...(foundSpeaker ? { speakerFound: true } : {}),
+      ledger: [
+        ...game.ledger,
+        ledgerEntry(
+          game,
+          'scout',
+          { ap: -loc.scoutAp, heat: HEAT_PER_SCOUT },
+          { note: message },
+        ),
+      ],
+    },
+  };
+}
+
+/**
+ * Rest (HANDOVER §11.2 / §14.2): spend 1 AP to cool off — heat
+ * −3, floored at 0. The defined way to bring heat down before
+ * the day transition; pointless with no heat, so it refuses then.
+ */
+export function rest(game: GameState): ActionResult {
+  if (game.heat <= 0) {
+    return { ok: false, reason: 'Nothing to cool off — heat is already 0.' };
+  }
+  if (game.ap < REST_AP_COST) {
+    return { ok: false, reason: `Resting needs ${REST_AP_COST} AP — only ${game.ap} left today.` };
+  }
+  const heatAfter = Math.max(0, game.heat + HEAT_REST);
+  const note = `Rested — heat ${game.heat} → ${heatAfter}.`;
+  return {
+    ok: true,
+    message: note,
+    patch: {
+      ap: game.ap - REST_AP_COST,
+      apSpentTotal: (game.apSpentTotal ?? 0) + REST_AP_COST,
+      heat: heatAfter,
+      ledger: [
+        ...game.ledger,
+        ledgerEntry(
+          game,
+          'rest',
+          { ap: -REST_AP_COST, heat: heatAfter - game.heat },
+          { note },
+        ),
+      ],
     },
   };
 }
@@ -160,16 +282,11 @@ export function settleOrder(
   const services = game.services[order.regularId] ?? 0;
   const loyaltyNow = game.loyalty[order.regularId] ?? 0;
 
-  // --- AP cost (Tony's banter costs 2 AP; his Tell 3 removes it at
-  // max loyalty; Wesley's Tell 1 can make a serve free) ---
-  let apCost = regular?.serveAp ?? SERVE_AP;
+  // --- AP cost (Tony's banter costs 2 AP; his Tell 3 removes it
+  // at max loyalty; a Wesley bonus order costs no AP) ---
+  let apCost = order.bonus ? 0 : (regular?.serveAp ?? SERVE_AP);
   if (regular?.id === 'tony' && tells >= 3 && loyaltyNow >= LOYALTY_MAX) {
     apCost = 0;
-  }
-  let wesleyFree = false;
-  if (regular?.id === 'wesley' && tells >= 1 && rng() < WESLEY_TELL_1_CHANCE) {
-    apCost = 0;
-    wesleyFree = true;
   }
   if (game.ap < apCost) {
     return { ok: false, reason: `Serving ${order.customerName} needs ${apCost} AP.` };
@@ -194,10 +311,25 @@ export function settleOrder(
   let outcome: NonNullable<Order['outcome']>;
   let status: 'settled' | 'rejected';
 
-  if (deliveredGrams < band.minWeight) {
-    // Below green: the customer may accept (underpaying) or reject.
+  // Major under-delivery (HANDOVER §9.3): at or below 85% of the
+  // target the sale is automatically rejected — no roll, no sale,
+  // and (HANDOVER §9.4/§10.3) no ingredients consumed.
+  if (deliveredGrams <= order.targetWeight * MAJOR_UNDER_FRACTION) {
+    revenue = 0;
+    loyaltyDelta = LOYALTY_UNDER_REJECTED;
+    outcome = 'under-rejected';
+    status = 'rejected';
+  } else if (deliveredGrams < band.minWeight) {
+    // Below green but not major: the customer may accept
+    // (underpaying) or reject. Accepted under-green pays by the
+    // handover formula (§9.4): price × (0.50 + 0.50 × accuracy) —
+    // never full price, never more than a green-zone delivery.
+    // The build used to pay pro-rata (price × accuracy); the
+    // handover formula is adopted as the locked rule.
     if (rng() < UNDER_GREEN_ACCEPT_CHANCE) {
-      revenue = Math.round(order.price * (deliveredGrams / order.targetWeight));
+      revenue = Math.round(
+        order.price * (0.5 + 0.5 * (deliveredGrams / order.targetWeight)),
+      );
       loyaltyDelta = LOYALTY_UNDER_ACCEPTED;
       outcome = 'under-accepted';
       status = 'settled';
@@ -220,10 +352,11 @@ export function settleOrder(
     status = 'settled';
   } else if (deliveredGrams < order.targetWeight) {
     // In band but under target: an undercut. Nigel underpays for
-    // undercuts (his Tell 1) — everyone else pays the fixed price.
+    // undercuts (his Tell 1, HANDOVER §13.3): 0.8x the sale price.
+    // Everyone else pays the fixed price.
     revenue =
       regular?.id === 'nigel'
-        ? Math.round(order.price * (deliveredGrams / order.targetWeight))
+        ? Math.round(order.price * NIGEL_UNDERCUT_MULTIPLIER)
         : order.price;
     loyaltyDelta = LOYALTY_UNDERCUT;
     outcome = 'undercut';
@@ -241,6 +374,11 @@ export function settleOrder(
     if (pct <= 0.01) bonus = TONY_CLOSE_BONUS_TIGHT;
     else if (pct <= 0.02) bonus = TONY_CLOSE_BONUS_LOOSE;
     revenue += bonus;
+    // Tony's closeness penalty (HANDOVER §13.2 suggestion): an
+    // accepted under-green delivery costs him $2 of the payout.
+    if (outcome === 'under-accepted') {
+      revenue = Math.max(0, revenue - TONY_UNDER_ACCEPTED_PENALTY);
+    }
   }
   // Nigel Tell 2: loyalty-insensitive — his loyalty never drops.
   if (regular?.id === 'nigel' && tells >= 2 && loyaltyDelta < 0) {
@@ -291,6 +429,58 @@ export function settleOrder(
     }
   }
 
+  // --- Heat (HANDOVER §14.2) ---
+  // A completed sale builds heat; an accepted under-green sale
+  // builds more; the first sale of the day is a little cooler
+  // (the day is still fresh). A rejected sale builds none — no
+  // sale, no heat. Heat never drops below 0.
+  const settledTodayBefore = game.orders.filter(
+    (o) => o.status === 'settled' && o.day === game.day,
+  ).length;
+  let heatDelta = 0;
+  if (status === 'settled') {
+    heatDelta += HEAT_PER_SALE;
+    if (outcome === 'under-accepted') heatDelta += HEAT_UNDER_ACCEPTED_EXTRA;
+    if (settledTodayBefore === 0) heatDelta += HEAT_FIRST_SALE;
+  }
+  const heatAfter = Math.max(0, game.heat + heatDelta);
+
+  // --- Wesley Tell 1 (HANDOVER §13.1, 9 Dec 2026 audit) ---
+  // Bible §7: a 30% chance of two service opportunities in a day
+  // for the price of one. The build used to make the serve itself
+  // free on a proc — that is not two opportunities. The handover
+  // locks the real behaviour: on a proc, a second Wesley order
+  // appears today, settled independently, costing no AP to serve.
+  // It fires once a day at most, and never on the bonus order.
+  let bonusOrder: Order | null = null;
+  let wesleyNote = '';
+  if (
+    regular?.id === 'wesley' &&
+    tells >= 1 &&
+    !order.bonus &&
+    status === 'settled' &&
+    !game.orders.some((o) => o.bonus && o.day === game.day) &&
+    rng() < WESLEY_TELL_1_CHANCE
+  ) {
+    bonusOrder = {
+      id: `d${game.day}-wesley-bonus`,
+      day: game.day,
+      regularId: 'wesley',
+      customerName: 'Wesley',
+      kind: order.kind,
+      targetWeight: order.targetWeight,
+      price: order.price,
+      locationId: order.locationId,
+      locationName: order.locationName,
+      status: 'pending',
+      deliveredGrams: null,
+      revenue: null,
+      outcome: null,
+      bonus: true,
+    };
+    wesleyNote = "The Third Eye: Wesley's put in a second order today — serve it for no AP.";
+  }
+
   const settledOrder: Order = {
     ...order,
     status,
@@ -299,21 +489,35 @@ export function settleOrder(
     outcome,
   };
 
+  // Ingredients: a rejected delivery uses none (HANDOVER §9.4 /
+  // §10.3). An accepted one consumes exactly what was delivered —
+  // over-giving included, so the waste shows in the profit.
+  const consumed = status === 'rejected' ? 0 : deliveredGrams;
+  const cost = ingredientCost(order.kind, consumed);
+
   const parts = [
     `${order.customerName}: ${deliveredGrams} g vs ${order.targetWeight} g — ${outcome.replace('-', ' ')}.`,
-    status === 'settled' ? `Earned $${revenue}${bonus ? ` (includes $${bonus} closeness bonus)` : ''}.` : 'Rejected — no sale.',
+    status === 'settled'
+      ? `Earned $${revenue}${bonus ? ` (includes $${bonus} closeness bonus)` : ''}. Ingredients $${cost.toFixed(2)}.`
+      : 'Rejected — no sale. No ingredients used.',
     `Loyalty ${loyaltyNow} → ${loyalty}.`,
+    `Heat ${game.heat} → ${heatAfter}.`,
   ];
-  if (wesleyFree) parts.push("Wesley's Third Eye: two for the price of one — no AP spent.");
+  if (wesleyNote) parts.push(wesleyNote);
   if (newTells > tells) parts.push(`Tell ${newTells} unlocked for ${order.customerName}!`);
-  // Wesley Tell 3 is unlocked but has no effect yet — there is no
-  // Instinct meter in the slice. Say so plainly in the unlock
-  // message instead of letting it promise a power that isn't there.
+  // Wesley Tell 3 is unlocked but has no mechanical effect yet:
+  // its +30% Instinct accuracy would improve inspector detection,
+  // and there are no detection rolls in the slice — heat only
+  // shows on the meter. Say so plainly instead of letting it
+  // promise a power that isn't there.
   if (regular?.id === 'wesley' && tells < 3 && newTells >= 3) {
-    parts.push('The Third Eye is open, but there is no Instinct meter in the game yet — so this tell waits for now.');
+    parts.push('The Third Eye is open, but its Instinct boost has nothing to improve yet — heat only shows on the meter for now.');
   }
   if (tell3Note) parts.push(tell3Note.trim());
   if (tonyNote) parts.push(tonyNote);
+
+  const nextOrders = game.orders.map((o) => (o.id === order.id ? settledOrder : o));
+  if (bonusOrder) nextOrders.push(bonusOrder);
 
   return {
     ok: true,
@@ -321,15 +525,36 @@ export function settleOrder(
     patch: {
       money: game.money + revenue,
       flourGrams:
-        order.kind === 'flour' ? game.flourGrams - deliveredGrams : game.flourGrams,
-      salt: order.kind === 'salt' ? game.salt - deliveredGrams : game.salt,
+        order.kind === 'flour' ? game.flourGrams - consumed : game.flourGrams,
+      salt: order.kind === 'salt' ? game.salt - consumed : game.salt,
       ap: game.ap - apCost,
       apSpentTotal: (game.apSpentTotal ?? 0) + apCost,
-      orders: game.orders.map((o) => (o.id === order.id ? settledOrder : o)),
+      orders: nextOrders,
       loyalty: { ...game.loyalty, [order.regularId]: loyalty },
       services: { ...game.services, [order.regularId]: newServices },
       tells: { ...game.tells, [order.regularId]: newTells },
       scouted,
+      heat: heatAfter,
+      ledger: [
+        ...game.ledger,
+        ledgerEntry(
+          game,
+          status === 'settled' ? 'settle' : 'rejected',
+          {
+            money: revenue,
+            flour: order.kind === 'flour' ? -consumed : 0,
+            salt: order.kind === 'salt' ? -consumed : 0,
+            ap: -apCost,
+            loyalty: loyalty - loyaltyNow,
+            heat: heatAfter - game.heat,
+          },
+          {
+            customerId: order.regularId,
+            outcome,
+            note: parts.join(' '),
+          },
+        ),
+      ],
     },
   };
 }
@@ -377,13 +602,18 @@ export function canStartShift(game: GameState): { ok: boolean; reason: string } 
 export function startShift(game: GameState): ActionResult {
   const gate = canStartShift(game);
   if (!gate.ok) return { ok: false, reason: gate.reason };
+  const note = `Shift started — ${SHIFT_AP_COST} AP. ${game.resumePile.length} resumes in the folder.`;
   return {
     ok: true,
-    message: `Shift started — ${SHIFT_AP_COST} AP. ${game.resumePile.length} resumes in the folder.`,
+    message: note,
     patch: {
       ap: game.ap - SHIFT_AP_COST,
       apSpentTotal: (game.apSpentTotal ?? 0) + SHIFT_AP_COST,
       shiftsToday: game.shiftsToday + 1,
+      ledger: [
+        ...game.ledger,
+        ledgerEntry(game, 'shift', { ap: -SHIFT_AP_COST }, { note }),
+      ],
     },
   };
 }
@@ -414,9 +644,10 @@ export function hireWorker(game: GameState, resumeId: number): ActionResult {
   if (game.money < resume.rate) {
     return { ok: false, reason: `Hiring ${resume.name} needs $${resume.rate} for the first day's wage.` };
   }
+  const note = `Hired ${resume.name} ($${resume.rate}/day). Station them from the Map to put them to work.`;
   return {
     ok: true,
-    message: `Hired ${resume.name} ($${resume.rate}/day). Station them from the Map to put them to work.`,
+    message: note,
     patch: {
       money: game.money - resume.rate,
       workers: [
@@ -424,6 +655,10 @@ export function hireWorker(game: GameState, resumeId: number): ActionResult {
         { id: resume.id, name: resume.name, skill: resume.skill, rate: resume.rate, stationedAt: null },
       ],
       keptResumes: game.keptResumes.filter((r) => r.id !== resumeId),
+      ledger: [
+        ...game.ledger,
+        ledgerEntry(game, 'hire', { money: -resume.rate }, { note }),
+      ],
     },
   };
 }
@@ -509,12 +744,22 @@ export function setBakeryName(game: GameState, name: string): ActionResult {
 
 /**
  * End the day: collect Leopold's daily supply, pay workers and
- * collect their output, move regulars among scouted locations,
- * and start tomorrow with fresh orders and full AP.
+ * collect their output, apply missed-regular penalties, run the
+ * heat check (inspection, then decay), move regulars among
+ * scouted locations, and start tomorrow with fresh orders and
+ * full AP.
+ *
+ * Order matters (HANDOVER §17.1): income first, then the
+ * missed-regular penalties, then inspection, then decay — so the
+ * heat that triggers an inspection is the heat the day actually
+ * built, and the fine lands before the new day starts.
  */
 export function endDay(game: GameState, rng: () => number = Math.random): ActionResult {
   const lines: string[] = [];
+  const entries: LedgerEntry[] = [];
   let money = game.money;
+  let heat = game.heat;
+  const loyalty = { ...game.loyalty };
 
   if (game.scouted.includes('leopolds-bakery')) {
     money += LEOPOLD_DAILY_SUPPLY;
@@ -538,9 +783,98 @@ export function endDay(game: GameState, rng: () => number = Math.random): Action
     );
   }
 
-  const unsettled = game.orders.filter((o) => o.status === 'pending').length;
-  if (unsettled > 0) {
-    lines.push(`${unsettled} order${unsettled === 1 ? '' : 's'} left unfilled — the customers went elsewhere.`);
+  // Missed regulars (HANDOVER §12.3 / §14.2 / §17.1): every order
+  // left pending costs that regular 5 loyalty and builds 3 heat.
+  // Nigel Tell 2 is loyalty-insensitive — once unlocked, a missed
+  // day does not anger him (the heat still builds: the Bread
+  // Police do not care whose fault it was).
+  const missed = game.orders.filter((o) => o.status === 'pending');
+  for (const o of missed) {
+    const nigelExempt =
+      o.regularId === 'nigel' && (game.tells.nigel ?? 0) >= 2;
+    const loyaltyBefore = loyalty[o.regularId] ?? 0;
+    const loyaltyAfter = nigelExempt
+      ? loyaltyBefore
+      : clamp(loyaltyBefore + MISSED_DAY_LOYALTY, 0, LOYALTY_MAX);
+    loyalty[o.regularId] = loyaltyAfter;
+    heat += HEAT_MISSED_REGULAR;
+    lines.push(
+      nigelExempt
+        ? `${o.customerName} went unserved — Nigel shrugs it off, but heat +${HEAT_MISSED_REGULAR}.`
+        : `${o.customerName} went unserved — loyalty ${loyaltyBefore} → ${loyaltyAfter}, heat +${HEAT_MISSED_REGULAR}.`,
+    );
+    entries.push({
+      id: `d${game.day}-${game.ledger.length + entries.length + 1}`,
+      day: game.day,
+      seq: game.ledger.length + entries.length + 1,
+      type: 'missed-regular',
+      customerId: o.regularId,
+      note: `${o.customerName} went unserved — loyalty ${loyaltyBefore} → ${loyaltyAfter}, heat +${HEAT_MISSED_REGULAR}.`,
+      moneyBefore: game.money,
+      moneyAfter: game.money,
+      flourBefore: game.flourGrams,
+      flourAfter: game.flourGrams,
+      saltBefore: game.salt,
+      saltAfter: game.salt,
+      apBefore: game.ap,
+      apAfter: game.ap,
+      loyaltyBefore,
+      loyaltyAfter,
+      heatBefore: heat - HEAT_MISSED_REGULAR,
+      heatAfter: heat,
+    });
+  }
+  if (missed.length > 0) {
+    lines.push(
+      `${missed.length} order${missed.length === 1 ? '' : 's'} left unfilled — the customers went elsewhere.`,
+    );
+  }
+
+  // Inspection (HANDOVER §14.3): at 30+ heat the Bread Police may
+  // visit at the day transition — chance = heat/100, guaranteed
+  // at 90+. The consequence is a fine and the heat resetting: the
+  // inspector leaves satisfied. The fine never drives cash
+  // negative (no loan system in the slice — it is capped at what
+  // the till holds).
+  const heatBeforeInspection = heat;
+  let inspected = false;
+  if (heat >= HEAT_INSPECTION_THRESHOLD) {
+    const chance = heat >= HEAT_INSPECTION_GUARANTEED ? 1 : heat / 100;
+    if (rng() < chance) {
+      inspected = true;
+      const fine = Math.min(INSPECTION_FINE, money);
+      money -= fine;
+      heat = 0;
+      lines.push(
+        `Inspection! The Bread Police came calling at ${heatBeforeInspection} heat — $${fine} fine, heat back to 0.`,
+      );
+      entries.push({
+        id: `d${game.day}-${game.ledger.length + entries.length + 1}`,
+        day: game.day,
+        seq: game.ledger.length + entries.length + 1,
+        type: 'inspection',
+        note: `Inspection at ${heatBeforeInspection} heat — $${fine} fine, heat reset to 0.`,
+        moneyBefore: money + fine,
+        moneyAfter: money,
+        flourBefore: game.flourGrams,
+        flourAfter: game.flourGrams,
+        saltBefore: game.salt,
+        saltAfter: game.salt,
+        apBefore: game.ap,
+        apAfter: game.ap,
+        loyaltyBefore: 0,
+        loyaltyAfter: 0,
+        heatBefore: heatBeforeInspection,
+        heatAfter: 0,
+      });
+    }
+  }
+
+  // End-of-day heat decay (HANDOVER §14.2) — skipped when an
+  // inspection already reset the heat to 0.
+  const heatBeforeDecay = heat;
+  if (!inspected) {
+    heat = Math.max(0, heat + HEAT_END_DAY_DECAY);
   }
 
   // Regulars move among the scouted locations for tomorrow — and
@@ -566,6 +900,30 @@ export function endDay(game: GameState, rng: () => number = Math.random): Action
   const newResumes = Array.from({ length: addedCount }, () => factory.next());
   lines.push(`${addedCount} new resume${addedCount === 1 ? '' : 's'} landed in the hiring folder (${game.resumePile.length + addedCount} in total).`);
 
+  // The day-end entry records the day's money (income, and the
+  // inspection fine via the money before/after), the AP reset and
+  // the heat decay — the per-customer penalties and the inspection
+  // itself have their own entries above.
+  entries.push({
+    id: `d${game.day}-${game.ledger.length + entries.length + 1}`,
+    day: game.day,
+    seq: game.ledger.length + entries.length + 1,
+    type: 'day-end',
+    note: `Day ${game.day} ends — money $${game.money} → $${money}, AP ${game.ap} → ${MAX_AP}, heat ${heatBeforeDecay} → ${heat}.`,
+    moneyBefore: game.money,
+    moneyAfter: money,
+    flourBefore: game.flourGrams,
+    flourAfter: game.flourGrams,
+    saltBefore: game.salt,
+    saltAfter: game.salt,
+    apBefore: game.ap,
+    apAfter: MAX_AP,
+    loyaltyBefore: 0,
+    loyaltyAfter: 0,
+    heatBefore: heatBeforeDecay,
+    heatAfter: heat,
+  });
+
   return {
     ok: true,
     message: `Day ${game.day} done. ` + lines.join(' '),
@@ -579,6 +937,9 @@ export function endDay(game: GameState, rng: () => number = Math.random): Action
       shiftsToday: 0,
       resumePile: [...game.resumePile, ...newResumes],
       nextResumeId: game.nextResumeId + addedCount,
+      loyalty,
+      heat,
+      ledger: [...game.ledger, ...entries],
     },
   };
 }

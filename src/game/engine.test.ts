@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { HOME_BASE_MAP, LOCATIONS, PILE_DAILY_MAX, PILE_DAILY_MIN, PILE_START, REGULARS, SHIFT_AP_COST, SHIFTS_PER_DAY } from './config.ts';
+import { heatLabel, loyaltyStatus } from './rules.ts';
 import {
   buyFlour,
   buySalt,
@@ -9,6 +10,7 @@ import {
   endDay,
   hireWorker,
   keepResumes,
+  rest,
   setBakeryName,
   settleOrder,
   settleShift,
@@ -51,7 +53,16 @@ test('day 1 starts with the bible kit and one order per starting regular', () =>
   assert.equal(game.money, 50);
   assert.equal(game.salt, 30);
   assert.equal(game.flourGrams, 12_500);
-  assert.equal(game.ap, 10);
+  assert.equal(game.ap, 6); // handover §11.1: 6 AP a day, not 10
+  assert.equal(game.heat, 0);
+  // The ledger is seeded with the day-start entry so every
+  // change after it has something to compare against.
+  assert.equal(game.ledger.length, 1);
+  assert.equal(game.ledger[0].type, 'day-start');
+  assert.equal(game.ledger[0].moneyAfter, 50);
+  assert.equal(game.ledger[0].flourAfter, 12_500);
+  assert.equal(game.ledger[0].saltAfter, 30);
+  assert.equal(game.ledger[0].apAfter, 6);
   assert.equal(game.orders.length, 3);
   assert.deepEqual(
     game.orders.map((o) => o.customerName),
@@ -83,10 +94,12 @@ test('perfect pour settles: fixed price, flour consumed, AP spent, loyalty and T
   const after = apply(game, result);
   assert.equal(after.money, 68); // 50 + 18
   assert.equal(after.flourGrams, 12_000);
-  assert.equal(after.ap, 9);
+  assert.equal(after.ap, 5);
   assert.equal(after.loyalty.wesley, 12);
   assert.equal(after.services.wesley, 1);
   assert.equal(after.tells.wesley, 1);
+  // First sale of the day: +2 heat, −1 first-sale discount.
+  assert.equal(after.heat, 1);
   const settled = after.orders.find((o) => o.id === order.id);
   assert.equal(settled?.status, 'settled');
   assert.equal(settled?.outcome, 'perfect');
@@ -102,8 +115,8 @@ test('overfilling is accepted at the fixed price but wastes flour and loyalty', 
   const after = apply(game, result);
   assert.equal(after.money, 76); // 50 + 26
   assert.equal(after.flourGrams, 11_650);
-  assert.equal(after.ap, 8); // Tony costs 2 AP
-  assert.equal(after.loyalty.tony, 2);
+  assert.equal(after.ap, 4); // Tony costs 2 AP
+  assert.equal(after.loyalty.tony, 0); // overfilled earns nothing now (handover §12.3)
   assert.equal(after.orders.find((o) => o.id === order.id)?.outcome, 'overfilled');
 });
 
@@ -113,42 +126,57 @@ test('in-band undercut pays full price for Wesley, loyalty less than a perfect p
   assert.ok(order);
   const after = apply(game, settleOrder(game, order.id, 480, noProc));
   assert.equal(after.money, 68);
-  assert.equal(after.loyalty.wesley, 4);
+  assert.equal(after.loyalty.wesley, 8); // undercut pays +8 now (handover §12.3)
   assert.equal(after.orders.find((o) => o.id === order.id)?.outcome, 'undercut');
 });
 
-test('Nigel underpays for an in-band undercut', () => {
+test('Nigel underpays for an in-band undercut — 0.8x the price (handover §13.3)', () => {
   const game = fresh();
   const order = game.orders.find((o) => o.regularId === 'nigel');
   assert.ok(order);
   const after = apply(game, settleOrder(game, order.id, 28, noProc));
-  assert.equal(after.money, 50 + 11); // round(12 * 28/30)
+  assert.equal(after.money, 50 + 10); // round(12 * 0.8)
   assert.equal(after.salt, 2);
   assert.equal(after.orders.find((o) => o.id === order.id)?.outcome, 'undercut');
 });
 
-test('below the green band the customer may reject: no sale, loyalty hit, stock still consumed', () => {
+test('major under-delivery is auto-rejected: no sale, loyalty hit, no ingredients used (handover §9.3/§9.4)', () => {
   const game = fresh();
   const order = game.orders.find((o) => o.regularId === 'nigel');
   assert.ok(order);
-  const result = settleOrder(game, order.id, 20, noProc);
+  // 20 g on a 30 g target is 67% — well under the 85% line — so
+  // it is rejected even with a proc roll that would accept.
+  const result = settleOrder(game, order.id, 20, alwaysProc);
   assert.equal(result.ok, true);
   const after = apply(game, result);
   assert.equal(after.money, 50);
-  assert.equal(after.salt, 10);
+  assert.equal(after.salt, 30); // nothing consumed on a rejection
   assert.equal(after.loyalty.nigel, 0); // clamped at 0
+  assert.equal(after.heat, 0); // no sale, no heat
   const settled = after.orders.find((o) => o.id === order.id);
   assert.equal(settled?.status, 'rejected');
   assert.equal(settled?.outcome, 'under-rejected');
 });
 
-test('below the green band the customer may accept, underpaying by weight', () => {
+test('below the green band but not major, the customer may accept — handover formula (handover §9.4)', () => {
   const game = fresh();
   const order = game.orders.find((o) => o.regularId === 'nigel');
   assert.ok(order);
-  const after = apply(game, settleOrder(game, order.id, 20, alwaysProc));
-  assert.equal(after.money, 50 + 8); // round(12 * 20/30)
+  // 27 g on 30 g is 90% — in the under-green window [0.85, 0.925).
+  const after = apply(game, settleOrder(game, order.id, 27, alwaysProc));
+  assert.equal(after.money, 50 + 11); // round(12 * (0.5 + 0.5 * 0.9)) = round(11.4)
+  assert.equal(after.salt, 3);
   assert.equal(after.orders.find((o) => o.id === order.id)?.outcome, 'under-accepted');
+});
+
+test('below the green band but not major, a rejection uses no ingredients (handover §9.4)', () => {
+  const game = fresh();
+  const order = game.orders.find((o) => o.regularId === 'nigel');
+  assert.ok(order);
+  const after = apply(game, settleOrder(game, order.id, 27, noProc));
+  assert.equal(after.money, 50);
+  assert.equal(after.salt, 30);
+  assert.equal(after.orders.find((o) => o.id === order.id)?.outcome, 'under-rejected');
 });
 
 test('an order cannot settle twice, and settling needs the ingredient in stock', () => {
@@ -180,11 +208,13 @@ test('three services unlock Tell 2 (regularisation)', () => {
 test('scouting costs 2 AP, reveals the location, and cannot repeat', () => {
   const game = fresh();
   const after = apply(game, scoutLocation(game, 'leopolds-bakery'));
-  assert.equal(after.ap, 8);
+  assert.equal(after.ap, 4);
   assert.deepEqual(after.scouted, ['leopolds-bakery']);
   assert.equal(scoutLocation(after, 'leopolds-bakery').ok, false);
   const broke = { ...fresh(), ap: 1 };
   assert.equal(scoutLocation(broke, 'leopolds-bakery').ok, false);
+  // Scouting builds heat (handover §14.2).
+  assert.equal(after.heat, 1);
 });
 
 test('endDay collects Leopold supply, refreshes AP and orders, and moves regulars', () => {
@@ -193,7 +223,7 @@ test('endDay collects Leopold supply, refreshes AP and orders, and moves regular
   game = apply(game, endDay(game, () => 0));
   assert.equal(game.day, 2);
   assert.equal(game.money, 62); // 50 + 12 supply
-  assert.equal(game.ap, 10);
+  assert.equal(game.ap, 6);
   assert.equal(game.orders.length, 3);
   assert.ok(game.orders.every((o) => o.day === 2));
   assert.ok(game.daySummary?.some((l) => l.includes("Leopold's Bakery")));
@@ -207,7 +237,7 @@ test('scouting Hard Rubbish finds the speaker and tracks AP spent', () => {
   const after = apply(game, result);
   assert.equal(after.speakerFound, true);
   assert.equal(after.apSpentTotal, 2);
-  assert.equal(after.ap, 8);
+  assert.equal(after.ap, 4);
   // Scouting it again finds nothing new.
   assert.equal(scoutLocation(after, 'hard-rubbish-01').ok, false);
   assert.equal(after.apSpentTotal, 2);
@@ -249,13 +279,29 @@ test("Tony Tell 1: becoming a regular reveals three locations, once", () => {
   assert.deepEqual(game.scouted, ['leopolds-bakery', 'hard-rubbish-01', 'auto-farm']);
 });
 
-test("Wesley Tell 1: the 30% proc makes the serve free", () => {
+test("Wesley Tell 1: the 30% proc grants a second opportunity the same day (handover §13.1)", () => {
   const game = { ...fresh(), tells: { wesley: 1, tony: 0, nigel: 0 } };
   const order = game.orders.find((o) => o.regularId === 'wesley');
   assert.ok(order);
+  // The serve itself still costs 1 AP — the proc is a second
+  // order, not a free serve.
   const after = apply(game, settleOrder(game, order.id, order.targetWeight, alwaysProc));
-  assert.equal(after.ap, 10); // two for the price of one — no AP spent
+  assert.equal(after.ap, 5);
   assert.equal(after.money, 68);
+  const bonus = after.orders.find((o) => o.id === 'd1-wesley-bonus');
+  assert.ok(bonus);
+  assert.equal(bonus.status, 'pending');
+  assert.equal(bonus.bonus, true);
+  assert.equal(bonus.targetWeight, order.targetWeight);
+  assert.equal(bonus.price, order.price);
+  // The bonus serve costs no AP and settles independently.
+  const done = apply(after, settleOrder(after, bonus.id, bonus.targetWeight, noProc));
+  assert.equal(done.ap, 5);
+  assert.equal(done.money, 86);
+  assert.equal(done.orders.find((o) => o.id === bonus.id)?.status, 'settled');
+  // No proc, no second opportunity.
+  const cold = apply(game, settleOrder(game, order.id, order.targetWeight, noProc));
+  assert.equal(cold.orders.find((o) => o.id === 'd1-wesley-bonus'), undefined);
 });
 
 test("Wesley Tell 2: loyalty gains are doubled (early loyalty max)", () => {
@@ -289,7 +335,7 @@ test("Tony Tell 3: serving costs no AP at max loyalty", () => {
   const order = game.orders.find((o) => o.regularId === 'tony');
   assert.ok(order);
   const after = apply(game, settleOrder(game, order.id, order.targetWeight, noProc));
-  assert.equal(after.ap, 10); // banter's on the house at max loyalty
+  assert.equal(after.ap, 6); // banter's on the house at max loyalty
   assert.equal(after.money, 82); // 50 + 26 price + 6 closeness bonus
 });
 
@@ -301,7 +347,8 @@ test("Nigel Tell 2: loyalty never drops, even on a rejected under-green", () => 
   };
   const order = game.orders.find((o) => o.regularId === 'nigel');
   assert.ok(order);
-  const after = apply(game, settleOrder(game, order.id, 20, noProc));
+  // 27 g is under-green but not major — a genuine 50% rejection.
+  const after = apply(game, settleOrder(game, order.id, 27, noProc));
   assert.equal(after.orders.find((o) => o.id === order.id)?.status, 'rejected');
   assert.equal(after.loyalty.nigel, 50); // the −10 never lands
 });
@@ -440,7 +487,7 @@ test('a hiring shift costs 2 AP and can run once a day', () => {
   const started = startShift(game);
   assert.equal(started.ok, true);
   const after = apply(game, started);
-  assert.equal(after.ap, 10 - SHIFT_AP_COST);
+  assert.equal(after.ap, 6 - SHIFT_AP_COST);
   assert.equal(after.shiftsToday, 1);
   // Second shift the same day is refused — the allowance is spent.
   const again = startShift(after);
@@ -506,7 +553,7 @@ test('end to end: shift → kept pool → hire → station at the Recruit Locati
   // Run the day's shift (2 AP) and scout the Recruit Location (2 AP).
   game = apply(game, startShift(game));
   game = apply(game, scoutLocation(game, 'recruit-location'));
-  assert.equal(game.ap, 10 - SHIFT_AP_COST - 2);
+  assert.equal(game.ap, 6 - SHIFT_AP_COST - 2);
   // The shift kept one resume; the rest stays in the folder.
   const kept: KeptRecruit = { ...fakeResume(201, 30), verdict: 'bargain', score: 80 };
   game = apply(game, settleShift(game, fakeReport([kept], [fakeResume(202)])));
@@ -645,5 +692,281 @@ test('Wesley Tell 3 unlock says plainly it waits on the Instinct meter', () => {
   const after = apply(game, result);
   assert.equal(after.tells.wesley, 3);
   assert.match(result.message ?? '', /Tell 3 unlocked for Wesley/);
-  assert.match(result.message ?? '', /Instinct meter/);
+  assert.match(result.message ?? '', /Instinct boost/);
+  assert.match(result.message ?? '', /meter/);
+});
+
+// --- Vertical-slice handover audit, 9 Dec 2026 ---
+// New/changed rules from HANDOVER-VERTICAL-SLICE-v1.0: the
+// accuracy bands, settlement safeguards, heat system, rest,
+// day-transition safeguards and the ledger.
+
+test('accuracy bands on a 500 g order: 470 undercut, 530 in-band, 450 under-green, 425 major-under', () => {
+  const wesley = (g: GameState) => g.orders.find((o) => o.regularId === 'wesley');
+
+  // 470 g: 94% — inside the ±7.5% band, under target: an undercut.
+  const undercut = apply(fresh(), settleOrder(fresh(), wesley(fresh())!.id, 470, noProc));
+  assert.equal(undercut.orders.find((o) => o.regularId === 'wesley')?.outcome, 'undercut');
+  assert.equal(undercut.loyalty.wesley, 8);
+  assert.equal(undercut.money, 68);
+
+  // 530 g: 106% — inside the band, over target: in-band, no
+  // loyalty either way (handover §12.3).
+  const inBand = apply(fresh(), settleOrder(fresh(), wesley(fresh())!.id, 530, noProc));
+  assert.equal(inBand.orders.find((o) => o.regularId === 'wesley')?.outcome, 'in-band');
+  assert.equal(inBand.loyalty.wesley, 0);
+  assert.equal(inBand.money, 68);
+
+  // 450 g: 90% — below the band, above the 85% major line:
+  // under-green. Accepted with the handover formula.
+  const accepted = apply(fresh(), settleOrder(fresh(), wesley(fresh())!.id, 450, alwaysProc));
+  assert.equal(accepted.orders.find((o) => o.regularId === 'wesley')?.outcome, 'under-accepted');
+  assert.equal(accepted.money, 50 + 17); // round(18 * (0.5 + 0.5 * 0.9)) = round(17.1)
+  assert.equal(accepted.flourGrams, 12_500 - 450);
+  assert.equal(accepted.loyalty.wesley, 0); // −5, clamped at 0
+
+  // 450 g rejected: no sale, and nothing consumed.
+  const rejected = apply(fresh(), settleOrder(fresh(), wesley(fresh())!.id, 450, noProc));
+  assert.equal(rejected.orders.find((o) => o.regularId === 'wesley')?.outcome, 'under-rejected');
+  assert.equal(rejected.money, 50);
+  assert.equal(rejected.flourGrams, 12_500);
+
+  // 425 g: exactly 85% — the major-under boundary is inclusive,
+  // so it auto-rejects even with a proc roll.
+  const major = apply(fresh(), settleOrder(fresh(), wesley(fresh())!.id, 425, alwaysProc));
+  assert.equal(major.orders.find((o) => o.regularId === 'wesley')?.outcome, 'under-rejected');
+  assert.equal(major.money, 50);
+  assert.equal(major.flourGrams, 12_500);
+  assert.equal(major.heat, 0);
+});
+
+test('under-green payout beats pro-rata but never reaches full price', () => {
+  // Pro-rata on 450/500 at $18 would be $16.20; full price $18.
+  // The handover formula lands between: $17.
+  const game = fresh();
+  const order = game.orders.find((o) => o.regularId === 'wesley');
+  assert.ok(order);
+  const after = apply(game, settleOrder(game, order.id, 450, alwaysProc));
+  const revenue = after.orders.find((o) => o.id === order.id)?.revenue;
+  assert.ok(revenue !== null && revenue !== undefined);
+  assert.ok(revenue > 16 && revenue < 18);
+  assert.equal(revenue, 17);
+});
+
+test("Tony under-green accepted loses $2 of the payout once Tell 2 is unlocked (handover §13.2)", () => {
+  const game = { ...fresh(), tells: { wesley: 0, tony: 2, nigel: 0 } };
+  const order = game.orders.find((o) => o.regularId === 'tony');
+  assert.ok(order);
+  assert.equal(order.targetWeight, 750);
+  // 660 g is 88% — under-green, accepted with the formula.
+  const after = apply(game, settleOrder(game, order.id, 660, alwaysProc));
+  // round(26 * (0.5 + 0.5 * 0.88)) = round(24.44) = 24, minus $2 = 22.
+  assert.equal(after.orders.find((o) => o.id === order.id)?.revenue, 22);
+  assert.equal(after.money, 72);
+  assert.equal(after.flourGrams, 12_500 - 660);
+});
+
+test('heat: sales build it, scouting adds, a second sale is warmer than the first', () => {
+  let game = fresh();
+  const wesley = game.orders.find((o) => o.regularId === 'wesley');
+  assert.ok(wesley);
+  game = apply(game, settleOrder(game, wesley.id, 500, noProc));
+  assert.equal(game.heat, 1); // +2 sale, −1 first sale of the day
+  const tony = game.orders.find((o) => o.regularId === 'tony');
+  assert.ok(tony);
+  game = apply(game, settleOrder(game, tony.id, 750, noProc));
+  assert.equal(game.heat, 3); // +2, no first-sale discount the second time
+  game = apply(game, scoutLocation(game, 'leopolds-bakery'));
+  assert.equal(game.heat, 4); // +1 per scout
+});
+
+test('heat: an accepted under-green sale runs hotter than a clean one', () => {
+  const game = fresh();
+  const order = game.orders.find((o) => o.regularId === 'wesley');
+  assert.ok(order);
+  const after = apply(game, settleOrder(game, order.id, 450, alwaysProc));
+  assert.equal(after.heat, 5); // +2 sale +4 under-green −1 first sale
+});
+
+test('rest bleeds 3 heat for 1 AP, floors at 0, and refuses with no heat or no AP', () => {
+  let game = { ...fresh(), heat: 10 };
+  const after = apply(game, rest(game));
+  assert.equal(after.heat, 7);
+  assert.equal(after.ap, 5);
+
+  const low = apply({ ...fresh(), heat: 2 }, rest({ ...fresh(), heat: 2 }));
+  assert.equal(low.heat, 0); // floored, not negative
+
+  assert.equal(rest(fresh()).ok, false); // heat 0 — nothing to cool
+  assert.equal(rest({ ...fresh(), heat: 10, ap: 0 }).ok, false); // AP 0
+});
+
+test('inspection fires at the day transition when heat is high — and the fine never drives cash negative', () => {
+  const settledAll = (heat: number, money = 50): GameState => ({
+    ...fresh(),
+    heat,
+    money,
+    orders: fresh().orders.map((o) => ({ ...o, status: 'settled' as const })),
+  });
+  // 45 heat, rng 0.01 < 0.45: inspected.
+  const hit = apply(settledAll(45), endDay(settledAll(45), () => 0.01));
+  assert.equal(hit.money, 40);
+  assert.equal(hit.heat, 0);
+  assert.ok(hit.daySummary?.some((l) => l.includes('Inspection')));
+  // Same heat, rng 0.99 > 0.45: no inspection, heat decays by 1.
+  const miss = apply(settledAll(45), endDay(settledAll(45), () => 0.99));
+  assert.equal(miss.money, 50);
+  assert.equal(miss.heat, 44);
+  // 90 heat is guaranteed — even a 0.99 roll is inspected.
+  const guaranteed = apply(settledAll(90), endDay(settledAll(90), () => 0.99));
+  assert.equal(guaranteed.money, 40);
+  assert.equal(guaranteed.heat, 0);
+  // Broke baker: the fine is capped at the cash on hand.
+  const broke = apply(settledAll(45, 6), endDay(settledAll(45, 6), () => 0.01));
+  assert.equal(broke.money, 0);
+  assert.ok(broke.money >= 0);
+});
+
+test('missed regulars lose loyalty and build heat at the day transition (handover §12.3/§17.1)', () => {
+  const game = {
+    ...fresh(),
+    loyalty: { wesley: 20, tony: 0, nigel: 0 },
+  };
+  const after = apply(game, endDay(game, () => 0));
+  assert.equal(after.day, 2);
+  assert.equal(after.loyalty.wesley, 15); // −5 for the missed order
+  assert.equal(after.heat, 8); // 3 missed orders × +3, then −1 decay
+  assert.ok(after.daySummary?.some((l) => l.includes('went unserved')));
+});
+
+test("Nigel Tell 2 exempts him from the missed-day loyalty loss — but not the heat", () => {
+  const game = {
+    ...fresh(),
+    loyalty: { wesley: 0, tony: 0, nigel: 50 },
+    tells: { wesley: 0, tony: 0, nigel: 2 },
+  };
+  const after = apply(game, endDay(game, () => 0));
+  assert.equal(after.loyalty.nigel, 50); // Nigel shrugs it off
+  assert.equal(after.loyalty.wesley, 0); // everyone else still loses
+  assert.equal(after.heat, 8); // the heat still builds, then −1 decay
+});
+
+test('the ledger records every economic change with before/after pairs', () => {
+  const game = fresh();
+  assert.equal(game.ledger.length, 1); // the day-start entry
+  const bought = apply(game, buySalt(game));
+  assert.equal(bought.ledger.length, 2);
+  const buy = bought.ledger[1];
+  assert.equal(buy.type, 'buy');
+  assert.equal(buy.moneyBefore, 50);
+  assert.equal(buy.moneyAfter, 45);
+  assert.equal(buy.saltBefore, 30);
+  assert.equal(buy.saltAfter, 60);
+
+  const order = bought.orders.find((o) => o.regularId === 'wesley');
+  assert.ok(order);
+  const settled = apply(bought, settleOrder(bought, order.id, 500, noProc));
+  const settle = settled.ledger[settled.ledger.length - 1];
+  assert.equal(settle.type, 'settle');
+  assert.equal(settle.customerId, 'wesley');
+  assert.equal(settle.outcome, 'perfect');
+  assert.equal(settle.moneyBefore, 45);
+  assert.equal(settle.moneyAfter, 63);
+  assert.equal(settle.flourBefore, 12_500);
+  assert.equal(settle.flourAfter, 12_000);
+  assert.equal(settle.apBefore, 6);
+  assert.equal(settle.apAfter, 5);
+  assert.equal(settle.loyaltyBefore, 0);
+  assert.equal(settle.loyaltyAfter, 12);
+  assert.equal(settle.heatBefore, 0);
+  assert.equal(settle.heatAfter, 1);
+
+  // A scout and a day-end land entries too.
+  const scouted = apply(settled, scoutLocation(settled, 'leopolds-bakery'));
+  assert.equal(scouted.ledger[scouted.ledger.length - 1].type, 'scout');
+  const next = apply(scouted, endDay(scouted, () => 0));
+  const types = next.ledger.map((e) => e.type);
+  assert.ok(types.includes('day-end'));
+  assert.ok(types.includes('missed-regular')); // Tony and Nigel went unserved
+  // Every entry carries the required fields.
+  for (const e of next.ledger) {
+    assert.equal(typeof e.id, 'string');
+    assert.equal(typeof e.day, 'number');
+    assert.equal(typeof e.seq, 'number');
+    assert.equal(typeof e.type, 'string');
+    assert.equal(typeof e.note, 'string');
+    assert.ok(e.moneyAfter >= 0);
+  }
+});
+
+test('a hiring shift and a hire land ledger entries', () => {
+  const shifted = apply(fresh(), startShift(fresh()));
+  const shift = shifted.ledger[shifted.ledger.length - 1];
+  assert.equal(shift.type, 'shift');
+  assert.equal(shift.apBefore, 6);
+  assert.equal(shift.apAfter, 4);
+
+  const kept: KeptRecruit = { ...fakeResume(301, 30), verdict: 'bargain', score: 80 };
+  let game = apply(shifted, settleShift(shifted, fakeReport([kept], [])));
+  game = apply(game, hireWorker(game, 301));
+  const hire = game.ledger[game.ledger.length - 1];
+  assert.equal(hire.type, 'hire');
+  assert.equal(hire.moneyBefore, 50);
+  assert.equal(hire.moneyAfter, 20);
+});
+
+test('loyalty status bands are display-only labels (handover §12.2)', () => {
+  assert.equal(loyaltyStatus(0), 'Customer');
+  assert.equal(loyaltyStatus(49), 'Customer');
+  assert.equal(loyaltyStatus(50), 'Regular');
+  assert.equal(loyaltyStatus(79), 'Regular');
+  assert.equal(loyaltyStatus(80), 'Loyal');
+  assert.equal(loyaltyStatus(99), 'Loyal');
+  assert.equal(loyaltyStatus(100), 'Devoted');
+});
+
+test('heat labels name the threshold the meter is in (handover §14.1)', () => {
+  assert.equal(heatLabel(0), 'Safe');
+  assert.equal(heatLabel(29), 'Safe');
+  assert.equal(heatLabel(30), 'Inspection possible');
+  assert.equal(heatLabel(59), 'Inspection possible');
+  assert.equal(heatLabel(60), 'Inspection likely');
+  assert.equal(heatLabel(89), 'Inspection likely');
+  assert.equal(heatLabel(90), 'Inspection guaranteed');
+  assert.equal(heatLabel(120), 'Inspection guaranteed');
+});
+
+test('buying refuses when the till is short or the stock is at the cap', () => {
+  const broke = { ...fresh(), money: 3 }; // salt $5, flour $4 — $3 buys neither
+  assert.equal(buySalt(broke).ok, false);
+  assert.equal(buyFlour(broke).ok, false);
+  const saltFull = { ...fresh(), salt: 200 };
+  assert.equal(buySalt(saltFull).ok, false);
+  const flourFull = { ...fresh(), flourGrams: 25_000 };
+  assert.equal(buyFlour(flourFull).ok, false);
+});
+
+test('serving refuses with no AP', () => {
+  const game = { ...fresh(), ap: 0 };
+  const order = game.orders.find((o) => o.regularId === 'wesley');
+  assert.ok(order);
+  assert.equal(settleOrder(game, order.id, 500, noProc).ok, false);
+});
+
+test('three-day loop: serve, end day, repeat — the slice runs', () => {
+  let game = fresh();
+  for (let day = 1; day <= 3; day++) {
+    const order = game.orders.find((o) => o.regularId === 'wesley');
+    assert.ok(order);
+    game = apply(game, settleOrder(game, order.id, order.targetWeight, noProc));
+    game = apply(game, endDay(game, () => 0.5));
+  }
+  assert.equal(game.day, 4);
+  assert.equal(game.ap, 6); // reset each morning
+  assert.ok(game.money > 50); // three sales, no buys
+  assert.ok(game.ledger.length > 10); // the ledger grew every day
+  assert.ok(game.orders.every((o) => o.day === 4 && o.status === 'pending'));
+  // Wesley's three services made him a regular by day 3.
+  assert.equal(game.services.wesley, 3);
+  assert.equal(game.tells.wesley, 2);
 });

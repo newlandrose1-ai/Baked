@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { LEOPOLD_DAILY_SUPPLY, SHIFT_AP_COST, SHIFTS_PER_DAY, SPEAKER_DAILY_BONUS, type LocationDef } from '../../game/config.ts';
 import { canStartShift, scoutLocation, stationWorker } from '../../game/engine.ts';
+import { loyaltyStatus } from '../../game/rules.ts';
 import { store, type GameState } from '../../game/store.ts';
 import { portraitUrls } from '../../lib/map/portraits.ts';
 import { NodeGlyph } from './NodeGlyph.tsx';
@@ -40,7 +41,7 @@ function RegularChip({ id, name, epithet, loyalty, tells }: {
       )}
       <span>
         <strong>{name}</strong> <span className="text-[#cbb79b]">· {epithet}</span>
-        <span className="block text-xs text-[#cbb79b]">loyalty {loyalty} · tells {tells}/3</span>
+        <span className="block text-xs text-[#cbb79b]">loyalty {loyalty} · {loyaltyStatus(loyalty)} · tells {tells}/3</span>
       </span>
     </span>
   );

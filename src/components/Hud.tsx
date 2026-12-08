@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { heatLabel } from '../game/rules.ts';
 import type { GameState } from '../game/store.ts';
 
 /**
@@ -10,6 +11,11 @@ import type { GameState } from '../game/store.ts';
  * the `garage-inventory` anchor — and the `garage-salt` /
  * `garage-flour` / `garage-money` anchors — live here now.
  * Type scale: labels in the body face, numbers in JetBrains Mono.
+ *
+ * Heat (HANDOVER §14.1, 9 Dec 2026 audit) also lives here: the
+ * Hud is the Instinct meter — the heat number with its threshold
+ * label, so the pressure is visible on every screen without
+ * opening a panel.
  */
 export function Hud({ game }: { game: GameState }) {
   return (
@@ -50,6 +56,10 @@ export function Hud({ game }: { game: GameState }) {
         </span>
         <span>
           <span className="font-mono font-semibold tabular-nums">{game.ap}</span> AP
+        </span>
+        <span data-testid="garage-heat">
+          Heat <span className="font-mono font-semibold tabular-nums">{game.heat}</span>
+          {game.heat >= 30 ? ` · ${heatLabel(game.heat)}` : ''}
         </span>
       </span>
       <span>{game.bakeryName}</span>

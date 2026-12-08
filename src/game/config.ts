@@ -21,11 +21,18 @@ export const STARTING_MONEY = 50;
 export const STARTING_SALT_GRAMS = 30;
 export const STARTING_FLOUR_GRAMS = 12_500; // one 12.5 kg bag
 
-// --- Action points (BIBLE §14 leaves the final AP economy open) ---
-export const MAX_AP = 10; // TUNABLE
+// --- Action points (HANDOVER §11.1, 9 Dec 2026 audit) ---
+// Daily AP is 6. The build ran on MAX_AP 10 (a TUNABLE guess from
+// the 8 Dec audit); the bible leaves the AP economy open (§14) and
+// the handover — the current audit baseline — locks 6. At 6 AP a
+// day is a real choice: serve all three regulars (1 + 2 + 1 AP)
+// and scout once (2 AP), or run a hiring shift (2 AP) instead of
+// one of those. Recorded in docs/AUDIT-VERTICAL-SLICE-2026-12-09.md.
+export const MAX_AP = 6; // HANDOVER §11.1
 export const SCOUT_AP = 2; // BIBLE §8: Leopold's Bakery costs 2 AP to scout
 export const SERVE_AP = 1; // TUNABLE: serving an order costs 1 AP…
 export const TONY_SERVE_AP = 2; // …except Tony (BIBLE §7: his banter makes serving cost 2 AP)
+export const REST_AP_COST = 1; // HANDOVER §11.2: rest costs 1 AP
 
 // --- Buying (TUNABLE) ---
 // BUG FIXED 8 Dec 2026: the salt cap used to equal the starting
@@ -50,17 +57,67 @@ export const FLOUR_ORDER_PRICES: Record<number, number> = {
 export const SALT_ORDER_PRICE = 12; // 30 g salt bag
 export const FLOUR_ORDER_WEIGHTS = [250, 500, 750];
 
-// --- Loyalty (TUNABLE) ---
+// --- Loyalty (HANDOVER §12.3, 9 Dec 2026 audit) ---
+// The build's deltas were TUNABLE guesses (undercut +4, in-band
+// +8, overfilled +2). The handover locks the table: a green-zone
+// under-delivery is worth +8, a green-zone over-delivery is worth
+// nothing — over-giving is accepted, not rewarded. Perfect +12,
+// accepted under-green −5 and rejected under-green −10 are
+// unchanged (they already matched).
 export const LOYALTY_PERFECT = 12; // delivered within ±1% of target
-export const LOYALTY_IN_BAND = 8;
-export const LOYALTY_UNDERCUT = 4; // in band but below target
-export const LOYALTY_OVERFILLED = 2; // over the band, accepted anyway
+export const LOYALTY_IN_BAND = 0; // green zone but over target: no gain
+export const LOYALTY_UNDERCUT = 8; // green zone but below target
+export const LOYALTY_OVERFILLED = 0; // over the band, accepted anyway
 export const LOYALTY_UNDER_ACCEPTED = -5; // below band, customer accepted
 export const LOYALTY_UNDER_REJECTED = -10; // below band, customer rejected
 export const LOYALTY_MAX = 100;
+// Missed regular day (HANDOVER §12.3 / §17.1): a pending order
+// left unfilled at the day transition costs the regular 5 loyalty.
+export const MISSED_DAY_LOYALTY = -5;
 
 // --- Under-green accept/reject (BIBLE §5 leaves the chance open) ---
 export const UNDER_GREEN_ACCEPT_CHANCE = 0.5; // TUNABLE: 50/50
+
+// --- Major under-delivery (HANDOVER §9.3, 9 Dec 2026 audit) ---
+// Delivered at or below this fraction of the target is a major
+// under-delivery: automatic rejection, no sale, no ingredients
+// consumed. The handover's test case is 425 g on a 500 g order
+// (85%), so the boundary is inclusive.
+export const MAJOR_UNDER_FRACTION = 0.85; // TUNABLE
+
+// --- Nigel's undercut (HANDOVER §13.3, 9 Dec 2026 audit) ---
+// Nigel underpays for undercuts: 0.8x the sale price. The build
+// used to pay pro-rata by weight (delivered/target); the handover
+// locks the 0.8x multiplier.
+export const NIGEL_UNDERCUT_MULTIPLIER = 0.8;
+
+// --- Tony's under-green penalty (HANDOVER §13.2 suggestion) ---
+// Tony's closeness tiers were already defined in the build
+// (+$6 within 1%, +$4 within 2%), so those stay. The handover
+// also suggests −$2 on an accepted under-green delivery for Tony;
+// the build defined no such penalty, so it is adopted.
+export const TONY_UNDER_ACCEPTED_PENALTY = 2;
+
+// --- Heat (HANDOVER §14, 9 Dec 2026 audit) ---
+// The build had no heat at all — no field, no Instinct meter, no
+// rest action. The handover is the first definition, so its values
+// are adopted whole. Heat is the slice's pressure: sales and
+// scouting build it, rest and the day transition bleed it off,
+// and at 30+ the Bread Police may come calling.
+export const HEAT_PER_SALE = 2; // each completed sale
+export const HEAT_UNDER_ACCEPTED_EXTRA = 4; // accepted under-green sale, extra
+export const HEAT_PER_SCOUT = 1; // scouting a location
+export const HEAT_FIRST_SALE = -1; // serving the first customer of the day
+export const HEAT_REST = -3; // rest action
+export const HEAT_END_DAY_DECAY = -1; // end-of-day decay
+export const HEAT_MISSED_REGULAR = 3; // a regular left unserved at day transition
+// Inspection (HANDOVER §14.3): at 30+ heat an inspection may fire
+// at the day transition — chance = heat/100, guaranteed at 90+.
+// The consequence is a fine and the heat resetting: the inspector
+// leaves satisfied. Fine and thresholds are TUNABLE.
+export const HEAT_INSPECTION_THRESHOLD = 30;
+export const HEAT_INSPECTION_GUARANTEED = 90;
+export const INSPECTION_FINE = 10;
 
 // --- Tells (BIBLE §7: first tell early, regularisation on the third
 // service/day, third tell gated late-game) ---

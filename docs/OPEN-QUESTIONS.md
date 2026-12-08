@@ -1,12 +1,90 @@
 # Open questions
 
+## Resolved in the vertical-slice handover audit — 9 Dec 2026
+
+Full audit in `docs/AUDIT-VERTICAL-SLICE-2026-12-09.md` (against
+`docs/HANDOVER-VERTICAL-SLICE-v1.0.md`). The handover was an audit
+baseline only — the build + bible stayed source of truth. 108/108
+tests, lint and build pass.
+
+- **Daily AP — RESOLVED.** Handover §11.1 locks 6 AP/day. The
+  build's 10 was a TUNABLE guess; the bible leaves AP open (§14).
+  `MAX_AP = 6` in `src/game/config.ts`. AP resets to 6 each morning.
+- **Heat system — BUILT (was entirely absent).** Handover §14
+  adopted whole: heat field on `GameState`, starts 0, floor 0.
+  Sale +2, accepted under-green +4 extra, missed regular +3,
+  scout +1, first sale of the day −1, rest −3, end-of-day decay −1.
+  Thresholds 0–29 Safe / 30–59 Inspection possible / 60–89
+  Inspection likely / 90+ Inspection guaranteed (`heatLabel` in
+  `src/game/rules.ts`). The Hud **is** the Instinct meter — it shows
+  heat + the threshold label. Inspection at the day transition when
+  heat ≥ 30: chance = heat/100, guaranteed at 90+; consequence is a
+  $10 fine (`INSPECTION_FINE`, TUNABLE) capped at cash on hand, heat
+  resets to 0. All constants TUNABLE in `config.ts`.
+- **Ledger — BUILT (was absent).** Handover §18: `LedgerEntry[]` on
+  `GameState` (id/day/seq/type/customerId/outcome/note + before/after
+  pairs for money/flour/salt/AP/loyalty/heat). Day 1 seeded with a
+  `day-start` entry. Entries for buy, settle, rejected, scout, rest,
+  shift, hire, missed-regular, inspection, day-end. The Desk shows
+  the last 8 entries (replacing "Ledger — not yet"). Actions with no
+  economic change (`settleShift`, `keepResumes`, `stationWorker`,
+  `setBakeryName`) create no entry. AP/loyalty/heat changes ride on
+  the entry of the action that caused them, not as separate entries.
+- **Wesley Tell 1 — REWORKED.** Bible §7 / handover §13.1: 30%
+  chance of two service opportunities in a day for the price of one.
+  The build's proc used to make the serve itself free — that is not
+  two opportunities. Now a proc creates a bonus Wesley order for the
+  same day (same target/price/location, `bonus: true`), costing 0 AP
+  to serve, settled independently, at most once a day.
+- **Loyalty table — ALIGNED to handover §12.3.** Green-zone
+  under-delivery +8 (was +4), green-zone over-delivery 0 (was +2).
+  Perfect +12, accepted under-green −5, rejected under-green −10
+  were already the handover values. Status bands added as display
+  only: Customer 0–49 / Regular 50–79 / Loyal 80–99 / Devoted 100
+  (`loyaltyStatus` in `rules.ts`).
+- **Under-green payout formula — ADOPTED (handover §9.4).**
+  `round(price × (0.50 + 0.50 × delivered/target))` — was pro-rata
+  `price × accuracy`. Example: 450 g on 500 g at $18 → $17.
+- **Rejected deliveries consume NO ingredients — CHANGED
+  (handover §9.4/§10.3).** The build used to consume them; a test
+  asserted it. Now a rejection uses nothing.
+- **Major-under threshold — ADDED (handover §9.3).**
+  Delivered ≤ 85% of target (`MAJOR_UNDER_FRACTION = 0.85`,
+  inclusive) auto-rejects: no sale, no ingredients, loyalty −10.
+  Tested at exactly 425/500 g.
+- **Nigel undercut — CHANGED to 0.8× (handover §13.3).** Was
+  pro-rata by weight. 28 g on 30 g at $12 → $10 (was $11).
+- **Tony under-green accepted −$2 — ADOPTED (handover §13.2
+  suggestion).** The build defined no such penalty. 660 g on 750 g
+  with Tell 2 → $22. Tony's closeness tiers stay the build's
+  +$6 within 1% / +$4 within 2% (the handover's +$4/+2 are marked
+  "suggested, if not already defined" — already defined, kept).
+- **Missed-day penalties — ADDED (handover §12.3/§17.1).** At the
+  day transition each pending order costs loyalty −5 and heat +3.
+  Nigel Tell 2 exempts him from the loyalty loss only — the heat
+  still builds.
+- **Rest action — ADDED (handover §11.2).** 1 AP, −3 heat, floor 0;
+  refused at 0 heat or 0 AP. Garage Rest button added.
+- **KEPT — conflicts documented, not changed.** Starting salt 30 g
+  (bible §5 beats handover §5's 0 g); weight-based order prices
+  (250 g → $10, 500 g → $18, 750 g → $26, salt 30 g → $12) vs
+  handover customer prices (Wesley $10 / Tony $12 / Nigel $9);
+  build packages (flour 1 kg/$4 cap 25 kg; salt 30 g/$5 cap 200 g)
+  vs handover packages; regular conversion on the 3rd service
+  (bible §7) vs "regular at 50 loyalty"; bake-to-order model with
+  no product inventory (handover §4/§16.2); no banter mechanic
+  (Tony's 2 AP is the banter representation); no separate
+  hard-rubbish resolve action (the find is the scout reward).
+  Full conflict table with rationale is in the audit doc.
+
 ## From the bible (§14) — still open, do not guess
 
 - Exact starting money after the provisional $50.
 - Exact under-green-band accept/reject chances and boundary behaviour.
   (Audit 8 Dec 2026: TUNABLE 50% accept in config.ts until decided.)
 - Final AP economy and action-cost table.
-  (Audit: TUNABLE table in config.ts — serve 1 AP, Tony 2, scout 2, max 10.)
+  (Audit 9 Dec 2026, vertical-slice handover: daily AP 6, serve 1,
+  Tony 2, scout 2, rest 1, buy 0 — all TUNABLE in config.ts.)
 - South-Land's nodes and its relationship to The West's five-node plan.
   (Audit: three provisional South-Land nodes invented — South Markets,
   The Old Mill, Riverside Stalls — marked provisional in config.ts.)
@@ -21,6 +99,12 @@
   bible's "products supplied" detail is still open).
 - Loan repayment terms.
 - Heat, Inspector, and Instinct formulas.
+  (RESOLVED 9 Dec 2026, vertical-slice handover audit — see the
+  "Resolved" section above and `docs/AUDIT-VERTICAL-SLICE-2026-12-09.md`
+  §14: heat deltas, thresholds, inspection roll, $10 fine. The one
+  open piece: Wesley Tell 3's +30% Instinct accuracy has no
+  mechanical effect yet — there are no detection rolls in the slice.
+  And "90+ guaranteed unless prevented" has no prevention mechanic.)
 - Remaining economy and settlement formulas.
   (Audit: TUNABLE economy in config.ts — order prices, loyalty deltas,
   buy prices. The settlement owner exists now: engine.settleOrder.)

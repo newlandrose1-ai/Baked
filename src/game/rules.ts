@@ -40,3 +40,29 @@ export interface MinigameSettlement {
   underfilled: boolean;
   accuracy: number;
 }
+
+/**
+ * Loyalty status bands (HANDOVER §12.2, 9 Dec 2026 audit).
+ * Display only — regular conversion itself still follows the
+ * bible (§7: third service), not the 50-loyalty line; see
+ * docs/AUDIT-VERTICAL-SLICE-2026-12-09.md for the conflict.
+ */
+export type LoyaltyStatus = 'Customer' | 'Regular' | 'Loyal' | 'Devoted';
+
+export function loyaltyStatus(loyalty: number): LoyaltyStatus {
+  if (loyalty >= 100) return 'Devoted';
+  if (loyalty >= 80) return 'Loyal';
+  if (loyalty >= 50) return 'Regular';
+  return 'Customer';
+}
+
+/**
+ * Heat threshold label (HANDOVER §14.3, 9 Dec 2026 audit).
+ * The Instinct meter shows this alongside the heat number.
+ */
+export function heatLabel(heat: number): string {
+  if (heat >= 90) return 'Inspection guaranteed';
+  if (heat >= 60) return 'Inspection likely';
+  if (heat >= 30) return 'Inspection possible';
+  return 'Safe';
+}
