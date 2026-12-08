@@ -1,0 +1,181 @@
+# Art — what was supplied 8 Dec 2026
+
+Eight images, uploaded as a batch. Originals are preserved untouched
+in `docs/incoming/art/`; web-ready WebP copies live in `public/art/`.
+Total: 7.0 MB originals → ~1.1 MB WebP.
+
+## The files
+
+| Uploaded | In `public/art/` | Size | What it is | Wired in? |
+| --- | --- | --- | --- | --- |
+| `Gaz.png` | `gaz.webp` | 1536×1024 | Gaz character sheet: 4-direction walk sprites (32×48 px, 6 frames each), 5 portraits (128×128 px) — Default, Vibing, Stoned Grin, Listening, Laughing. Palette + silhouette included. | **Yes** — GarageScreen avatar |
+| `Cat_lock.jpg` | `cat-character.webp` | 864×1152 | Cat the Analyst, full-body: blonde, black dress, satchel, sneakers, on a hot-pink background. | **No** — no component takes a full-body Cat yet; see below |
+| `Garage_Ext.jpg` | `garage-interior.webp` | 1376×768 | Open garage viewed from outside: neon OPEN, couch, motorbike, bread shelves, glass tanks on a blue tarp, covered car. | **Yes** — GarageScreen backdrop |
+| `Garage_Title.jpg` | `garage-title.webp` | 1920×1019 (downscaled from 5096×2704) | Closed roller door with BAKED painted across it. | No — no title screen exists yet; bible §11's closed-garage title scene is the intended home for it |
+| `Garage_Hero.jpg` | `garage-hero.webp` | 1376×768 | Closed roller door, no title. Same scene as the title shot minus the paint. | No |
+| `Garage_Interior.jpg` | `garage-interior-lounge.webp` | 1376×768 | Garage interior from inside: motorbike, couch, coffee tables, workbench, open door to the driveway on the right. | No |
+| `Garage_Interior_2.jpg` | `garage-interior-oven.webp` | 1376×768 | Garage interior, oven angle: double oven, bread racks, flour sacks, workbench, covered car in the foreground. | No |
+| `1796704326436.jpg` | `stings/gaz-cat-power-up.webp` | 864×1152 | Four-panel anime sting: Gaz and Cat powering up with lightning auras; Cat holding sticker cards, Gaz holding a walkie-talkie. | No — sting candidate only; bible §12 says the sting list needs reconciliation before implementation |
+
+## Gaz sheet — the crop that matters
+
+GarageScreen crops Gaz's "Default" portrait out of the sheet with
+`SheetCrop`. The constants it arrived with assumed a 960×640 sheet
+and a 187×187 rect at (8,350) — wrong for the supplied sheet, which
+is 1536×1024. The Default portrait was located by measurement
+(bbox 8,540–203,942 in 0–1000 coordinates → 12,553–312,965 px) and a
+300×300 square crop at (12,553) was checked visually: it is the
+Default face, head and shoulders, not cut off. The constants in
+`src/screens/GarageScreen.tsx` were updated to
+`sheet {1536, 1024}, rect {x: 12, y: 553, w: 300, h: 300}`.
+
+The other four portraits (Vibing, Stoned Grin, Listening, Laughing)
+and the walk sprites are in the same sheet and are not cropped yet —
+no component asks for them. When one does, measure the rect the same
+way instead of guessing from the 960×640 assumption.
+
+## The two name / identity mismatches — do not paper over
+
+1. **Gav vs Gaz.** The sheet's title reads "Gav — The Good Vibes"
+   and its quote is "Easy, mate… grab a scroll and have a yarn." —
+   the same line GarageScreen uses for Gaz. The bible, the game title
+   and GarageScreen all say "Gaz". The code keeps "Gaz" (the bible
+   wins) and this is recorded as an open question. Do not rename
+   either side until Hamish confirms which spelling is canon.
+
+2. **Cat the character vs the garage cat.** GarageScreen has a
+   "garage cat" in the corner that gives tips when poked, and expects
+   `/art/cat.webp` — an 800×533 sheet with a smug animal face at
+   (392,255,145,145). `Cat_lock.jpg` is not that: it is Cat the
+   Analyst, a woman, full-body. It was stored as `cat-character.webp`
+   and deliberately NOT wired to `/art/cat.webp` — doing so would
+   have cropped a random 145×145 square out of her torso. The bible
+   (§12) also says "no pet cat is in the current direction", which
+   conflicts with GarageScreen's tip cat. Both are open questions;
+   `/art/cat.webp` still does not exist and the cat button will show
+   a broken image until one of them is resolved.
+
+## Still missing
+
+- Menu art (`menu-ui.png`) — the stub in `src/assets/` still points
+  at a prototype image.
+- The garage cat animal sheet, if the tip cat stays in the game.
+- Any other regular / character sheets (Wesley, Tony, Nigel, …).
+- Map art / location images.
+
+---
+
+## Second batch — stings, sprites and intro video (8 Dec 2026, 18:20)
+
+Originals in `docs/incoming/art/` (images) and
+`docs/incoming/video/` (video); WebP copies in `public/art/` and
+`public/video/intro/`.
+
+### Intro video — wired in as the launch intro 8 Dec 2026
+
+`public/video/intro/grey-filter-presents.webm` — 6.0 s, 640×360,
+VP9, **no audio**. Frames checked at 0 s, 2 s, 4 s and 5.9 s: it is
+one title card, fading in, that reads
+
+> GREY.FILTER PRESENTS — THE NEW / BASELINE VELOCITY
+
+with a red/black knife graphic. No Baked, no Gaz, no Cat, no bread
+anywhere in it. The bible's opening flow (§11) does start with a
+"Grey.Filter intro", so a Grey.Filter card is the right *kind* of
+thing — but this one names a different project, "The New Baseline
+Velocity". Hamish directed it to be used as the launch intro anyway
+(8 Dec 2026), so it is wired in: `src/components/IntroVideo.tsx`
+plays it once per page load before the Menu, skippable by tap or
+Escape, and skipped entirely for reduced-motion users. A poster
+frame is saved alongside it as
+`grey-filter-presents-poster.webp`. The title mismatch stands — if
+a corrected video arrives, swap the file and nothing else changes.
+The next beat in the flow, the closed-garage title scene
+(`garage-title.webp`), is now wired in as step 3 of the launch
+sequence (see below).
+
+### Launch sequence — wired in 8 Dec 2026
+
+`src/components/LaunchSequence.tsx`, played on app launch when the
+app opens at `/`, then lands in the Garage (with its onboarding
+walkthrough) via `navigate('/garage', { replace: true })` so the
+back button does not replay it. Deep links skip it. Steps, all
+tap-to-skip, ~15 s at most:
+
+1. Intro video — `IntroVideo.tsx` (6 s Grey.Filter video)
+2. Garage ext — `garage-hero.webp`, closed door, no title (2.2 s)
+3. Garage ext logo — `garage-title.webp`, BAKED on the door (2.5 s)
+4. Garage open transition VFX — **no door-opening clip was
+   supplied**, so this is a CSS lift: the title shot slides up like
+   a roller door (`door-lift` in `src/index.css`, 1.5 s) to reveal
+   the open garage underneath. If a real clip arrives, swap this
+   step for it.
+5. Garage interior — `garage-interior.webp` (2.2 s)
+6. Onboarding — GarageScreen's walkthrough (inventory, then map),
+   which starts at step 0 by default.
+
+Reduced-motion users skip the whole sequence. It plays on every
+launch for now: there is no save system yet, so there is no
+"returning player" state to skip it for — see open question #19.
+
+### Transition stings — candidates, not wired in
+
+| File | What it is |
+| --- | --- |
+| `stings/gaz-motorbike-start.webp` (864×1152, 4 panels) | Gaz on the Honda: "PUTT… cough", "…click…", "STOMP! CHUG-CHUG-", "FWOOOOOSH!!!" — a start-the-bike sequence. |
+| `stings/gaz-cat-power-up.webp` (from the first batch) | Gaz and Cat powering up with lightning auras. |
+
+Both are candidates under bible §12 (short, skippable,
+context-specific). A player exists — `src/components/StingOverlay.tsx`
+— but it is deliberately not wired into navigation yet: which sting
+plays on which transition is an open decision.
+
+### Sprite sheets — Cat (3 sheets, all 1024×1024)
+
+Same character as `cat-character.webp` (black dress, satchel, sneakers).
+
+| File | Grid | Poses |
+| --- | --- | --- |
+| `sprites/cat-poses-1.webp` | 3×2 = 6 | Front, walk, back, run, crouch, wave |
+| `sprites/cat-poses-2.webp` | 5×2 = 10 | Front, walk, back, run, side, front, phone photo, phone, crouch, crouch |
+| `sprites/cat-poses-3.webp` | 4×3 = 12 | Front, walk, run, back, side walk, side walk, front, side, kneel, sit, lying down, crouch |
+
+### Sprite sheets — Gaz (3 sheets, all 1024×1024)
+
+Same character as `gaz.webp` (Nirvana tee, apron, leopard pants,
+boots, choker) — full-body anime poses, not the chibi pixel sprites
+on the Gaz character sheet.
+
+| File | Grid | Poses |
+| --- | --- | --- |
+| `sprites/gaz-poses-1.webp` | 4×2 = 8 | Front, walk, run, sword attack, fighting crouch, bent over, jump, flex |
+| `sprites/gaz-poses-2.webp` | 3×3 = 9 | Front, walk, run, flex, dance/kick, kick, crouch, wide stance, lean |
+| `sprites/gaz-poses-3.webp` | 4×4 = 16 | Front, walk, back, run, punch, block, kick, stance, crouch, jump, kick, leaning on wall, holding a bottle, holding a knife, sitting on a stool, collapsed on the floor |
+
+### Sprite sheets — read this before using them
+
+1. **No transparency.** All six sheets are JPGs with a white /
+   light-grey checkerboard *baked into the image*. That is not an
+   alpha channel. Dropped straight into the game, the checkerboard
+   will show as a background. For in-game use they need to be
+   re-exported as PNG with real transparency (or background-removed).
+   Do not treat the checkerboard as transparency.
+2. **Three generations, not one sheet.** Cat has 3 sheets and Gaz has
+   3, with overlapping poses (three different "front" poses for each,
+   three different crouches for Cat, and so on). There is no single
+   canonical sheet yet. Pick the canonical poses — or confirm one
+   sheet per character — before building an animation system on them.
+3. **No animation system exists yet.** The sheets are stored and
+   catalogued. Nothing in `src/` reads them.
+
+### Wesley — identified 8 Dec 2026
+
+`characters/wesley.webp` (864×1152, single full-body pose on the
+same hot-pink background as the stings): a bearded man with glasses,
+a doodled cap, a black sweatshirt with gold hieroglyph-like text,
+black shorts, white socks, Nike sneakers, a green duffel bag and a
+phone in his hand. Hamish identified him as **Wesley — The Third
+Eye**, one of the three starting regulars (bible §7). Wired into the
+Map as the first entry in `src/lib/map/portraits.ts`
+(`wesley: '/art/characters/wesley.webp'`), which WorldMap preloads.
+Tony and Nigel still have no portraits.
