@@ -1,0 +1,32 @@
+{
+    "dependencies": {
+        "@tailwindcss/vite": "^4.3.3",
+        "@vitejs/plugin-react": "^6.1.1",
+        "lucide-react": "^0.546.0",
+        "react": "^19.0.1",
+        "react-dom": "^19.0.1",
+        "react-router-dom": "^7.0.0",
+        "tailwindcss": "^4.3.3",
+        "vite": "^8.3.0"
+    },
+    "description": "Gaz and Cat Presents: Baked \u2014 a mobile-first baking game set in Pane De-Casey. One Vite + React app holding the Garage, Menu, Map and the Flour Pouring, Salt Bagging and Hiring Pile minigames.",
+    "devDependencies": {
+        "@types/node": "^22.14.0",
+        "@types/react": "^19.3.0",
+        "@types/react-dom": "^19.3.0",
+        "tsx": "^4.21.0",
+        "typescript": "^5.9.3"
+    },
+    "name": "baked",
+    "private": true,
+    "scripts": {
+        "build": "tsc --noEmit && vite build",
+        "clean": "rm -rf dist",
+        "dev": "vite --port=3000 --host=0.0.0.0",
+        "lint": "tsc --noEmit",
+        "preview": "vite preview",
+        "test": "node --import tsx --test src/game/*.test.ts src/minigames/salt-bagging/saltBagging/*.test.ts src/minigames/salt-bagging/hooks/*.test.ts"
+    },
+    "type": "module",
+    "version": "0.1.0"
+}
