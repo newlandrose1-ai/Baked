@@ -1,4 +1,7 @@
 import {
+  CHECKLIST_AP_GOAL,
+  CHECKLIST_RESOLVED_GOAL,
+  CHECKLIST_STATIONED_GOAL,
   FLOUR_CAP_GRAMS,
   FLOUR_PACK_GRAMS,
   FLOUR_PACK_PRICE,
@@ -19,12 +22,14 @@ import {
   SALT_PACK_GRAMS,
   SALT_PACK_PRICE,
   SERVE_AP,
+  SPEAKER_DAILY_BONUS,
   TELL_1_SERVICES,
   TELL_2_SERVICES,
   TELL_3_MIN_DAY,
   TELL_3_MIN_LOYALTY,
   TONY_CLOSE_BONUS_LOOSE,
   TONY_CLOSE_BONUS_TIGHT,
+  TONY_TELL_1_REVEAL_COUNT,
   UNDER_GREEN_ACCEPT_CHANCE,
   WESLEY_TELL_1_CHANCE,
   WORKER_OUTPUT_PER_SKILL,
@@ -107,12 +112,20 @@ export function scoutLocation(game: GameState, locationId: string): ActionResult
   if (game.ap < loc.scoutAp) {
     return { ok: false, reason: `Scouting ${loc.name} needs ${loc.scoutAp} AP.` };
   }
+  // Hard Rubbish 01 (bible §8): scouting it finds the speaker for
+  // Home Base — a one-time find, rigged on the garage from tonight.
+  const foundSpeaker = loc.id === 'hard-rubbish-01' && !game.speakerFound;
+  const message = foundSpeaker
+    ? `Scouted ${loc.name}. Found: a speaker for Home Base — rigged on the garage, +$${SPEAKER_DAILY_BONUS} a day from tonight.`
+    : `Scouted ${loc.name}. ${loc.note}`;
   return {
     ok: true,
-    message: `Scouted ${loc.name}. ${loc.note}`,
+    message,
     patch: {
       ap: game.ap - loc.scoutAp,
       scouted: [...game.scouted, locationId],
+      apSpentTotal: (game.apSpentTotal ?? 0) + loc.scoutAp,
+      ...(foundSpeaker ? { speakerFound: true } : {}),
     },
   };
 }
@@ -254,6 +267,25 @@ export function settleOrder(
     }
   }
 
+  // Tony Tell 1 (bible §7): when he becomes a regular, he reveals
+  // three random map locations once per run. "Becoming a regular"
+  // is Tell 2 (third service) — so this fires on that transition,
+  // and only then.
+  let tonyNote = '';
+  if (regular?.id === 'tony' && tells < 2 && newTells >= 2) {
+    const pool = LOCATIONS.filter((l) => !scouted.includes(l.id));
+    const revealed: string[] = [];
+    while (revealed.length < TONY_TELL_1_REVEAL_COUNT && pool.length > 0) {
+      const idx = Math.floor(rng() * pool.length);
+      revealed.push(pool.splice(idx, 1)[0].id);
+    }
+    if (revealed.length > 0) {
+      scouted = [...scouted, ...revealed];
+      const names = revealed.map((id) => locationById(id)?.name ?? id).join(', ');
+      tonyNote = `Tony's been talking — he put you onto ${names}.`;
+    }
+  }
+
   const settledOrder: Order = {
     ...order,
     status,
@@ -270,6 +302,7 @@ export function settleOrder(
   if (wesleyFree) parts.push("Wesley's Third Eye: two for the price of one — no AP spent.");
   if (newTells > tells) parts.push(`Tell ${newTells} unlocked for ${order.customerName}!`);
   if (tell3Note) parts.push(tell3Note.trim());
+  if (tonyNote) parts.push(tonyNote);
 
   return {
     ok: true,
@@ -280,6 +313,7 @@ export function settleOrder(
         order.kind === 'flour' ? game.flourGrams - deliveredGrams : game.flourGrams,
       salt: order.kind === 'salt' ? game.salt - deliveredGrams : game.salt,
       ap: game.ap - apCost,
+      apSpentTotal: (game.apSpentTotal ?? 0) + apCost,
       orders: game.orders.map((o) => (o.id === order.id ? settledOrder : o)),
       loyalty: { ...game.loyalty, [order.regularId]: loyalty },
       services: { ...game.services, [order.regularId]: newServices },
@@ -351,6 +385,61 @@ export function stationWorker(
   };
 }
 
+/** The neighbourhood checklist (bible §8). Pure derivation from
+    the live state — no duplicated tracking. "Resolved daily" is
+    the distinct locations with an order settled today; "stationed"
+    is the distinct locations with a worker on them. Standing is
+    the mean of the four fractions, capped at 100%. */
+export interface ChecklistProgress {
+  apSpent: number;
+  apGoal: number;
+  scouted: number;
+  scoutedGoal: number;
+  stationed: number;
+  stationedGoal: number;
+  resolvedToday: number;
+  resolvedGoal: number;
+  standing: number; // 0–100
+}
+
+export function checklistProgress(game: GameState): ChecklistProgress {
+  const apSpent = game.apSpentTotal ?? 0;
+  const scouted = game.scouted.length;
+  const stationed = new Set(
+    game.workers.filter((w) => w.stationedAt).map((w) => w.stationedAt),
+  ).size;
+  const resolvedToday = new Set(
+    game.orders.filter((o) => o.status === 'settled').map((o) => o.locationId),
+  ).size;
+  const frac = (n: number, goal: number) => Math.min(1, n / goal);
+  const standing = Math.round(
+    (100 *
+      (frac(apSpent, CHECKLIST_AP_GOAL) +
+        frac(scouted, LOCATIONS.length) +
+        frac(stationed, CHECKLIST_STATIONED_GOAL) +
+        frac(resolvedToday, CHECKLIST_RESOLVED_GOAL))) /
+      4,
+  );
+  return {
+    apSpent,
+    apGoal: CHECKLIST_AP_GOAL,
+    scouted,
+    scoutedGoal: LOCATIONS.length,
+    stationed,
+    stationedGoal: CHECKLIST_STATIONED_GOAL,
+    resolvedToday,
+    resolvedGoal: CHECKLIST_RESOLVED_GOAL,
+    standing,
+  };
+}
+
+/** Rename the bakery (the Menu's New Bake flow). */
+export function setBakeryName(game: GameState, name: string): ActionResult {
+  const trimmed = name.trim();
+  if (!trimmed) return { ok: false, reason: 'Give the bakery a name.' };
+  return { ok: true, patch: { bakeryName: trimmed } };
+}
+
 /**
  * End the day: collect Leopold's daily supply, pay workers and
  * collect their output, move regulars among scouted locations,
@@ -363,6 +452,11 @@ export function endDay(game: GameState, rng: () => number = Math.random): Action
   if (game.scouted.includes('leopolds-bakery')) {
     money += LEOPOLD_DAILY_SUPPLY;
     lines.push(`Leopold's Bakery supplied $${LEOPOLD_DAILY_SUPPLY}.`);
+  }
+
+  if (game.speakerFound) {
+    money += SPEAKER_DAILY_BONUS;
+    lines.push(`The garage speaker pulled in $${SPEAKER_DAILY_BONUS}.`);
   }
 
   for (const w of game.workers) {
@@ -382,11 +476,14 @@ export function endDay(game: GameState, rng: () => number = Math.random): Action
     lines.push(`${unsettled} order${unsettled === 1 ? '' : 's'} left unfilled — the customers went elsewhere.`);
   }
 
-  // Regulars move among the scouted locations for tomorrow.
+  // Regulars move among the scouted locations for tomorrow — and
+  // the summary says where they ended up, so the move is visible
+  // without opening the map.
   const spots = game.scouted.length > 0 ? game.scouted : REGULARS.map((r) => r.homeLocationId);
   const regularLocations = { ...game.regularLocations };
   for (const r of REGULARS) {
     regularLocations[r.id] = spots[Math.floor(rng() * spots.length)];
+    lines.push(`${r.name} is at ${locationById(regularLocations[r.id])?.name ?? regularLocations[r.id]}.`);
   }
 
   const newDay = game.day + 1;

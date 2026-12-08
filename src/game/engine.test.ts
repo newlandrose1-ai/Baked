@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { HOME_BASE_MAP, LOCATIONS, REGULARS } from './config.ts';
 import {
   buyFlour,
   buySalt,
+  checklistProgress,
   endDay,
   hireWorker,
   keepResumes,
+  setBakeryName,
   settleOrder,
   scoutLocation,
   stationWorker,
@@ -190,6 +193,179 @@ test('endDay collects Leopold supply, refreshes AP and orders, and moves regular
   assert.equal(game.orders.length, 3);
   assert.ok(game.orders.every((o) => o.day === 2));
   assert.ok(game.daySummary?.some((l) => l.includes("Leopold's Bakery")));
+});
+
+test('scouting Hard Rubbish finds the speaker and tracks AP spent', () => {
+  const game = fresh();
+  const result = scoutLocation(game, 'hard-rubbish-01');
+  assert.equal(result.ok, true);
+  assert.match(result.message ?? '', /speaker/i);
+  const after = apply(game, result);
+  assert.equal(after.speakerFound, true);
+  assert.equal(after.apSpentTotal, 2);
+  assert.equal(after.ap, 8);
+  // Scouting it again finds nothing new.
+  assert.equal(scoutLocation(after, 'hard-rubbish-01').ok, false);
+  assert.equal(after.apSpentTotal, 2);
+});
+
+test('the speaker pays $3 a day at the day transition', () => {
+  let game = apply(fresh(), scoutLocation(fresh(), 'hard-rubbish-01'));
+  assert.equal(game.money, 50);
+  game = apply(game, endDay(game, () => 0));
+  assert.equal(game.money, 53); // 50 + 3 speaker
+  assert.ok(game.daySummary?.some((l) => l.includes('speaker')));
+});
+
+test('serving an order tracks AP spent for the checklist', () => {
+  let game = apply(fresh(), scoutLocation(fresh(), 'leopolds-bakery'));
+  const order = game.orders.find((o) => o.regularId === 'wesley');
+  assert.ok(order);
+  game = apply(game, settleOrder(game, order.id, order.targetWeight, noProc));
+  assert.equal(game.apSpentTotal, 3); // 2 scout + 1 serve
+});
+
+test("Tony Tell 1: becoming a regular reveals three locations, once", () => {
+  let game = fresh();
+  // Serve Tony three days running; rng 0 picks the first hidden
+  // location each time, so the reveal is deterministic.
+  for (let day = 1; day <= 3; day++) {
+    const order = game.orders.find((o) => o.regularId === 'tony');
+    assert.ok(order);
+    game = apply(game, settleOrder(game, order.id, order.targetWeight, () => 0));
+    if (day < 3) game = apply(game, endDay(game, () => 0));
+  }
+  assert.equal(game.tells.tony, 2);
+  assert.deepEqual(game.scouted, ['leopolds-bakery', 'hard-rubbish-01', 'auto-farm']);
+  // A fourth service (fresh day-4 order) reveals nothing more.
+  game = apply(game, endDay(game, () => 0));
+  const order = game.orders.find((o) => o.regularId === 'tony');
+  assert.ok(order);
+  game = apply(game, settleOrder(game, order.id, order.targetWeight, () => 0));
+  assert.deepEqual(game.scouted, ['leopolds-bakery', 'hard-rubbish-01', 'auto-farm']);
+});
+
+test("Wesley Tell 1: the 30% proc makes the serve free", () => {
+  const game = { ...fresh(), tells: { wesley: 1, tony: 0, nigel: 0 } };
+  const order = game.orders.find((o) => o.regularId === 'wesley');
+  assert.ok(order);
+  const after = apply(game, settleOrder(game, order.id, order.targetWeight, alwaysProc));
+  assert.equal(after.ap, 10); // two for the price of one — no AP spent
+  assert.equal(after.money, 68);
+});
+
+test("Wesley Tell 2: loyalty gains are doubled (early loyalty max)", () => {
+  const game = { ...fresh(), tells: { wesley: 2, tony: 0, nigel: 0 } };
+  const order = game.orders.find((o) => o.regularId === 'wesley');
+  assert.ok(order);
+  const after = apply(game, settleOrder(game, order.id, order.targetWeight, noProc));
+  assert.equal(after.loyalty.wesley, 24); // 12 perfect × 2
+});
+
+test("Tony Tell 2: closeness bonus tiers — +$6 within 1%, +$4 within 2%", () => {
+  const tony2 = { ...fresh(), tells: { wesley: 0, tony: 2, nigel: 0 } };
+  const order = tony2.orders.find((o) => o.regularId === 'tony');
+  assert.ok(order);
+  assert.equal(order.targetWeight, 750);
+  const tight = apply(tony2, settleOrder(tony2, order.id, 750, noProc));
+  assert.equal(tight.orders.find((o) => o.id === order.id)?.revenue, 32); // 26 + 6
+  const looseGame = { ...fresh(), tells: { wesley: 0, tony: 2, nigel: 0 } };
+  const looseOrder = looseGame.orders.find((o) => o.regularId === 'tony');
+  assert.ok(looseOrder);
+  const loose = apply(looseGame, settleOrder(looseGame, looseOrder.id, 765, noProc));
+  assert.equal(loose.orders.find((o) => o.id === looseOrder.id)?.revenue, 30); // 26 + 4
+});
+
+test("Tony Tell 3: serving costs no AP at max loyalty", () => {
+  const game = {
+    ...fresh(),
+    loyalty: { wesley: 0, tony: 100, nigel: 0 },
+    tells: { wesley: 0, tony: 3, nigel: 0 },
+  };
+  const order = game.orders.find((o) => o.regularId === 'tony');
+  assert.ok(order);
+  const after = apply(game, settleOrder(game, order.id, order.targetWeight, noProc));
+  assert.equal(after.ap, 10); // banter's on the house at max loyalty
+  assert.equal(after.money, 82); // 50 + 26 price + 6 closeness bonus
+});
+
+test("Nigel Tell 2: loyalty never drops, even on a rejected under-green", () => {
+  const game = {
+    ...fresh(),
+    loyalty: { wesley: 0, tony: 0, nigel: 50 },
+    tells: { wesley: 0, tony: 0, nigel: 2 },
+  };
+  const order = game.orders.find((o) => o.regularId === 'nigel');
+  assert.ok(order);
+  const after = apply(game, settleOrder(game, order.id, 20, noProc));
+  assert.equal(after.orders.find((o) => o.id === order.id)?.status, 'rejected');
+  assert.equal(after.loyalty.nigel, 50); // the −10 never lands
+});
+
+test("Nigel Tell 3: unlocking it reveals a free location", () => {
+  const game: GameState = {
+    ...fresh(),
+    day: 10,
+    orders: generateOrders(10),
+    loyalty: { wesley: 0, tony: 0, nigel: 85 },
+    tells: { wesley: 0, tony: 0, nigel: 2 },
+  };
+  const order = game.orders.find((o) => o.regularId === 'nigel');
+  assert.ok(order);
+  const after = apply(game, settleOrder(game, order.id, 30, noProc));
+  assert.equal(after.tells.nigel, 3);
+  assert.ok(after.scouted.includes('leopolds-bakery')); // first unscouted, free
+});
+
+test('map pins: every location has a valid position and every regular has a home', () => {
+  assert.equal(LOCATIONS.length, 8);
+  assert.equal(new Set(LOCATIONS.map((l) => l.id)).size, LOCATIONS.length);
+  for (const loc of LOCATIONS) {
+    assert.ok(loc.map.x >= 0 && loc.map.x <= 100, `${loc.id} x`);
+    assert.ok(loc.map.y >= 0 && loc.map.y <= 100, `${loc.id} y`);
+  }
+  assert.ok(HOME_BASE_MAP.x >= 0 && HOME_BASE_MAP.x <= 100);
+  assert.ok(HOME_BASE_MAP.y >= 0 && HOME_BASE_MAP.y <= 100);
+  for (const r of REGULARS) {
+    assert.ok(
+      LOCATIONS.some((l) => l.id === r.homeLocationId),
+      `${r.id} home ${r.homeLocationId}`,
+    );
+  }
+});
+
+test('checklist progress counts scouted, stationed, resolved and AP spent', () => {
+  let game = fresh();
+  game = apply(game, scoutLocation(game, 'leopolds-bakery'));
+  game = apply(game, scoutLocation(game, 'hard-rubbish-01'));
+  const order = game.orders.find((o) => o.regularId === 'wesley');
+  assert.ok(order);
+  game = apply(game, settleOrder(game, order.id, order.targetWeight, noProc));
+  const p = checklistProgress(game);
+  assert.equal(p.scouted, 2);
+  assert.equal(p.scoutedGoal, 8);
+  assert.equal(p.resolvedToday, 1); // Wesley's order was at Leopold's
+  assert.equal(p.stationed, 0);
+  assert.equal(p.apSpent, 5); // 2 + 2 scout, 1 serve
+  // standing = mean of (5/40, 2/8, 0/3, 1/3) = 18%
+  assert.equal(p.standing, 18);
+});
+
+test('endDay reports where each regular ended up', () => {
+  // Cycling rng: Wesley -> spot 0, Tony -> spot 1, Nigel -> spot 2.
+  const seq = [0, 0.5, 0.99];
+  let i = 0;
+  const game = apply(fresh(), endDay(fresh(), () => seq[i++ % seq.length]));
+  assert.ok(game.daySummary?.some((l) => l.includes("Wesley is at Leopold's Bakery")));
+  assert.ok(game.daySummary?.some((l) => l.includes('Tony is at Hard Rubbish 01')));
+  assert.ok(game.daySummary?.some((l) => l.includes('Nigel is at Auto Farm')));
+});
+
+test('setBakeryName trims and stores the name', () => {
+  const game = fresh();
+  const after = apply(game, setBakeryName(game, '  The Crusty Loaf  '));
+  assert.equal(after.bakeryName, 'The Crusty Loaf');
+  assert.equal(setBakeryName(game, '   ').ok, false);
 });
 
 test('hiring costs the first day wage and stationing needs a scouted node', () => {

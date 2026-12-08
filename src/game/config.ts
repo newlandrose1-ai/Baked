@@ -84,30 +84,139 @@ export const LEOPOLD_DAILY_SUPPLY = 12; // TUNABLE, $/day once scouted
 // the bible's "products supplied" detail is still open.
 export const WORKER_OUTPUT_PER_SKILL = 6; // $/day per skill point
 
+// --- Hard Rubbish 01's speaker (BIBLE §8: reveals a speaker for
+// Home Base; §9: hard-rubbish finds are functional upgrades) ---
+// TUNABLE: the speaker is rigged on the garage and pulls in a small
+// daily amount from the foot traffic it draws. One-time find.
+export const SPEAKER_DAILY_BONUS = 3; // $/day once found
+
+// --- Tony's Tell 1 (BIBLE §7: when he becomes a regular, he
+// reveals three random map locations once per run) ---
+export const TONY_TELL_1_REVEAL_COUNT = 3; // TUNABLE
+
+// --- Neighbourhood checklist (BIBLE §8: the checklist tracks AP
+// spent, locations scouted, locations stationed, locations resolved
+// daily; later neighbourhoods are gated by an overall-checklist
+// threshold) ---
+// TUNABLE goals. The board is shown, never unlocked: reaching the
+// goals only reports that Northsbury is next — the area itself is
+// not in this slice.
+export const CHECKLIST_AP_GOAL = 40; // cumulative AP spent
+export const CHECKLIST_STATIONED_GOAL = 3; // distinct locations with a worker stationed
+export const CHECKLIST_RESOLVED_GOAL = 3; // distinct locations with an order settled today
+// Scouted goal is LOCATIONS.length (all 8 nodes).
+
 // --- Locations ---
 // The West's five are BIBLE §8 (locked). South-Land's node set is
 // unresolved in the bible — the three below are PROVISIONAL,
 // invented for the vertical slice (docs/AUDIT.md). Northsbury and
 // The Eastern Fields are later areas, gated by the checklist, and
 // are not in this slice.
+//
+// Identity fields (glyph / accent / flavour / does) are presentation
+// for the turf board: each node gets a distinct look and a line in
+// the world's voice. They change no rules. Flavour copy is
+// deadpan-suburban on purpose — play the bit straight.
+export type LocationGlyph =
+  | 'loaf'
+  | 'speaker'
+  | 'cards'
+  | 'landmark'
+  | 'clipboard'
+  | 'stall'
+  | 'mill'
+  | 'waves';
+
 export interface LocationDef {
   id: string;
   name: string;
   area: 'west' | 'south';
   note: string;
   scoutAp: number;
+  glyph: LocationGlyph;
+  accent: string; // node colour on the turf board
+  flavour: string; // one line in the world's voice
+  does: string; // what this place does, plainly
+  // Pin position on the drawn map (public/art/map.webp, 1280×853),
+  // as % of the image width/height. TUNABLE — placed by eye against
+  // the supplied art: the bakery/home base is bottom-centre, the
+  // river runs top-left to bottom-right, and pins sit on the town
+  // rather than in the water where that makes sense (the Riverside
+  // Stalls and the Old Mill are meant to be by the water).
+  map: { x: number; y: number };
 }
 
+// Home Base (Gaz's garage) on the drawn map — the bakery with the
+// bread icon at the bottom-centre of the art. Red strings on the
+// map run from here to each claimed node. TUNABLE, % of the art.
+export const HOME_BASE_MAP = { x: 50, y: 73 };
+
 export const LOCATIONS: LocationDef[] = [
-  { id: 'leopolds-bakery', name: "Leopold's Bakery", area: 'west', note: '2 AP to scout · optional daily supply, no AP, no loyalty', scoutAp: 2 },
-  { id: 'hard-rubbish-01', name: 'Hard Rubbish 01', area: 'west', note: 'Reveals a speaker for Home Base', scoutAp: 2 },
-  { id: 'auto-farm', name: 'Auto Farm', area: 'west', note: 'Rare-resource trading cards (premium currency)', scoutAp: 2 },
-  { id: 'landmark', name: 'Landmark Location', area: 'west', note: 'Neighbourhood progress, discovered regulars, checklist', scoutAp: 2 },
-  { id: 'recruit-location', name: 'Recruit Location', area: 'west', note: 'Recruitment — exact interaction open', scoutAp: 2 },
+  {
+    id: 'leopolds-bakery', name: "Leopold's Bakery", area: 'west',
+    note: '2 AP to scout · optional daily supply, no AP, no loyalty', scoutAp: 2,
+    glyph: 'loaf', accent: '#e8a33d',
+    flavour: "The old bakery. Leopold still thinks you're a customer.",
+    does: 'Optional daily supply — $12 a day, no AP, no loyalty. Guaranteed money, no mates made.',
+    map: { x: 48, y: 11 },
+  },
+  {
+    id: 'hard-rubbish-01', name: 'Hard Rubbish 01', area: 'west',
+    note: 'Reveals a speaker for Home Base', scoutAp: 2,
+    glyph: 'speaker', accent: '#c0452f',
+    flavour: "Someone threw out a perfectly good speaker. Finders keepers.",
+    does: 'Scout it and the speaker is yours — rigged on the garage, +$3 a day. One-time find.',
+    map: { x: 20, y: 68 },
+  },
+  {
+    id: 'auto-farm', name: 'Auto Farm', area: 'west',
+    note: 'Rare-resource trading cards (premium currency)', scoutAp: 2,
+    glyph: 'cards', accent: '#7fb069',
+    flavour: "Trading cards. Hot models. Don't ask what the cards are for.",
+    does: 'Rare-resource trading cards — premium currency for high-end gear. Not in this slice; the farm is quiet for now.',
+    map: { x: 86, y: 17 },
+  },
+  {
+    id: 'landmark', name: 'Landmark Location', area: 'west',
+    note: 'Neighbourhood progress, discovered regulars, checklist', scoutAp: 2,
+    glyph: 'landmark', accent: '#6fa8a0',
+    flavour: 'The highest point in the patch. From here you can see the whole board.',
+    does: 'The Landmark board — neighbourhood progress, discovered regulars, the checklist.',
+    map: { x: 71, y: 38 },
+  },
+  {
+    id: 'recruit-location', name: 'Recruit Location', area: 'west',
+    note: 'Recruitment — exact interaction open', scoutAp: 2,
+    glyph: 'clipboard', accent: '#9b7ec4',
+    flavour: 'People drift through looking for work. Some of them can hold a bag.',
+    does: 'Recruitment ground — the exact interaction is still open. Workers can be stationed here once scouted.',
+    map: { x: 30, y: 42 },
+  },
   // PROVISIONAL South-Land nodes (TUNABLE names/effects).
-  { id: 'south-markets', name: 'South Markets', area: 'south', note: 'Busy stalls — provisional South-Land node', scoutAp: 2 },
-  { id: 'old-mill', name: 'The Old Mill', area: 'south', note: 'Disused mill — provisional South-Land node', scoutAp: 2 },
-  { id: 'riverside-stalls', name: 'Riverside Stalls', area: 'south', note: 'Riverside traders — provisional South-Land node', scoutAp: 2 },
+  {
+    id: 'south-markets', name: 'South Markets', area: 'south',
+    note: 'Busy stalls — provisional South-Land node', scoutAp: 2,
+    glyph: 'stall', accent: '#d97b2f',
+    flavour: "Stalls, shouting, and the smell of fried things that aren't bread.",
+    does: 'Busy stalls — provisional South-Land node. Nothing to buy here yet; workers can be stationed.',
+    map: { x: 47, y: 47 },
+  },
+  {
+    id: 'old-mill', name: 'The Old Mill', area: 'south',
+    note: 'Disused mill — provisional South-Land node', scoutAp: 2,
+    glyph: 'mill', accent: '#6f87a8',
+    flavour: "Disused. The wheel still turns when nobody's watching.",
+    does: 'Disused mill — provisional South-Land node. Workers can be stationed here once scouted.',
+    map: { x: 88, y: 71 },
+  },
+  {
+    id: 'riverside-stalls', name: 'Riverside Stalls', area: 'south',
+    note: 'Riverside traders — provisional South-Land node', scoutAp: 2,
+    glyph: 'waves', accent: '#4fa3a5',
+    flavour: "Traders by the water. Everything's a bit damp, including the deals.",
+    does: 'Riverside traders — provisional South-Land node. Workers can be stationed here once scouted.',
+    map: { x: 63, y: 58 },
+  },
 ];
 
 export function locationById(id: string): LocationDef | undefined {

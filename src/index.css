@@ -261,10 +261,56 @@
 @keyframes baked-cat-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
 .speech-bubble { position: relative; }
 
-/* Launch sequence (LaunchSequence.tsx): the closed garage door
-   lifts away like a roller door to reveal the open garage. */
-.door-lift { animation: baked-door-lift 1.5s ease-in forwards; }
+/* Turf board (TerritoryMap / NodeSheet) — the map's motion language.
+   Claiming turf should feel like a stamp slamming down; the sheet
+   slides up like a ledger page; newly claimed nodes flash once.
+   All of it is small, quick, and off under reduced motion. */
+@keyframes baked-stamp-in {
+  0% { opacity: 0; transform: rotate(-14deg) scale(2.4); }
+  60% { opacity: 0.95; transform: rotate(-14deg) scale(0.96); }
+  100% { opacity: 0.9; transform: rotate(-14deg) scale(1); }
+}
+.stamp-in { animation: baked-stamp-in 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+@keyframes baked-sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.sheet-up { animation: baked-sheet-up 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes baked-node-flash {
+  0% { box-shadow: 0 0 0 0 rgba(226, 157, 62, 0.55); }
+  100% { box-shadow: 0 0 0 14px rgba(226, 157, 62, 0); }
+}
+.node-flash { animation: baked-node-flash 0.9s ease-out both; }
+@keyframes baked-chip-pop { from { opacity: 0; transform: scale(0.7); } to { opacity: 1; transform: scale(1); } }
+.chip-pop { animation: baked-chip-pop 0.25s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .stamp-in, .sheet-up, .node-flash, .chip-pop { animation: none; }
+  .dust-mote { animation: none; }
+  .door-lift, .door-light, .door-shake, .tap-hint { animation: none; }
+}
+
+/* Garage door transition (GarageDoorTransition.tsx): the closed
+   garage door lifts away like a roller door to reveal the open
+   garage. The lift eases like a real door — a slow jolt, then it
+   runs. The interior brightens as the door rises, and the whole
+   frame shudders briefly as the door breaks free. All of it is
+   off under reduced motion (see the media query below, and the
+   component itself skips straight through). */
+.door-lift { animation: baked-door-lift 1.5s cubic-bezier(0.5, 0, 0.85, 0.36) forwards; }
 @keyframes baked-door-lift { from { transform: translateY(0); } to { transform: translateY(-102%); } }
+.door-light { animation: baked-door-light 1.5s ease-out both; }
+@keyframes baked-door-light { from { filter: brightness(0.62); } to { filter: brightness(1); } }
+.door-shake { animation: baked-door-shake 0.3s linear both; }
+@keyframes baked-door-shake {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(-1.5px, 1px); }
+  50% { transform: translate(1.5px, -1px); }
+  75% { transform: translate(-1px, -0.5px); }
+  100% { transform: translate(0, 0); }
+}
+/* Menu door hint — a slow pulse that says "tap the door". */
+.tap-hint { animation: baked-tap-hint 2.2s ease-in-out infinite; }
+@keyframes baked-tap-hint {
+  0%, 100% { opacity: 0.55; transform: translateY(0); }
+  50% { opacity: 1; transform: translateY(4px); }
+}
 
 /* Menu screen effects (Menu.tsx). Minimal versions of the
    lamp / dust / flour-burst effects from the original app shell. */

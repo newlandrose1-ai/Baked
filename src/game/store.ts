@@ -77,6 +77,8 @@ export interface GameState {
   workers: Worker[];
   keptResumes: KeptRecruit[];
   daySummary: string[] | null;
+  apSpentTotal: number; // cumulative AP spent — the checklist's "AP spent"
+  speakerFound: boolean; // Hard Rubbish 01's speaker, rigged on the garage
 }
 
 /** One order per starting regular, per day. Flour weights rotate by
@@ -135,6 +137,8 @@ export const initialGameState: GameState = {
   workers: [],
   keptResumes: [],
   daySummary: null,
+  apSpentTotal: 0,
+  speakerFound: false,
 };
 
 export type ActionResult =
@@ -169,6 +173,8 @@ const freshState = (): GameState => ({
   scouted: [],
   workers: [],
   keptResumes: [],
+  apSpentTotal: 0,
+  speakerFound: false,
 });
 
 let state: GameState = loadSaved() ?? freshState();

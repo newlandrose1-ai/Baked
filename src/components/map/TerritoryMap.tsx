@@ -1,114 +1,230 @@
-import { useState } from 'react';
-import { LOCATIONS, locationById } from '../../game/config.ts';
-import { scoutLocation, stationWorker } from '../../game/engine.ts';
-import { store, useStore } from '../../game/store.ts';
+import { useEffect, useRef, useState } from 'react';
+import { LOCATIONS, type LocationDef } from '../../game/config.ts';
+import { checklistProgress } from '../../game/engine.ts';
+import { useStore } from '../../game/store.ts';
+import { portraitUrls } from '../../lib/map/portraits.ts';
+import { ChecklistPanel } from './ChecklistPanel.tsx';
+import { DrawnMap } from './DrawnMap.tsx';
+import { NodeGlyph } from './NodeGlyph.tsx';
+import { NodeSheet } from './NodeSheet.tsx';
 
 /**
- * TerritoryMap — interactive since the 8 Dec 2026 vertical-slice audit.
+ * TerritoryMap — Gaz's turf board (redesigned 8 Dec 2026).
  *
- * Was a stub list of the bible's five West locations. Now: each
- * location can be scouted for 2 AP (bible §8), scouted locations
- * show which regular is currently there and which workers are
- * stationed there, and unstationed workers can be stationed at a
- * scouted node. South-Land's three nodes are provisional
- * (config.ts) — the bible leaves South-Land's node set open.
+ * Was a flat list of names with a Scout button. Now it is a
+ * corkboard ledger of the patch: each node is a destination with
+ * its own glyph, accent colour, flavour line and "what it does",
+ * and its state is visible at a glance — unscouted turf is dim
+ * and dashed, claimed turf carries a red CLAIMED stamp and a pin.
+ * Tapping a node opens its bottom sheet (NodeSheet), where all
+ * actions live. Scouting a node feels like claiming turf: the
+ * card flashes and the stamp slams on.
  *
- * What is still NOT here: a drawn map. This is a list of nodes, not
- * a connected network — the map art / layout is still missing.
- * See docs/AUDIT.md.
+ * The drawn map (DrawnMap, supplied art 8 Dec 2026) is the surface
+ * above the cards: pins at the % coordinates in config, red string
+ * from Home Base to claimed nodes, regulars and workers on the
+ * pins. The cards below stay as the accessible list — every pin
+ * action is also on its card.
+ *
+ * All state is live from the store — no duplicated state. The
+ * checklist panel reads the same game the Garage reads.
  */
-export function TerritoryMap() {
+
+const REGULAR_NAMES: Record<string, string> = {
+  wesley: 'Wesley',
+  tony: 'Tony',
+  nigel: 'Nigel',
+};
+
+function NodeCard({
+  loc,
+  game,
+  justClaimed,
+  onOpen,
+}: {
+  loc: LocationDef;
+  game: ReturnType<typeof useStore>['game'];
+  justClaimed: boolean;
+  onOpen: (id: string) => void;
+}) {
+  const scouted = game.scouted.includes(loc.id);
+  const regularsHere = Object.entries(game.regularLocations)
+    .filter(([, locId]) => locId === loc.id)
+    .map(([regularId]) => regularId);
+  const workersHere = game.workers.filter((w) => w.stationedAt === loc.id);
+  const orderHere = game.orders.find((o) => o.locationId === loc.id && o.status === 'pending');
+
+  return (
+    <li className={justClaimed ? 'node-flash' : ''}>
+      <button
+        type="button"
+        onClick={() => onOpen(loc.id)}
+        aria-label={`${loc.name} — ${scouted ? 'claimed turf' : 'unscouted turf'}`}
+        className={`relative flex min-h-[96px] w-full items-stretch gap-3 overflow-hidden rounded-xl border-2 bg-[#1d130c]/90 p-3 text-left shadow-md transition-colors ${
+          scouted ? 'border-[#4c3420]' : 'border-dashed border-[#6b5236] opacity-80'
+        }`}
+      >
+        {/* Accent bar — the node's colour on the board. */}
+        <span
+          className="w-1.5 shrink-0 rounded-full"
+          style={{ backgroundColor: scouted ? loc.accent : '#6b5236' }}
+          aria-hidden="true"
+        />
+        <span
+          className="flex h-14 w-14 shrink-0 items-center justify-center self-center rounded-xl border-2"
+          style={{
+            color: scouted ? loc.accent : '#8a7a63',
+            borderColor: scouted ? loc.accent : '#6b5236',
+            backgroundColor: scouted ? `${loc.accent}1e` : 'transparent',
+          }}
+        >
+          <NodeGlyph glyph={scouted ? loc.glyph : 'unknown'} className="h-8 w-8" />
+        </span>
+        <span className="min-w-0 flex-1 self-center">
+          <span className="flex items-baseline gap-2">
+            <strong className="font-serif-baked text-lg leading-tight text-[#fbe6cc]">{loc.name}</strong>
+            {scouted && (
+              <span
+                className={`shrink-0 rounded border px-1.5 py-0.5 font-serif-baked text-[11px] font-bold uppercase tracking-wide text-[#c0452f] ${justClaimed ? 'stamp-in' : ''}`}
+                style={{ borderColor: '#c0452f', transform: 'rotate(-4deg)' }}
+              >
+                Claimed
+              </span>
+            )}
+          </span>
+          <span className="mt-0.5 block truncate text-sm italic text-[#d9c4a6]">
+            {scouted ? `“${loc.flavour}”` : 'Uncased turf — tap to case the joint.'}
+          </span>
+          <span className="mt-1.5 flex flex-wrap gap-1.5">
+            {regularsHere.map((id) => (
+              <span key={id} className="chip-pop inline-flex min-h-[28px] items-center gap-1 rounded-full bg-[#3b2a1c] py-0.5 pl-0.5 pr-2 text-xs">
+                {portraitUrls[id] ? (
+                  <img src={portraitUrls[id]} alt="" className="h-6 w-6 rounded-full object-cover" />
+                ) : (
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#241a12] font-bold">
+                    {REGULAR_NAMES[id]?.charAt(0) ?? '?'}
+                  </span>
+                )}
+                {REGULAR_NAMES[id] ?? id} here
+              </span>
+            ))}
+            {workersHere.length > 0 && (
+              <span className="inline-flex min-h-[28px] items-center rounded-full bg-[#2f4a2c] px-2 text-xs">
+                {workersHere.length} working
+              </span>
+            )}
+            {orderHere && (
+              <span className="inline-flex min-h-[28px] items-center rounded-full bg-[#e8a33d] px-2 text-xs font-semibold text-[#241914]">
+                Order: {orderHere.targetWeight} g · ${orderHere.price}
+              </span>
+            )}
+            {!scouted && (
+              <span className="inline-flex min-h-[28px] items-center rounded-full border border-dashed border-[#6b5236] px-2 text-xs text-[#cbb79b]">
+                ? · {loc.scoutAp} AP to scout
+              </span>
+            )}
+          </span>
+        </span>
+        <span className="self-center text-xl text-[#cbb79b]" aria-hidden="true">›</span>
+      </button>
+    </li>
+  );
+}
+
+export function TerritoryMap({ initialNodeId }: { initialNodeId?: string | null }) {
   const { game } = useStore();
-  const [flash, setFlash] = useState<string | null>(null);
-  const [stationFor, setStationFor] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(initialNodeId ?? null);
+  const [justClaimed, setJustClaimed] = useState<string | null>(null);
+  const claimTimer = useRef<number | null>(null);
 
-  const onScout = (locationId: string) => {
-    const r = store.dispatch((g) => scoutLocation(g, locationId));
-    setFlash(r.ok ? (r.message ?? 'Scouted.') : r.reason);
+  // The claimed-stamp animation plays once, then settles.
+  useEffect(() => {
+    if (!justClaimed) return;
+    claimTimer.current = window.setTimeout(() => setJustClaimed(null), 1400);
+    return () => {
+      if (claimTimer.current !== null) window.clearTimeout(claimTimer.current);
+    };
+  }, [justClaimed]);
+
+  const selected = selectedId ? LOCATIONS.find((l) => l.id === selectedId) ?? null : null;
+  const standing = checklistProgress(game).standing;
+
+  const onSheetScouted = (id: string) => {
+    // The sheet dispatches the scout itself; this just plays the
+    // claiming feedback on the card underneath.
+    setJustClaimed(id);
   };
-
-  const onStation = (workerId: number, locationId: string) => {
-    const r = store.dispatch((g) => stationWorker(g, workerId, locationId));
-    setFlash(r.ok ? (r.message ?? 'Stationed.') : r.reason);
-    if (r.ok) setStationFor(null);
-  };
-
-  const unstationed = game.workers.filter((w) => !w.stationedAt);
 
   return (
     <section data-testid="territory-map">
-      <p style={{ color: '#b8a88f' }}>
-        {game.ap} AP left today · {game.scouted.length} of {LOCATIONS.length} locations scouted.
-        Scouting costs 2 AP. Regulars move among scouted locations each night.
+      <DrawnMap game={game} selectedId={selectedId} onOpen={setSelectedId} />
+      <p className="mt-3 text-sm text-[#d9c4a6]">
+        {game.ap} AP left today · {game.scouted.length} of {LOCATIONS.length} claimed · patch standing {standing}%
       </p>
-      {flash && (
-        <p role="status" style={{ background: '#2f4a2c', color: '#e3f5dd', padding: '0.5rem 0.75rem', borderRadius: 6 }}>
-          {flash}
-        </p>
-      )}
+      <p className="mt-0.5 text-xs text-[#cbb79b]">
+        Tap a place to case it. Scouting costs 2 AP and claims the turf. Regulars move among claimed places each night.
+      </p>
+
+      <div className="mt-3">
+        <ChecklistPanel game={game} />
+      </div>
 
       {(['west', 'south'] as const).map((area) => (
-        <div key={area}>
-          <h2 style={{ marginTop: '1rem' }}>
-            {area === 'west' ? 'The West' : 'South-Land'}
-            {area === 'south' ? ' (provisional nodes)' : ''}
+        <div key={area} className="mt-5">
+          <h2 className="mb-2 font-serif-baked text-xl font-bold text-[#fbe6cc]">
+            {area === 'west' ? "The West — Gaz's patch" : 'South-Land — provisional turf'}
           </h2>
-          <ul>
-            {LOCATIONS.filter((l) => l.area === area).map((loc) => {
-              const scouted = game.scouted.includes(loc.id);
-              const regularsHere = Object.entries(game.regularLocations)
-                .filter(([, locId]) => locId === loc.id)
-                .map(([regularId]) => regularId);
-              const workersHere = game.workers.filter((w) => w.stationedAt === loc.id);
-              return (
-                <li key={loc.id} style={{ marginBottom: '1rem', border: '1px solid #4c3420', borderRadius: 8, padding: '0.75rem' }}>
-                  <strong>{loc.name}</strong>{' '}
-                  <span style={{ color: '#b8a88f' }}>{scouted ? '· scouted' : '· unscouted'}</span>
-                  <br />
-                  <span style={{ color: '#b8a88f' }}>{loc.note}</span>
-                  {regularsHere.length > 0 && (
-                    <div style={{ marginTop: '0.25rem' }}>
-                      Here now: {regularsHere.map((id) => id.charAt(0).toUpperCase() + id.slice(1)).join(', ')}
-                    </div>
-                  )}
-                  {workersHere.length > 0 && (
-                    <div style={{ marginTop: '0.25rem' }}>
-                      Working: {workersHere.map((w) => `${w.name} (skill ${w.skill})`).join(', ')}
-                    </div>
-                  )}
-                  <div style={{ marginTop: '0.5rem', display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                    {!scouted && (
-                      <button type="button" onClick={() => onScout(loc.id)} disabled={game.ap < loc.scoutAp}>
-                        Scout · {loc.scoutAp} AP
-                      </button>
-                    )}
-                    {scouted && unstationed.length > 0 && (
-                      <span>
-                        <button type="button" onClick={() => setStationFor(stationFor === loc.id ? null : loc.id)}>
-                          Station a worker here
-                        </button>
-                        {stationFor === loc.id && (
-                          <span style={{ marginLeft: '0.5rem' }}>
-                            {unstationed.map((w) => (
-                              <button key={w.id} type="button" onClick={() => onStation(w.id, loc.id)} style={{ marginRight: '0.5rem' }}>
-                                {w.name}
-                              </button>
-                            ))}
-                          </span>
-                        )}
-                      </span>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
+          <ul className="space-y-2.5">
+            {LOCATIONS.filter((l) => l.area === area).map((loc) => (
+              <NodeCard
+                key={loc.id}
+                loc={loc}
+                game={game}
+                justClaimed={justClaimed === loc.id}
+                onOpen={setSelectedId}
+              />
+            ))}
           </ul>
         </div>
       ))}
-      <p style={{ color: '#b8a88f' }}>
-        Northsbury and The Eastern Fields are locked until the neighbourhood checklist opens them — not in this slice.
+
+      <p className="mt-5 text-sm text-[#cbb79b]">
+        Northsbury and The Eastern Fields are locked until the Landmark Board is full — not in this slice.
       </p>
-      <p style={{ color: '#b8a88f' }}>Scouted today: {game.scouted.map((id) => locationById(id)?.name ?? id).join(', ') || 'none yet'}.</p>
+      <p className="mt-1 text-sm text-[#cbb79b]">
+        Claimed: {game.scouted.map((id) => LOCATIONS.find((l) => l.id === id)?.name ?? id).join(', ') || 'nothing yet. The patch is wide open.'}
+      </p>
+
+      {selected && (
+        <NodeSheet
+          location={selected}
+          game={game}
+          justClaimed={justClaimed === selected.id}
+          onClose={() => setSelectedId(null)}
+        />
+      )}
+      {/* The sheet reports a successful scout through the store
+          change itself: when a node's scouted state flips while its
+          sheet is open, the stamp plays. The card flash is driven
+          by watching the scouted list. */}
+      <ClaimWatcher game={game} onClaimed={onSheetScouted} />
     </section>
   );
+}
+
+/** Watches the scouted list and fires once per newly claimed node. */
+function ClaimWatcher({
+  game,
+  onClaimed,
+}: {
+  game: ReturnType<typeof useStore>['game'];
+  onClaimed: (id: string) => void;
+}) {
+  const prev = useRef<string[]>(game.scouted);
+  useEffect(() => {
+    const added = game.scouted.filter((id) => !prev.current.includes(id));
+    prev.current = game.scouted;
+    added.forEach(onClaimed);
+  }, [game.scouted, onClaimed]);
+  return null;
 }
