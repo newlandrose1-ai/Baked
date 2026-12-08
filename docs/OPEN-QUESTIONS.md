@@ -40,9 +40,13 @@
 3. **Three claims on `/`.** Menu, World Map and Start_up_VFX all
    claimed the home route. Resolved: Menu at `/`, Map at `/map`,
    Start_up_VFX not routed (it was a blank placeholder). Opening
-   flow resolved 8 Dec 2026: `LaunchSequence.tsx` plays video →
-   garage ext → garage ext logo → door-open VFX → garage interior
-   → onboarding in the Garage (bible §11).
+   flow updated 8 Dec 2026 (drawn-map pass): `LaunchSequence.tsx`
+   plays video → garage ext → garage ext logo → **Menu**, and the
+   Menu's garage exterior is the way in — tapping the door plays
+   the door-open transition (`GarageDoorTransition.tsx`) into the
+   Garage interior, where onboarding waits (bible §11). The door
+   used to auto-play inside the launch sequence; opening it is
+   now the player's own move on the Menu.
 
 4. **13 locations vs 5 nodes — RESOLVED 8 Dec 2026 (audit).**
    The "13" was an unexplained number in the supplied file. The
@@ -61,10 +65,12 @@
    cap 25 kg, MAX_AP 10, serve 1 AP (Tony 2), scout 2 AP. Tweak in
    config.ts.
 
-7. **Menu plate positions.** `MENU_ITEMS[].box` in `src/lib/menu-config.ts`
-   are evenly-spaced placeholders. The real hot-spots lived in the
-   missing menu-config module (and the missing menu art). Supply the
-   original and the art, or confirm new positions.
+7. **Menu plate positions — SUPERSEDED 8 Dec 2026 (drawn-map pass).**
+   The Menu was rebuilt around the garage exterior: the door is
+   the way in and New Bake / Load / Settings are real visible
+   buttons. The placeholder `MENU_ITEMS[].box` plates are gone
+   (the module still exports them; nothing reads them). No action
+   unless the old plate layout is wanted back.
 
 8. **Menu art and character art.** No `menu-ui.png`, no `gaz.webp` /
    `cat.webp`, no `garage-interior.webp` were supplied. The 5 PNGs in
@@ -100,6 +106,9 @@
     `Cat_lock.jpg` is Cat the Analyst, a woman — not the animal.
     Does the tip cat stay (and need its own sheet), or does Cat the
     character replace it? `/art/cat.webp` does not exist either way.
+    (8 Dec 2026: the tip button no longer shows a broken image —
+    it is a simple drawn cat silhouette placeholder until this is
+    decided. Tips still work.)
 
 15. **The power-up sting.** The 4-panel Gaz + Cat lightning sting
     supplied 8 Dec 2026 is a candidate only. Bible §12: stings must
@@ -128,8 +137,10 @@
 19. **Launch sequence replay.** A save system exists now
     (localStorage), but the sequence still plays on every launch.
     Should returning players skip straight to the Menu/Garage, or
-    still see the intro? Related: is the Menu the right landing
-    place after the sequence for a returning player, or the Garage?
+    still see the intro? (8 Dec 2026: the sequence now lands on
+    the Menu — the title scene — rather than straight in the
+    Garage, so a returning player at least lands on the title
+    screen. The skip question itself is still open.)
 
 12. **Google AI Studio bridge.** Bible §13: development is focused on
     the in-house Abacus build; the discarded Google AI Studio bridge
@@ -138,3 +149,55 @@
     prototypes, not as the Abacus build. Confirm that is the right
     reading, and whether the Abacus build's own files (game engine,
     store, HUD, map) are coming separately.
+
+## Resolved in the map redesign pass — 8 Dec 2026
+
+- **Neighbourhood checklist is now a real system.** Bible §8's
+  four rows (AP spent, locations scouted, locations stationed,
+  locations resolved daily) are derived live from the store
+  (`engine.checklistProgress`) and shown on the Landmark Board
+  on the map, with a standing score toward the next
+  neighbourhood. Goals are TUNABLE in config.ts. The board is
+  shown, never unlocked — Northsbury stays out of the slice.
+  Per bible §8 the Landmark displays the checklist, so the board
+  is locked until the Landmark is scouted.
+- **Hard Rubbish 01's speaker is a real find.** Scouting it
+  grants the speaker (one-time), rigged on the garage for
+  +$3/day (TUNABLE, `SPEAKER_DAILY_BONUS`), collected at the
+  day transition. The Garage shows it in the cash box.
+- **Tony Tell 1 implemented.** On becoming a regular (third
+  service) Tony reveals up to three random unscouted locations,
+  once per run (TUNABLE count in config.ts).
+- **Menu dead end fixed.** New Bake → Start now saves the
+  bakery name into the live store and navigates to the Garage.
+  The `.baked.json` download/upload itself is still unwired
+  (see #10).
+- **Still open:** Recruit Location's exact interaction, Auto
+  Farm's trading-card economy (premium currency — later
+  system), launch-sequence replay for returning players (#19).
+
+## Resolved in the drawn-map pass — 8 Dec 2026
+
+- **The drawn map is in.** Hamish supplied the hand-drawn map
+  art (`public/art/map.webp`, original in
+  `docs/incoming/art/world-map-supplied.webp`) and it is now the
+  map surface (`DrawnMap.tsx`): pins at % coordinates in
+  config, red string from Home Base to claimed nodes, regulars
+  and workers on the pins, tap a pin for the bottom sheet.
+- **All nine tells audited against bible §7** with a status
+  table in docs/AUDIT.md (third audit). Six tells that worked
+  but were untested now have engine tests; Wesley Tell 3 is
+  honestly recorded as unlocked-but-no-effect (no Instinct
+  meter yet), and Nigel Tell 3 works as a TUNABLE adaptation
+  (free reveal in the current patch — no next neighbourhood
+  exists yet).
+- **Garage-door transition on the Menu.** The door lift is now
+  a reusable component (`GarageDoorTransition.tsx`); the launch
+  sequence ends at the Menu and the player opens the door.
+  New Bake resets the live store to a fresh day 1 (it did not
+  before). The dev nav bar is gone — Menu → Garage → Map is
+  the real entry point, with Menu links in the HUD and the Map
+  header.
+- **Garage cat broken image fixed (placeholder).** The tip
+  button is a drawn cat silhouette until the art decision (#14)
+  lands.

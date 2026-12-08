@@ -33,11 +33,13 @@ export default function App() {
 
 function AppShell() {
   const navigate = useNavigate();
-  // Launch sequence (video → garage ext → logo → door opens →
-  // interior → onboarding) runs on app launch, when the app opens at
-  // the entry point "/". It ends in the Garage, where GarageScreen's
-  // onboarding walkthrough is already waiting. `replace` so the back
-  // button does not replay the intro. Deep links skip the sequence.
+  // Launch sequence (video → garage ext → logo) runs on app launch,
+  // when the app opens at the entry point "/". It ends at the Menu —
+  // the closed-garage title scene — whose garage exterior is the
+  // player's own way in: tapping it plays the door-open transition
+  // into the Garage. `replace` so the back button does not replay
+  // the intro. Deep links skip the sequence. See
+  // docs/ARCHITECTURE.md ("Opening flow").
   const [runSeq] = useState(() => window.location.pathname === '/');
   const [seqDone, setSeqDone] = useState(false);
   if (runSeq && !seqDone) {
@@ -45,36 +47,13 @@ function AppShell() {
       <LaunchSequence
         onDone={() => {
           setSeqDone(true);
-          navigate('/garage', { replace: true });
+          navigate('/', { replace: true });
         }}
       />
     );
   }
   return (
     <>
-      {/* DEV-ONLY nav: lets each supplied piece be opened in isolation
-          while the game flow is still being wired together. Remove it
-          once the Menu -> Garage -> Map flow is the real entry point. */}
-      <nav
-        aria-label="Development navigation"
-        style={{
-          display: 'flex',
-          gap: '1rem',
-          flexWrap: 'wrap',
-          padding: '0.5rem 1rem',
-          fontSize: '0.8rem',
-          background: '#1a1411',
-          color: '#f4efe6',
-        }}
-      >
-        <span>BAKED — dev nav:</span>
-        <Link to="/">Menu</Link>
-        <Link to="/garage">Garage</Link>
-        <Link to="/map">Map</Link>
-        <Link to="/minigames/flour">Flour Pouring</Link>
-        <Link to="/minigames/salt">Salt Bagging</Link>
-        <Link to="/minigames/hiring">Hiring Pile</Link>
-      </nav>
       <Routes>
         <Route path="/" element={<MenuScreen />} />
         <Route path="/garage" element={<GarageScreen />} />

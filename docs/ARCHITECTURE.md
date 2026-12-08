@@ -54,6 +54,81 @@ Each minigame is a self-contained component with a result callback:
   Desk in the Garage; hiring itself happens there via
   `engine.hireWorker`.
 
+## Map — Gaz's turf board, on the drawn map (8 Dec 2026)
+
+The map is a corkboard ledger of the patch, not a district
+register. `TerritoryMap` renders one card per node from the same
+`LOCATIONS` list in config — each node has a hand-drawn inline-SVG
+glyph (`NodeGlyph`), an accent colour, a flavour line and a plain
+"what it does" (`LocationDef`). Tapping a card opens `NodeSheet`,
+a mobile bottom sheet with who is there, what the place does, and
+its actions (Scout / Station a worker / Bake the order here). The
+sheet is a view: scouting and stationing dispatch through the
+engine, and serving an order just navigates to the minigame that
+already settles it — no second settlement path.
+
+Scouting claims turf: the card flashes and a red CLAIMED stamp
+slams on (CSS, reduced-motion safe). Regulars, workers and pending
+orders show as chips on the card, live from the store.
+
+**The drawn map** (`DrawnMap`, 8 Dec 2026): Hamish supplied the
+hand-drawn map art (`public/art/map.webp`, 1280×853; original in
+`docs/incoming/art/world-map-supplied.webp`) and it is now the
+surface above the cards. Pins sit on the art at the % coordinates
+in config (`LocationDef.map`, TUNABLE) and an SVG overlay draws
+red string from Home Base (the bakery, bottom-centre) to each
+claimed node. Regulars show on their pins (Wesley's portrait;
+initial discs for Tony/Nigel), stationed workers as a count
+badge, pending orders as a "!" badge. Tapping a pin opens the
+same NodeSheet as tapping its card. On phones the surface is
+620 px wide inside a horizontally pannable clipped container
+(the page never scrolls sideways); at ≥640 px it fits the
+container. The cards below stay as the accessible fallback.
+
+Two bible-grounded systems live on the map:
+- **The Landmark Board** (`ChecklistPanel`, `engine.checklistProgress`):
+  the neighbourhood checklist (AP spent, locations scouted,
+  locations stationed, locations resolved daily) with a standing
+  score toward the next neighbourhood. The board is shown, never
+  unlocked. Per bible §8 the Landmark displays the checklist, so
+  until the Landmark is scouted the board is locked (goals
+  visible, numbers hidden).
+- **Hard Rubbish 01's speaker**: scouting it finds the speaker
+  for Home Base (bible §8/§9) — a one-time find, +$3/day
+  (TUNABLE) collected at the day transition.
+- **Tony Tell 1** (bible §7): when Tony becomes a regular (third
+  service), up to three unscouted locations are revealed free.
+
+## Opening flow — video → title scene → door → Garage (8 Dec 2026)
+
+Bible §11's opening is Grey.Filter intro → Baked intro →
+closed-garage title scene → open garage → garage hub. The flow
+in this repo:
+
+1. **Launch sequence** (`LaunchSequence`, on app launch at `/`):
+   intro video → garage ext → garage ext logo. Then it hands
+   over to the Menu. Deep links skip the sequence.
+2. **Menu** (`/`): the closed-garage title scene. The garage
+   exterior (door with BAKED painted on it) fills the screen
+   and IS the way in. Tapping it plays the door-open transition
+   and lands in the Garage interior. New Bake / Load / Settings
+   are visible buttons in the bar below the door.
+3. **Garage door transition** (`GarageDoorTransition`): the CSS
+   roller-door lift extracted from the old launch sequence —
+   closed door on top lifting away to reveal the open garage
+   underneath. One component, used by the Menu (and previously
+   by the launch sequence). Skippable (tap/click/Enter/Space/
+   Escape), reduced-motion safe (skips straight through).
+4. **Garage** (`/garage`): the hub, where the onboarding
+   walkthrough waits on first visit.
+
+The door used to auto-play inside the launch sequence and land
+straight in the Garage. That was cut 8 Dec 2026: opening the
+door is the player's own move now, on the Menu — the launch
+shows the closed door and hands over, instead of opening it and
+dropping the player back at a closed door. If a real
+door-opening clip arrives, swap `GarageDoorTransition` for it.
+
 No minigame may mutate the game store directly — each one calls the
 engine, and the engine is the only settlement owner. See
 `src/game/settlement.ts`.
@@ -73,10 +148,13 @@ TUNABLE). It refuses to settle the same order twice. Tests:
 
 - `src/game/store.ts` — `GameState` (day, money, salt, flour, AP,
   bakery name, orders, loyalty, services, tells, scouted locations,
-  regular locations, workers, kept resumes, day summary), persisted
-  to localStorage (`baked-save-v1`) on every change. Menu's
-  `.baked.json` download/upload is file-based only and is not
-  connected to this store.
+  regular locations, workers, kept resumes, day summary, plus
+  `apSpentTotal` and `speakerFound` for the checklist and the
+  Hard Rubbish speaker), persisted to localStorage
+  (`baked-save-v1`) on every change. Menu's `.baked.json`
+  download/upload is file-based only and is not connected to this
+  store. The Menu's New Bake flow does write the bakery name into
+  this store (`engine.setBakeryName`) and navigates to the Garage.
 - `src/game/config.ts` — starting kit (bible) + TUNABLE economy,
   regulars, locations and tell rules (audit, 8 Dec 2026).
 - `src/game/onboarding.ts` — 2-step draft onboarding state.

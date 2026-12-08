@@ -144,6 +144,87 @@ See `docs/AUDIT.md` for the full list. Verified in this pass:
   text. A clone of the GitHub repo will be missing all art until
   those go up another way (regular `git push` with a token).
 
+## Map redesign — verified 8 Dec 2026
+
+See `docs/AUDIT.md` ("Second audit"). Verified in this pass:
+
+- `npm run lint` (`tsc --noEmit`) — **passes**.
+- `npm test` — **48 / 48 tests pass** (node:test via tsx): 27 Salt
+  Bagging plus 21 engine tests (`src/game/engine.test.ts`) — the
+  original 14 plus 7 new ones covering the speaker find, the
+  speaker's $3/day, AP-spent tracking, Tony Tell 1's three-location
+  reveal (including that a fourth service reveals nothing more),
+  checklist derivation, the endDay movement lines, and
+  `setBakeryName`.
+- `npm run build` — **passes** (`vite build`, 1715 modules,
+  ~424 KB JS, ~63 KB CSS).
+- New engine behaviour is covered by tests, not just eyeballed:
+  scouting Hard Rubbish sets `speakerFound` and the message names
+  the find; `endDay` pays the speaker bonus and names where each
+  regular ended up; `checklistProgress` derives all four checklist
+  rows from live state (no duplicated tracking).
+- Still NOT browser-verified: the turf board, the bottom sheet,
+  the claimed-stamp animation, the Landmark Board, the Garage
+  order-location links and the Menu Start flow have not been
+  watched in a browser. The logic is tested; the screens are not
+  yet watched. Mobile layout (360 px, touch targets, safe areas)
+  is by construction (44 px+ targets, bottom sheet, safe-area
+  insets) — not yet checked on a real phone.
+
+## Drawn-map pass — verified 8 Dec 2026
+
+- `npm run lint` (`tsc --noEmit`) — **passes**.
+- `npm test` — **55 / 55 tests pass** (node:test via tsx): 27 Salt
+  Bagging plus 28 engine tests. Seven new engine tests cover the
+  tells that worked but were untested: Wesley Tell 1 (free serve
+  on the 30% proc), Wesley Tell 2 (loyalty gains doubled), Tony
+  Tell 2 (both closeness tiers, +$6/+$4), Tony Tell 3 (0 AP at
+  max loyalty), Nigel Tell 2 (loyalty never drops on a rejected
+  under-green), Nigel Tell 3 (free location revealed on unlock),
+  plus a map-pin sanity test (all 8 locations have % coordinates
+  in range, ids unique, every regular's home location exists).
+- `npm run build` — **passes** (`vite build`, ~430 KB JS).
+- The drawn map art was checked: `public/art/map.webp` is
+  1280×853 WebP, 334 KB; the original is preserved at
+  `docs/incoming/art/world-map-supplied.webp`. Pin coordinates
+  were placed by eye against the art (bakery bottom-centre,
+  river top-left to bottom-right); the coordinate test above
+  checks range and uniqueness only, not that a pin lands on
+  the right building — that needs eyes on the art.
+- The door transition was extracted, not duplicated:
+  `GarageDoorTransition.tsx` holds the lift; `LaunchSequence.tsx`
+  no longer contains its own copy. The Menu's door is a real
+  `<button>`; the transition is skippable and reduced-motion
+  safe by construction (see the component).
+- Still NOT browser-verified: the drawn map, pin positions,
+  pan container at 360 px, bottom sheet, door lift and the new
+  Menu flow have not been watched in a browser or on a real
+  phone. The logic is tested; the screens are not yet watched.
+
+## Garage-door transition, second pass — 8 Dec 2026 (Muse, by hand)
+
+- The lift now eases like a roller door (`cubic-bezier(.5,0,.85,.36)`),
+  a shadow strip rides the door's bottom edge, and the interior
+  brightens as the door rises (`door-light`). A short frame shudder
+  at the start and a synthesised Web Audio rumble (clunk, slat
+  scrape, seat thud — no audio files) play while it lifts; the
+  rumble is silent when the player has sound effects off
+  (`muted` prop from Menu settings) and under reduced motion.
+- The Menu door now shows a pulsing TAP TO OPEN hint above the
+  menu bar, so the door reads as the way in on first sight.
+- `npm run lint`, `npm test` (55/55) and `npm run build` all pass
+  with these changes.
+- Browser check ATTEMPTED 8 Dec 2026 and BLOCKED, not failed: the
+  dev server runs on this VM at 127.0.0.1:3000 and no browser here
+  can reach it — the device browser and the cloud browser both
+  refuse localhost outright, and three tunnel services
+  (localhost.run, localtunnel, Cloudflare quick tunnels) are
+  blocked or unresponsive in this environment. No screenshots of
+  the Menu, the lift, the Garage or the map exist. The transition
+  is verified by code + tests only. To watch it, open the game in
+  a browser on the machine running the dev server, or serve the
+  build from a reachable host.
+
 ## Known unverified items (do not claim otherwise)
 
 - The full day has not been played through in a browser — the
@@ -154,9 +235,13 @@ See `docs/AUDIT.md` for the full list. Verified in this pass:
 - The remaining stub modules (menu-config plate boxes, portraits
   for Tony/Nigel) — they typecheck by design; they are not the real
   systems. `src/game/*`, Hud and TerritoryMap are no longer stubs.
-- Menu art and the garage cat animal — files do not exist; the Menu
-  still uses a stub image and the cat button will show a broken
-  image until they are supplied. Gaz's sheet and the garage interior
-  ARE now in the repo (see below).
-- The map is an interactive node list, not a drawn connected
-  network — map art/layout is still missing.
+- Menu art and the garage cat animal — files do not exist; the
+  Menu now uses the garage-door art instead of the stub image,
+  and the garage cat is a drawn silhouette glyph (not a broken
+  image) until the animal art is supplied. Gaz's sheet and the
+  garage interior ARE now in the repo (see below).
+- The map now has drawn art (`public/art/map.webp`, 1280×853,
+  supplied 8 Dec 2026) with pins and red-string connections —
+  but pin positions were placed by eye against the art and have
+  not been checked visually; a pin landing on the wrong building
+  would only show up in a browser.

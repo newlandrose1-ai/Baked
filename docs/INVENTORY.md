@@ -16,7 +16,7 @@ can be diffed back. "Verbatim" means copied without changing logic;
 | Supplied | In this repo | Notes |
 | --- | --- | --- |
 | `GarageScreen.tsx.txt` | `src/screens/GarageScreen.tsx` | **Verbatim.** React Router (`react-router-dom`), imports `../components/Hud.tsx`, `../game/config.ts`, `../game/engine.ts`, `../game/onboarding.ts`, `../game/store.ts`. All four of those modules were missing — stubs created, see below. References art `/art/gaz.webp`, `/art/cat.webp`, `/art/garage-interior.webp` — not supplied. |
-| `Menu.tsx` | `src/screens/Menu.tsx` | **Adapted.** Was a TanStack Router file route for `/`. Route wrapper + head meta removed; component exported as `MenuScreen`. Save format (`.baked.json`), settings, flour-burst/dust effects unchanged. Imports `@/assets/menu-ui.png.asset.json` — menu art not supplied, stub points at a prototype image (see `src/assets/`). Imports `@/lib/menu-config` — stub created. |
+| `Menu.tsx` | `src/screens/Menu.tsx` | **Rebuilt 8 Dec 2026 (drawn-map pass).** Was a TanStack Router file route for `/`; route wrapper + head meta removed, component exported as `MenuScreen`. The supplied version was a bakery-table picture with invisible plate buttons (placeholder positions) and a stub image. Now the closed-garage title scene: the door with BAKED painted on it (`garage-title.webp`) fills the screen and is the way in — tapping it plays the door-open transition into the Garage. Save format (`.baked.json`), settings, flour-burst/dust effects kept. No longer imports the menu-art stub. |
 | `World_Map.tsx` | `src/screens/WorldMap.tsx` | **Adapted.** Was also a TanStack Router file route for `/` — the same `/` Menu claimed. Now lives at `/map`. Imports `@/components/map/TerritoryMap` and `@/lib/map/portraits` — both stubs. Header says "District register · 13 locations" — conflicts with the bible's five West locations; see OPEN-QUESTIONS. |
 | `Start_up_VFX.tsx` | `docs/incoming/start-up-vfx/Start_up_VFX.tsx` (original only) | **Not routed.** A Lovable blank-page placeholder (`data-lovable-blank-page-placeholder="REMOVE_THIS"`, cdn.gpteng.co image) with a comment "Replace this placeholder. See ./README.md for routing conventions." No VFX in it. Parked as reference; do not treat as a screen. |
 
@@ -133,6 +133,17 @@ by Hamish as Wesley, one of the starting regulars, now
 (`src/lib/map/portraits.ts`).
 A skippable `src/components/StingOverlay.tsx` player was added but
 is not wired into navigation yet.
+
+## Drawn map art — 8 Dec 2026, 19:13
+
+Hamish supplied the hand-drawn map (parchment town, river,
+bakery with a bread icon bottom-centre, red pins and string).
+Stored as `public/art/map.webp` (1280×853 WebP, 334 KB);
+original preserved at `docs/incoming/art/world-map-supplied.webp`.
+Wired in as the map surface (`src/components/map/DrawnMap.tsx`):
+pins at % coordinates in `src/game/config.ts`, red string from
+Home Base to claimed nodes. This is the first supplied art to
+land in-game as a drawn surface rather than a backdrop.
 
 ## Deliberately not copied
 

@@ -92,7 +92,75 @@ tiers, worker output ($6/skill/day), Leopold's $12/day supply,
 and the three South-Land node names. Change them in config.ts —
 the engine reads them from there.
 
-## Still missing or not yet real
+## Second audit — 8 Dec 2026 (map redesign pass)
+
+Hamish asked for a second pass: audit the slice again and make the
+map feel reactive — nodes that feel like destinations, on a
+mobile-first turf board — with the game leaning into its own vibe
+(crime-drama gravity on a wholesome bread business; play the bit
+straight, but let the design have personality). The first audit's
+fixes were re-checked by reading the code and still hold: the day
+loop runs, settlement is single-owner, tolerances are ±7.5%, the
+save persists, scouting/hiring/workers work, and the 41 tests pass.
+
+### New gaps found, ordered by how much they hurt playability
+
+1. **The map is a flat list, not turf.** Every node looks the
+   same: name, one-line note, a Scout button. No identity, no
+   sense of place, no reason to care about one node over another.
+   Scouting feels like ticking a checkbox. **Fixing now:** turf
+   board redesign — per-node glyph, accent colour, flavour line
+   and "what it does", claimed-stamp + pin on scout, bottom-sheet
+   detail view, live regular/worker/order chips on each node.
+2. **Four of the five West nodes do nothing.** Only Leopold's
+   has a real effect ($12/day). Hard Rubbish, Auto Farm,
+   Landmark and Recruit Location are names and notes, and there
+   is no checklist system at all despite bible §8. **Fixing
+   now:** the neighbourhood checklist is a real system (AP
+   spent, locations scouted, locations stationed, locations
+   resolved daily) with a visible Landmark Board and a TUNABLE
+   threshold toward the next neighbourhood — shown, never
+   unlocked. Hard Rubbish 01's speaker is a real one-time find
+   (+$3/day, TUNABLE). Auto Farm's trading-card economy stays
+   out of scope (premium currency is a later system).
+3. **Tony Tell 1 was never implemented.** Bible §7: when Tony
+   becomes a regular he reveals three random map locations once
+   per run. The engine had his Tell 2 and Tell 3 but not this.
+   **Fixing now:** on Tony's third service (regularisation),
+   up to three unscouted locations are revealed free.
+4. **The Menu is a dead end.** "New Bake → Start" only sets
+   local state and a status line — it never enters the game.
+   The only way in is the dev nav bar. **Fixing now:** Start
+   saves the bakery name into the store and navigates to the
+   Garage.
+5. **Regular movement is invisible.** `endDay` moves regulars
+   but the day summary never says where they went; you only
+   find out by opening the map. **Fixing now:** the day
+   summary names where each regular ended up.
+6. **Map feedback is thin.** One flash line of text for every
+   action; nothing arrives, nothing is claimed, nothing
+   changes visibly. **Fixing now:** claimed stamps, pin drop,
+   arrival chips, sheet state changes in place.
+7. **Mobile: the map is not thumb-first.** Buttons are
+   browser-default size (under 44 px), stationing is a fiddly
+   two-step toggle, and everything sits at the top of a long
+   list. **Fixing now:** full-width node cards, ≥44 px targets,
+   bottom sheet with safe-area insets, actions at thumb reach.
+8. **Garage order locations are plain text.** The idle line
+   says "find them on the map" but you cannot tap through.
+   **Fixing now:** each order's location links to the map with
+   that node's sheet open (`/map?node=<id>`).
+9. **The HUD scrolls away.** Cash and AP disappear as soon as
+   you scroll the Garage. **Fixing now:** the HUD is sticky.
+10. **Launch sequence replays on every launch, even with a
+    save.** Returning-player friction. **Not changed** — this
+    is open decision #19 in OPEN-QUESTIONS.md and needs
+    Hamish's call, not a guess.
+11. **The Menu's `.baked.json` save is still not wired to the
+    live store.** Two save systems; the Menu's is stale.
+    **Not fixed** — needs decision #10.
+
+### Still missing or not yet real (after this pass)
 - **A drawn map.** TerritoryMap is an interactive node list, not
   a connected network. Map art/layout is still missing.
 - **The garage cat animal.** `/art/cat.webp` still does not
@@ -113,5 +181,106 @@ the engine reads them from there.
 - **No browser check.** The loop builds and its logic is tested
   (41 tests), but the full day has not been played through in a
   browser yet — that is the next verification step.
-- **No remote yet.** See the push note in the commit history /
-  README — the repo is local until GitHub is connected.
+- **Map is a board, not geography.** After the redesign the nodes
+  have identity and the board reacts, but there is still no drawn
+  connected network and no map art.
+- **Pushed to GitHub 8 Dec 2026** (`newlandrose1-ai/Baked`):
+  88 of 89 text files; the CI workflow file and the 41 binary
+  files (art, video, bible PDF) are not up via the connector —
+  see docs/VERIFICATION.md.
+
+## Third audit — 8 Dec 2026 (drawn-map pass)
+
+Hamish supplied the drawn map art and asked for another
+vertical-slice strengthening pass: the map as a real drawn
+surface, the three regulars' tells verified complete, and a
+garage-door transition on the Menu — then commit, so the game
+is playable.
+
+### 1. The map is now drawn (was the biggest missing piece)
+**Fixed:** `public/art/map.webp` (1280×853, supplied this pass)
+is the map surface (`DrawnMap.tsx`). Pins sit on the art at %
+coordinates stored in config (`LocationDef.map`, TUNABLE),
+red string runs from Home Base (the bakery, bottom-centre) to
+each claimed node, regulars show on their pins (Wesley's
+portrait; initial discs for Tony/Nigel), stationed workers show
+as a count badge, and tapping a pin opens the existing NodeSheet
+bottom sheet. On phones the surface is 620 px wide inside a
+horizontally pannable clipped container (the page never scrolls
+sideways); at ≥640 px it fits the container. The card list stays
+below as the accessible fallback — every pin action is also on
+its card. Unscouted nodes are dimmed "?" pins with no label.
+Original art preserved at `docs/incoming/art/world-map-supplied.webp`.
+
+### 2. The three regulars' tells — audited against bible §7
+Every tell now has a test proving it works, or is honestly
+recorded as unlocked-but-no-effect. Seven new engine tests
+cover the tells that worked but were untested.
+
+| Regular | Tell | Bible §7 | Status |
+| --- | --- | --- | --- |
+| Wesley | 1 | 30% chance of two service opportunities in a day for the price of one | **Works** (TUNABLE interpretation: on a proc the serve costs 0 AP). Tested. |
+| Wesley | 2 | Early loyalty max, increasing bonus spending and extra-sale chance | **Works, partial.** Loyalty gains are doubled, so he maxes early — the core of the tell. Tested. Bonus spending and extra-sale chance are NOT implemented: there is no extra-sale system in the slice. |
+| Wesley | 3 | Instinct-meter accuracy +30% | **Unlocked, no effect.** There is no Instinct meter yet (later system, bible §10). Recorded, not faked. |
+| Tony | 1 | Reveals three random map locations once per run on becoming a regular | **Works.** Tested (reveals exactly 3, once — a 4th service reveals nothing more). |
+| Tony | 2 | Closeness meter: tiered extra payouts by delivered vs ask | **Works.** +$6 within ±1%, +$4 within ±2% (TUNABLE tiers). Tested both tiers. |
+| Tony | 3 | Serving costs no AP at max loyalty | **Works.** Tested. |
+| Nigel | 1 | Underpays for undercuts | **Works.** In-band undercut revenue is scaled by delivered/target. Tested. |
+| Nigel | 2 | Loyalty-insensitive; missing a day or two does not anger him | **Works.** His loyalty never drops. (There is no loyalty decay for missed days anywhere in the engine, so the "missing a day" half has nothing to be insensitive to — the effect is implicit.) Tested. |
+| Nigel | 3 | Experience at fancier bakeries reveals early scouting points in the next neighbourhood | **Works, adapted.** No next neighbourhood exists yet, so the TUNABLE adaptation reveals one unscouted location free in the current patch. Tested. The true next-neighbourhood version is pending Northsbury. |
+
+### 3. Garage-door transition on the Menu (new requirement)
+**Fixed:** the launch sequence used to auto-play the door lift
+and land in the Garage; the Menu was a picture of a bakery table
+with invisible plate buttons. The flow is now the bible §11
+opening, with the door as the player's own move:
+video → garage ext → garage ext logo → **Menu (the closed-garage
+title scene)** → tap the door → door lifts → Garage interior.
+The lift was extracted from `LaunchSequence.tsx` into the
+reusable `GarageDoorTransition.tsx` (no duplicated animation
+code). It is skippable (tap/click/Enter/Space/Escape), respects
+prefers-reduced-motion (skips straight through), and is a real
+button, so it works by touch, click and keyboard. New Bake now
+resets the live store to a fresh day 1 before naming the bakery
+(it used to keep whatever progress was saved); Start plays the
+door transition too. The Menu's New Bake / Load / Settings are
+real visible buttons now — the placeholder plate positions are
+gone. See docs/ARCHITECTURE.md ("Opening flow").
+
+### 4. Vertical-slice sweep — small gaps fixed
+- **Dev nav removed.** The Menu → Garage → Map flow is the
+  real entry point now, so the dev-only nav bar is gone. The
+  HUD (Garage) and the Map header both link back to the Menu.
+  Minigame practice mode (no order) is only reachable by URL
+  now — the game flow uses order mode everywhere.
+- **Garage cat no longer a broken image.** `/art/cat.webp`
+  still does not exist; the tip button showed a broken image.
+  It is now a simple drawn cat silhouette (a UI glyph, not art)
+  until the art decision lands (OPEN-QUESTIONS #14). The tip
+  behaviour is unchanged.
+- **Dust motes respect reduced motion** (CSS).
+
+### Still missing or not yet real (after this pass)
+- **No browser check.** The drawn map, bottom sheet, door
+  transition and Menu flow are tested in code only (55 tests);
+  none of it has been watched in a browser or on a real phone —
+  pin positions against the art, the pan container at 360 px,
+  and the door lift all need eyes on them.
+- **Auto Farm's trading-card economy.** Later system, untouched.
+- **Recruit Location's exact interaction.** Still open in the
+  bible.
+- **Instinct meter / heat / Bread Police.** Later systems;
+  Wesley Tell 3 waits on them.
+- **Sourdough starter, loans, Glass Palace.** Later systems.
+- **Sting wiring.** StingOverlay exists but no transition plays
+  a sting yet.
+- **Save format unification.** localStorage v1 is live; the
+  Menu's `.baked.json` is still unwired (decision #10).
+- **Tony/Nigel portraits, menu art (now the garage exterior),
+  sprite transparency, garage cat animal.** Art items, as
+  before. The drawn map is the first supplied art to actually
+  land in-game.
+- **Launch replay for returning players.** The sequence still
+  plays on every launch (decision #19). The Menu is now the
+  landing place, so a returning player at least lands on the
+  title scene rather than straight in the Garage.

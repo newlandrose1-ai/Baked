@@ -26,13 +26,24 @@ not yet watched in a browser**:
   (`engine.settleOrder`), loyalty and tells, scouting, hiring and
   stationing workers, a day transition, and a localStorage save.
 - The launch sequence plays on app launch (video → garage ext →
-  garage ext logo → door-open VFX → garage interior → onboarding).
-- Remaining stubs are `src/lib/menu-config.ts` (plate boxes) and
-  portraits for Tony/Nigel. The map is an interactive node list,
-  not a drawn map. The garage cat animal and menu art are still
-  missing files.
+  garage ext logo) and ends at the Menu — the closed-garage title
+  scene. Tapping the garage door plays the door-open transition
+  and lands in the Garage, where onboarding waits.
+- The map is Gaz's turf board on the supplied hand-drawn map:
+  pins on the art, red string from Home Base to claimed turf,
+  regulars and workers on the pins, a bottom-sheet detail view
+  per node, a CLAIMED stamp on scouted turf, and the Landmark
+  Board (neighbourhood checklist) with a standing score toward
+  the next area. Hard Rubbish 01's speaker is a real find
+  (+$3/day); Tony's Tell 1 reveals three locations when he
+  becomes a regular. All nine regular tells are audited in
+  `docs/AUDIT.md` (Wesley Tell 3 has no effect yet — no Instinct
+  meter).
+- Remaining stubs are portraits for Tony/Nigel. The garage cat
+  animal is still a missing file (the tip button is a drawn
+  placeholder silhouette); menu art is now the garage exterior.
 - Verified from this repo on 8 Dec 2026: `npm run lint` passes,
-  all 41 tests pass (27 Salt Bagging + 14 engine), `npm run build`
+  all 55 tests pass (27 Salt Bagging + 28 engine), `npm run build`
   passes. The dev server has not yet been opened in a browser, so
   the full day has not been played through visually. See
   `docs/VERIFICATION.md` for the full picture.
@@ -55,7 +66,7 @@ their `src/` uses them, so they were dropped here. See `docs/INVENTORY.md`.
 
 ```
 src/
-  App.tsx                 # one react-router-dom shell; dev nav included
+  App.tsx                 # one react-router-dom shell; Menu → Garage → Map is the entry flow
   main.tsx  index.css     # entry + unified theme (placeholders noted in-file)
   game/
     config.ts            # TUNABLE economy, regulars, locations, tells
@@ -65,13 +76,18 @@ src/
     rules.ts             # bible-locked 7.5% green band (shared constant)
     settlement.ts        # settlement is unified in engine.settleOrder
   screens/
-    Menu.tsx             # adapted from a TanStack file route (see header)
+    Menu.tsx             # closed-garage title scene; tap the door to enter
     GarageScreen.tsx     # home hub: orders, Desk, End Day, buying
-    WorldMap.tsx         # adapted; map lives at /map, not /
+    WorldMap.tsx         # map lives at /map, not /
   components/
-    Hud.tsx              # day, cash, salt, flour, AP
-    map/TerritoryMap.tsx # interactive scouting + worker stationing
-    LaunchSequence.tsx   # app launch: video → garage → onboarding
+    Hud.tsx              # day, cash, salt, flour, AP (sticky)
+    map/TerritoryMap.tsx # turf board: drawn map + node cards + Landmark Board
+    map/DrawnMap.tsx     # supplied map art, pins, red string
+    map/NodeSheet.tsx    # bottom-sheet detail per node
+    map/NodeGlyph.tsx    # hand-drawn inline-SVG node glyphs
+    map/ChecklistPanel.tsx # Landmark Board (checklist)
+    LaunchSequence.tsx   # app launch: video → garage ext → logo → Menu
+    GarageDoorTransition.tsx # reusable roller-door lift (Menu tap-to-open)
     IntroVideo.tsx       # Grey.Filter launch video (step 1)
     StingOverlay.tsx     # skippable sting player (not wired in yet)
   lib/
@@ -93,19 +109,20 @@ docs/
   incoming/              # originals, untouched, for diffing
 ```
 
-## Routes (dev)
+## Routes
 
 | Route | What it is |
 | --- | --- |
-| `/` | Menu |
+| `/` | Menu (closed-garage title scene) |
 | `/garage` | Gaz's Garage (home hub) |
-| `/map` | Territory Map |
+| `/map` | Territory Map (drawn map + turf board) |
 | `/minigames/flour` | Flour Pouring (`?order=<id>` fulfils a day-loop order) |
 | `/minigames/salt` | Salt Bagging (`?order=<id>` fulfils a day-loop order) |
 | `/minigames/hiring` | Hiring Pile (kept resumes go to the Desk) |
 
-The dev nav bar in `App.tsx` links to all of these. Remove it once the
-Menu → Garage → Map flow is the real entry point.
+The flow is Menu → Garage → Map. Minigame practice mode (no
+`?order=`) is only reachable by URL — the game flow uses order
+mode everywhere.
 
 ## The core loop (bible §4)
 
