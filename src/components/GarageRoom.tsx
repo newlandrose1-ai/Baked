@@ -28,12 +28,15 @@ import type { GameState } from '../game/store.ts';
  * clashed with a top-down room, and the file still lives in the
  * repo for the door transition. See docs/ARCHITECTURE.md.
  *
- * Zones: Dispatch navigates to /map; Desk switches to the Desk
- * tab; Wholesaler / Oven / Hard Rubbish open panels
- * (GarageScreen owns the panel state). The Aquarium Wall is a
- * placeholder — the bible shelves the Glass Palace, so it is
- * visibly inactive: no tap handler, no fish drawn, nothing
- * invented about it.
+ * Zones: Dispatch navigates to /map; the Aquarium Wall opens
+ * the Glass Palace (the Fishtank app, an optional side feature —
+ * no AP, no cost, not part of the day loop); Desk switches to
+ * the Desk tab; Wholesaler / Oven / Hard Rubbish open panels
+ * (GarageScreen owns the panel state). The bible shelves the
+ * Glass Palace, but Hamish directed the aquarium wall in as an
+ * optional feature 8 Dec 2026 — see docs/OPEN-QUESTIONS.md.
+ * The tanks are empty: the source app defines no fish, so none
+ * are invented.
  *
  * Look (8 Dec 2026, garage tabs pass): anime-isometric finish —
  * cel shading, drop shadows, lamp glow — over the same zone
@@ -151,8 +154,10 @@ function RoomArt({ speakerFound }: { speakerFound: boolean }) {
       <rect x="146" y="126" width="108" height="122" rx="6" fill="none" stroke="#e8c27a" strokeOpacity="0.15" strokeWidth="1" />
 
       {/* Aquarium Wall — empty tanks on the wall, one cloth-covered.
-          Dimmed: this is a placeholder, not a system. No fish. */}
-      <g opacity="0.6">
+          The zone is live now (the Glass Palace, an optional side
+          feature), but the tanks are empty: the source app defines
+          no fish, so none are drawn or invented. */}
+      <g>
         <line x1="10" y1="60" x2="126" y2="60" stroke="#b88a4a" strokeWidth="3" />
         <rect x="16" y="20" width="28" height="36" rx="4" fill="#7fa3b0" opacity="0.45" stroke="#cbb79b" strokeWidth="1.5" />
         <line x1="20" y1="28" x2="40" y2="28" stroke="#e8f4f6" strokeOpacity="0.5" strokeWidth="1.5" />
@@ -272,7 +277,7 @@ export default function GarageRoom({
   // Live captions — each zone says what it is and what is waiting
   // there, so no destination needs exploring to understand it.
   const captions: Record<GarageZoneId, string> = {
-    aquarium: 'Not yet · shelved',
+    aquarium: '8 tanks · tap to visit',
     dispatch: pending > 0 ? `${pending} order${pending === 1 ? '' : 's'} waiting` : 'No orders today',
     rubbish: game.speakerFound
       ? `Speaker rigged · +$${SPEAKER_DAILY_BONUS}/day`
@@ -339,30 +344,6 @@ export default function GarageRoom({
               <span className="text-[10px] leading-tight text-[#cbb79b]">{captions[id]}</span>
             </span>
           );
-          if (id === 'aquarium') {
-            // Placeholder, not a button: no tap handler, no fake
-            // interaction. The bible shelves the Glass Palace.
-            return (
-              <div
-                key={id}
-                style={style}
-                aria-disabled="true"
-                data-testid={testids[id]}
-                className="absolute flex items-end justify-center p-1 opacity-70"
-              >
-                <span className="flex max-w-full flex-col items-center gap-0.5 rounded bg-black/60 px-1.5 py-1 text-center">
-                  <span className="flex items-center gap-1 text-[11px] font-bold leading-none text-[#fbe6cc]">
-                    <ZoneGlyph glyph={id} className="h-4 w-4 shrink-0" />
-                    {names[id]}
-                    <span className="rounded border border-[#cbb79b]/60 px-1 py-px text-[9px] font-bold uppercase tracking-wide text-[#cbb79b]">
-                      Shelved
-                    </span>
-                  </span>
-                  <span className="text-[10px] leading-tight text-[#cbb79b]">{captions[id]}</span>
-                </span>
-              </div>
-            );
-          }
           return (
             <button
               key={id}

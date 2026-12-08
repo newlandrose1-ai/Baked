@@ -6,6 +6,7 @@ import { hasProgress, store } from './game/store.ts';
 import GarageScreen from './screens/GarageScreen.tsx';
 import MenuScreen from './screens/Menu.tsx';
 import WorldMapScreen from './screens/WorldMap.tsx';
+import AquariumScreen from './screens/AquariumScreen.tsx';
 import FlourPouringGame from './minigames/flour-pouring/FlourPouringGame.tsx';
 import SaltBaggingGame from './minigames/salt-bagging/SaltBaggingGame.tsx';
 import HiringPileGame from './minigames/hiring-pile/HiringPileGame.tsx';
@@ -74,6 +75,7 @@ function AppShell() {
         <Route path="/" element={<MenuScreen />} />
         <Route path="/garage" element={<GarageScreen />} />
         <Route path="/map" element={<WorldMapScreen />} />
+        <Route path="/minigames/aquarium" element={<AquariumScreen />} />
         <Route path="/minigames/flour" element={<FlourPouringGame />} />
         <Route path="/minigames/salt" element={<SaltBaggingGame />} />
         <Route

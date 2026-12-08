@@ -170,14 +170,19 @@ export default function GarageScreen() {
     return { ok: r.ok, text: r.ok ? (r.message ?? 'Bought flour.') : r.reason };
   };
 
-  // Zone taps: Dispatch navigates to the map, Desk switches to
-  // the Desk tab, the other three open their panel. The Aquarium
-  // Wall has no handler — it is not a button (see GarageRoom.tsx).
+  // Zone taps: Dispatch navigates to the map, the Aquarium Wall
+  // opens the Glass Palace (the Fishtank app, an optional side
+  // feature — no AP, no cost, not part of the day loop), Desk
+  // switches to the Desk tab, the other three open their panel.
   // While the walkthrough is active, zone taps are ignored — the
   // dialog is the interaction, and a tap that silently did
   // nothing (or left the garage mid-step) would be worse.
   const handleZone = (zone: GarageZoneId) => {
     if (onboardingActive) return;
+    if (zone === 'aquarium') {
+      nav('/minigames/aquarium');
+      return;
+    }
     if (zone === 'dispatch') {
       nav('/map');
       return;
@@ -189,7 +194,6 @@ export default function GarageScreen() {
       deskTimer.current = window.setTimeout(() => setDeskHighlight(false), 1600);
       return;
     }
-    // 'aquarium' never reaches here — it has no tap handler.
     if (zone === 'wholesaler' || zone === 'oven' || zone === 'rubbish') setPanel(zone);
   };
 

@@ -469,3 +469,31 @@ First pass of the UX optimisation (spec: `docs/AUDIT-UX-2026-12-08.md`).
   heights above, and the panel return paths have never been
   watched on a real phone — the live Pages site is the route
   to a real check.
+
+## Aquarium Wall (Fishtank) — 8 Dec 2026, evening
+
+- `npm run lint` (`tsc --noEmit`) — **passes**.
+- `npm test` — **70 / 70 pass** (unchanged, no tests weakened
+  or deleted).
+- `npm run build` — **passes** (JS 529.53 kB, gzip 159.72 kB;
+  CSS 103 kB).
+- Built-output check: no root-absolute asset reference
+  (`"/art/`, `"/video/`, `"/assets/`, `href="/`, `src="/`)
+  anywhere in `dist/`; no `aistudio` reference in the built
+  output (the source's two JPGs were not copied — Baked's WebP
+  equivalents are used through `asset()`). The aquarium code is
+  present in the built JS (`baked-aquarium-tanks-v1` key,
+  "Glass Palace" strings).
+- Size impact: JS bundle ~480 KB → ~530 KB (+~50 KB), CSS
+  ~92 KB → ~103 KB, dist still ~4.4 MB. New build warning: the
+  single chunk is over 500 kB after minification — a lazy route
+  split would fix it; recorded as a follow-up.
+- Verified present: route `/minigames/aquarium`, testids
+  `aquarium`, `aquarium-back`, `aquarium-sound`,
+  `aquarium-backdrop`, `aquarium-reset`; the Garage zone
+  `garage-zone-aquarium` is a button again with the caption
+  "8 tanks · tap to visit"; `--font-display` resolves to
+  Fraunces in the built CSS (the widget modal's display font).
+- Still NOT browser-verified: the wall, its tank stack, the
+  expanded modal and the zone tap have never been watched on a
+  real phone — the live Pages site is the route to a real check.

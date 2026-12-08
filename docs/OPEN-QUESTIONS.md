@@ -305,3 +305,32 @@ First pass of the UX optimisation (spec: `docs/AUDIT-UX-2026-12-08.md`).
   claim still needs a real phone check; the worst case (Today,
   summary open + flash showing) is ~730 px, slightly over the
   ~700 px viewport, and is a recorded residual risk.
+
+## Resolved in the aquarium pass — 8 Dec 2026 (evening)
+
+- **The Glass Palace is live — as an optional side feature.**
+  Hamish directed the Fishtank repo (newlandrose1-ai/Fishtank,
+  commit c96e3ee) into Baked. The bible shelves the Glass
+  Palace; this is recorded as his decision overriding the
+  shelved status for this feature only. The bible was not
+  rewritten.
+- **It is an aquarium wall, not a fishing game.** The app is an
+  interactive display widget: 8 tanks, water physics, tap to
+  splash, tap a tank to inspect and redecorate (free upgrades).
+  No fishing, catching, feeding, shop or costs exist in it, and
+  none were added. It costs the player nothing (no AP, money or
+  stock) and is not part of the day loop; it keeps its own
+  localStorage key and no GameState fields.
+- **No fish exist.** The app ships with `fish={[]}` and defines
+  no species, acquisition, care rules or capacity. The tanks
+  start empty and the screen says so plainly. How fish could
+  ever get in is still open — deliberately not invented here.
+- **Left out:** the two aistudio backdrop JPGs (Baked's WebP
+  equivalents used instead); the host shell and export tooling;
+  `@google/genai` / `express` / `dotenv` / `motion` (scaffold
+  deps, unused in the source's code — the widget works offline
+  on static Pages).
+- **Still open:** how fish could ever get in (not invented);
+  the build's >500 kB single-chunk warning (a lazy route split
+  would fix it); the aquarium wall itself has never been
+  watched on a real phone.

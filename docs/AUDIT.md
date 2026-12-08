@@ -698,3 +698,45 @@ Salt, Hiring) follow screen by screen.
   server (BLOCKED as before). The no-scroll claim, the tab
   heights, and the panel return paths have never been watched on
   a real phone.
+
+## Aquarium Wall — Fishtank integration (8 Dec 2026, evening)
+
+Hamish directed the Fishtank repo (newlandrose1-ai/Fishtank) into
+Baked as the fishing minigame, an optional feature. Inspection
+first: it is NOT a fishing game. It is "Garage Aquarium Wall", an
+interactive aquarium-display widget — eight glass tanks in a
+12×12 square stack on a garage backdrop, Canvas2D water physics
+(ripples, bubbles, light rays, caustics), tap/drag to splash, tap
+a tank to inspect it and change its decor (free upgrades Lv 0–3
+per theme), light mode, aeration, flow, substrate and water
+level. No fishing, no catching, no feeding, no shop, no costs.
+Fish are host-injected via a `fish` prop; the app ships with
+`fish={[]}` and defines no species anywhere — the tanks start
+empty, water + decor only, and nothing about fish is invented.
+
+**Integrated:** the widget lives in `src/minigames/aquarium-wall/`
+(8 files, ~94 KB, originals preserved in
+`docs/incoming/fishtank/`), routed at `/minigames/aquarium`
+(`AquariumScreen.tsx`), and the Garage Aquarium Wall zone is a
+real button now ("8 tanks · tap to visit"). It is optional by
+construction: no AP, no money, no stock, no engine calls, no
+GameState fields — its tank layout persists in its own
+localStorage key (`baked-aquarium-tanks-v1`), validated like the
+source app's, so older saves are unaffected.
+
+**Left out:** the two binary backdrop JPGs (Baked already holds
+the same pictures as WebP and passes them through `asset()`);
+the host shell (header, export-zip, Widget API drawer);
+`@google/genai`, `express`, `dotenv`, `motion` — package.json
+scaffold deps, unused by any of the source's code (verified by
+grep), so Baked does not install them; the widget works fully
+offline on static Pages. Adaptations: default backdrop via
+`asset()` (the source's root-absolute `/assets/aistudio/…jpg`
+would 404 on Pages); modal controls raised to the 44 px tap
+target (the source's were ~26–33 px).
+
+**Bible tension, recorded honestly:** the bible shelves the Glass
+Palace. Hamish directed the aquarium wall in as an optional
+feature anyway — recorded in docs/OPEN-QUESTIONS.md as his
+decision overriding the shelved status for this feature only.
+The bible itself was not rewritten.

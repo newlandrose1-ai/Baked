@@ -317,3 +317,39 @@ This repo does not pretend the game is built. It gives the build a
 single home, a single toolchain, and a truthful map of what is real,
 what is a prototype, what is a stub, and what is missing — so the next
 piece of work starts from evidence, not from re-reading three zips.
+
+## The Glass Palace — the aquarium wall (8 Dec 2026)
+
+The Fishtank app (newlandrose1-ai/Fishtank, commit c96e3ee) is
+in Baked as an OPTIONAL side feature, not a minigame in the day
+loop and not a fishing game — see docs/incoming/fishtank/README.md
+for the full inspection. The widget (`src/minigames/aquarium-wall/`,
+8 files) renders eight glass tanks in a 12×12 square stack with
+Canvas2D water physics; the player splashes water, inspects tanks
+and changes decor (free upgrades Lv 0–3), light, bubbles, current,
+substrate and water level. It ships with no fish (`fish={[]}`) and
+defines no species — the tanks are empty until Hamish supplies a
+way to get fish, which is deliberately not invented here.
+
+- Route `/minigames/aquarium` (`src/screens/AquariumScreen.tsx`):
+  Hud, "← Back to the garage", sound toggle (local, default on),
+  backdrop toggle (garage-hero / garage-interior-2, Baked's own
+  WebP through `asset()`), Reset stack. Tank layout persists in
+  its own localStorage key (`baked-aquarium-tanks-v1`), validated
+  like the source app's.
+- The Garage Aquarium Wall zone is a real button now ("8 tanks ·
+  tap to visit") and navigates to the route. The "Shelved" tag is
+  gone. The zone stays on the Room tab; onboarding is untouched
+  (the aquarium is not a walkthrough target).
+- Costs the player nothing: no AP, no money, no stock, no engine
+  calls, no GameState fields, no settlement. The day loop cannot
+  see it.
+- Bible tension: the bible shelves the Glass Palace. Hamish
+  directed this feature in anyway — his decision, recorded in
+  docs/OPEN-QUESTIONS.md, overriding the shelved status for this
+  feature only. The bible was not rewritten.
+- Size: the JS bundle grew ~480 KB → ~530 KB (+~50 KB, the water
+  renderer + widget) and CSS ~92 KB → ~103 KB (the widget's
+  Tailwind classes); dist stays ~4.4 MB. The build now warns the
+  single chunk is over 500 kB — a lazy route split would fix it,
+  recorded as a follow-up, not done in this pass.
