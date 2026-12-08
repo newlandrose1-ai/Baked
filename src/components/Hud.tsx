@@ -2,9 +2,14 @@ import { Link } from 'react-router-dom';
 import type { GameState } from '../game/store.ts';
 
 /**
- * HUD — minimal, but no longer a stub: it shows day, cash, salt,
- * flour and AP, all live from the store. Replace with the real HUD
- * when it is supplied.
+ * HUD — the one header, on every game screen (shared visual
+ * language, 8 Dec 2026 garage tabs pass). Day · cash · salt ·
+ * flour · AP · bakery name · Menu. It is the SINGLE source for
+ * those numbers in the garage: the old "Stock & cash" section
+ * was deleted (8 Dec 2026) because it duplicated the Hud, so
+ * the `garage-inventory` anchor — and the `garage-salt` /
+ * `garage-flour` / `garage-money` anchors — live here now.
+ * Type scale: labels in the body face, numbers in JetBrains Mono.
  */
 export function Hud({ game }: { game: GameState }) {
   return (
@@ -28,11 +33,25 @@ export function Hud({ game }: { game: GameState }) {
         zIndex: 20,
       }}
     >
-      <span>Day {game.day}</span>
-      <span>${game.money}</span>
-      <span>{game.salt} g salt</span>
-      <span>{(game.flourGrams / 1000).toFixed(1)} kg flour</span>
-      <span>{game.ap} AP</span>
+      {/* display: contents — the wrapper carries the anchor but
+          does not change the flex layout. */}
+      <span data-testid="garage-inventory" style={{ display: 'contents' }}>
+        <span>
+          Day <span className="font-mono font-semibold tabular-nums">{game.day}</span>
+        </span>
+        <span data-testid="garage-money">
+          <span className="font-mono font-semibold tabular-nums">${game.money}</span>
+        </span>
+        <span data-testid="garage-salt">
+          <span className="font-mono font-semibold tabular-nums">{game.salt}</span> g salt
+        </span>
+        <span data-testid="garage-flour">
+          <span className="font-mono font-semibold tabular-nums">{(game.flourGrams / 1000).toFixed(1)}</span> kg flour
+        </span>
+        <span>
+          <span className="font-mono font-semibold tabular-nums">{game.ap}</span> AP
+        </span>
+      </span>
       <span>{game.bakeryName}</span>
       <Link to="/" className="ml-auto min-h-[44px] py-2 text-[#e8a33d] underline decoration-dotted underline-offset-4">
         Menu

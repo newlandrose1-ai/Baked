@@ -185,8 +185,8 @@ a zone's own screen evolves without the room being redesigned.
 - **Hard Rubbish Display** — shelves; the speaker glyph appears
   only when `speakerFound` is true. Its panel lists only finds
   that exist.
-- **The Desk** — scrolls to the Desk section below (hiring is
-  unchanged); a "Ledger — not yet" line marks the missing half.
+- **The Desk** — switches to the Desk tab (hiring is unchanged);
+  a "Ledger — not yet" line marks the missing half.
 - **Wholesaler** — bible §9's Home Base tab, finally with a
   place: a panel with live stock and the existing `buySalt` /
   `buyFlour` engine calls (0 AP). Ingredients only; no cosmetic
@@ -197,10 +197,7 @@ a zone's own screen evolves without the room being redesigned.
 
 Zone panels use `GarageZoneSheet`, the NodeSheet pattern
 (bottom sheet, backdrop + X + Escape, "← Back to the garage"
-footer). The day loop stays below the room — Gaz card, Stock &
-cash, Today's orders, End Day, the Desk — because orders are
-the loop, not a zone. `/map` links back to the Garage as well
-as the Menu.
+footer). `/map` links back to the Garage as well as the Menu.
 
 **Backdrop decision:** the room stands alone. The old
 eye-level photo backdrop (`garage-interior.webp`, the open
@@ -212,6 +209,63 @@ renders were look references only). Room dimensions, display
 slots, fish capacity, decoration limits, aquarium progression
 and any new economy rules are deliberately NOT locked in this
 pass.
+
+### Garage tabs — tabbed single viewport (8 Dec 2026, evening)
+
+First pass of the UX optimisation (`docs/AUDIT-UX-2026-12-08.md`).
+The garage was ~2.6–3.1 viewports tall with its numbers
+triplicated, so it is now **Room | Today | Desk** tabs under the
+sticky Hud (`GarageScreen.tsx`, local `useState` — tabs are view
+state, the save shape is untouched). One tab at a time, each
+estimated to fit one phone viewport (~360 px, ~700 px usable)
+with no scrolling; the dead `pb-28`/`pb-64` bottom padding is
+gone with the scroll.
+
+- *Room:* the room + Gaz's line as a caption under it. The old
+  "Gaz's Garage" header was deleted — it duplicated the Hud.
+  On desktop the Room tab stays a readable column (max-w-lg).
+- *Today:* compact order rows (name · weight · price · Bake it;
+  location + loyalty/tells on the second line), the "Last night"
+  day summary as a collapsible section directly above End Day
+  (collapsed by default), End Day at the bottom. The "Stock &
+  cash" section was deleted as duplication — the Hud is the
+  single source for day/cash/salt/flour/AP, and its anchors
+  (`garage-inventory`, `garage-salt`, `garage-flour`,
+  `garage-money`) live on the Hud now.
+- *Desk:* the whole Desk, no scroll to reach it.
+- Onboarding forces the Room tab while active (both targets are
+  zone buttons there); zone taps are ignored during the
+  walkthrough. Copy untouched.
+
+### Shared visual language — started on the Garage (8 Dec 2026)
+
+The UX audit found four visual languages in the game; this is
+the one pattern, applied to the Garage first and rolling out
+screen by screen (Map, Flour, Salt, Hiring follow):
+
+- **One header:** the sticky Hud (Day · $ · salt · flour · AP ·
+  bakery name · Menu) on every game screen.
+- **One sheet:** `GarageZoneSheet`'s pattern — bottom sheet,
+  drag handle, title + tagline, 44 px X, "← Back to …" footer.
+- **One button language:** `btn-primary` (amber, 44 px min,
+  52 px for primary actions) and `btn-ghost` for everything the
+  player taps. One-off button styles are removed as screens are
+  done.
+- **One type scale:** Fraunces for display headings, Plus
+  Jakarta Sans for body, JetBrains Mono for numbers only.
+- **One card:** `neon-card` (dark, amber border) for game UI.
+- **One brand:** "Baked" everywhere. "Bread Dealer" (the
+  codename) and "Prototype" leave player-facing UI.
+- **One background:** `.pixel-bg` (`src/index.css`) — a faint
+  14 px pixel checker over a warm lamp glow, CSS only, no image
+  files. It starts on the Garage page.
+- **One feedback style:** the Garage flash (rounded, green/red,
+  `role="status"`) for settle/buy/scout/hire messages.
+- **Room finish:** the room leans further into the anime-style
+  isometric look — cel shading (light top edge + dark bottom
+  edge per piece), drop shadows under the furniture, lamp glow,
+  oven-door glow — same zone rects, same interactions. Zone
+  chips carry a border so they read as buttons.
 
 No minigame may mutate the game store directly — each one calls the
 engine, and the engine is the only settlement owner

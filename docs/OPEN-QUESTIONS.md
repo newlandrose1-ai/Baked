@@ -273,3 +273,35 @@
   aquarium progression, any new economy rules; the
   flour-bricking minigame (gated behind the unbuilt shelving
   upgrade); Tony/Nigel portraits; the garage-cat decision (#14).
+
+## Resolved in the garage tabs pass — 8 Dec 2026 (evening)
+
+First pass of the UX optimisation (spec: `docs/AUDIT-UX-2026-12-08.md`).
+
+- **The garage is a tabbed single viewport now.** Room | Today |
+  Desk tabs under the sticky Hud, each estimated to fit one
+  phone viewport with no scrolling. Tabs are local UI state —
+  the save shape is untouched.
+- **No number appears twice in the garage.** "Stock & cash" was
+  deleted as duplication; the Hud is the single source for
+  day/cash/salt/flour/AP, and its anchors live on the Hud.
+- **The "Last night" summary lands where the player looks.**
+  It is a collapsible section directly above End Day on the
+  Today tab (collapsed by default), not above the button just
+  tapped.
+- **The Desk is a tap away, not a scroll away.** Its zone
+  switches to the Desk tab; the old scroll-to-section is gone.
+- **Shared visual language started:** one button language, one
+  sheet pattern, one type scale (Fraunces / Plus Jakarta Sans /
+  JetBrains Mono for numbers), one card, one brand ("Baked"),
+  one background (`.pixel-bg`, soft pixel checker, CSS only),
+  one feedback style. The room leans further into the
+  anime-isometric look (cel shading, drop shadows, lamp glow)
+  with the same zone rects and interactions.
+- **Still open / next passes:** the Map, Flour, Salt and Hiring
+  screens each need their own no-scroll + consistency pass
+  (same audit, screen by screen); the tab-height estimates are
+  code estimates, not real-phone measurements — the no-scroll
+  claim still needs a real phone check; the worst case (Today,
+  summary open + flash showing) is ~730 px, slightly over the
+  ~700 px viewport, and is a recorded residual risk.

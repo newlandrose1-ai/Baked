@@ -1,7 +1,16 @@
 /**
- * Gaz's garage: the home hub after the intro. Stock and cash up front, the road out to the
- * map, a salt top-up, and the cat in the corner with tips. First visit runs Gaz's short
- * walkthrough (src/game/onboarding.ts); the cat stays quiet until it's done.
+ * Gaz's garage: the home hub after the intro.
+ *
+ * Tabbed single viewport (8 Dec 2026, garage tabs pass — see
+ * docs/AUDIT-UX-2026-12-08.md): Room | Today | Desk under the
+ * sticky Hud. One tab at a time, each fitting one phone viewport
+ * with no scrolling. Tabs are local UI state — the save shape
+ * does not change. Relevance rule: each tab shows only what the
+ * player needs for that job; no number appears twice (the Hud is
+ * the single source for day/cash/salt/flour/AP — the old "Stock
+ * & cash" section was deleted as pure duplication, its testids
+ * moved to the Hud). First visit runs Gaz's short walkthrough
+ * (src/game/onboarding.ts); the cat stays quiet until it's done.
  */
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -76,6 +85,14 @@ const GazAvatar = ({ className }: { className?: string }) => (
   <SheetCrop {...GAZ} label="Gaz" className={`shrink-0 rounded-lg border-2 border-[#b88a4a]/70 ${className ?? ''}`} />
 );
 
+type GarageTab = 'room' | 'today' | 'desk';
+
+const TAB_LABELS: Record<GarageTab, string> = {
+  room: 'Room',
+  today: 'Today',
+  desk: 'Desk',
+};
+
 export default function GarageScreen() {
   const nav = useNavigate();
   const { game } = useStore();
@@ -89,6 +106,16 @@ export default function GarageScreen() {
   const [panel, setPanel] = useState<'wholesaler' | 'oven' | 'rubbish' | null>(null);
   const [deskHighlight, setDeskHighlight] = useState(false);
   const deskTimer = useRef<number | null>(null);
+  // Tabs are local UI state (useState, NOT GameState — the save
+  // shape must not change). While the walkthrough is active the
+  // Room tab is forced: both onboarding targets are zone buttons
+  // on the Room tab, so the target must exist in the DOM.
+  const [tab, setTab] = useState<GarageTab>('room');
+  const visibleTab: GarageTab = onboardingActive ? 'room' : tab;
+  // The day summary is a collapsible "Last night" section on the
+  // Today tab — collapsed by default, directly above End Day, so
+  // the feedback lands where the player is looking.
+  const [summaryOpen, setSummaryOpen] = useState(false);
   // Onboarding re-point (8 Dec 2026, garage hub pass): the walkthrough's
   // 'inventory' step now targets the Wholesaler zone and 'map' the
   // Dispatch zone — the refs live on the room's zone buttons.
@@ -102,12 +129,12 @@ export default function GarageScreen() {
     if (deskTimer.current !== null) window.clearTimeout(deskTimer.current);
   }, []);
 
-  // Bring the highlighted part into view above Gaz's dialogue panel; focus the CTA.
+  // The walkthrough's target is always visible (the Room tab is
+  // forced while onboarding is active and the layout does not
+  // scroll), so there is nothing to scroll into view — just focus
+  // the CTA.
   useEffect(() => {
     if (!step) return;
-    const el = step.target === 'inventory' ? inventoryRef.current : step.target === 'map' ? mapRef.current : null;
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    el?.scrollIntoView?.({ block: 'center', behavior: reduced ? 'auto' : 'smooth' });
     ctaRef.current?.focus({ preventScroll: true });
   }, [step]);
 
@@ -143,18 +170,20 @@ export default function GarageScreen() {
     return { ok: r.ok, text: r.ok ? (r.message ?? 'Bought flour.') : r.reason };
   };
 
-  // Zone taps: Dispatch navigates to the map, Desk scrolls to the
-  // Desk section below, the other three open their panel. The
-  // Aquarium Wall has no handler — it is not a button (see
-  // GarageRoom.tsx).
+  // Zone taps: Dispatch navigates to the map, Desk switches to
+  // the Desk tab, the other three open their panel. The Aquarium
+  // Wall has no handler — it is not a button (see GarageRoom.tsx).
+  // While the walkthrough is active, zone taps are ignored — the
+  // dialog is the interaction, and a tap that silently did
+  // nothing (or left the garage mid-step) would be worse.
   const handleZone = (zone: GarageZoneId) => {
+    if (onboardingActive) return;
     if (zone === 'dispatch') {
       nav('/map');
       return;
     }
     if (zone === 'desk') {
-      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      deskRef.current?.scrollIntoView?.({ block: 'center', behavior: reduced ? 'auto' : 'smooth' });
+      setTab('desk');
       setDeskHighlight(true);
       if (deskTimer.current !== null) window.clearTimeout(deskTimer.current);
       deskTimer.current = window.setTimeout(() => setDeskHighlight(false), 1600);
@@ -180,7 +209,7 @@ export default function GarageScreen() {
   // order's actual regular and where they are today.
   const orders = todaysOrders(game);
   const pendingOrder = orders.find((o) => o.status === 'pending');
-  const saltPct = Math.min(100, Math.round((game.salt / C.SALT_CAP_GRAMS) * 100));
+  const pendingCount = orders.filter((o) => o.status === 'pending').length;
   // The hiring shift gate (8 Dec 2026, v2 merge): the Desk button
   // asks the engine before offering the shift — same rule as the
   // Recruit Location sheet and the minigame itself.
@@ -192,198 +221,199 @@ export default function GarageScreen() {
       ? `All of today's orders are done. Easy, mate… grab a scroll and have a yarn.`
       : 'Easy, mate… grab a scroll and have a yarn.';
 
+  const flashEl = flash ? (
+    <p role="status" className={`mt-2 rounded px-3 py-2 text-sm ${flash.ok ? 'bg-[#2f4a2c]/85 text-[#e3f5dd]' : 'bg-[#5e1b17]/85 text-[#ffd9d4]'}`} data-testid="garage-flash">
+      {flash.text}
+    </p>
+  ) : null;
+
   return (
-    <div className="relative min-h-dvh overflow-x-clip bg-[#0d0704] text-[#f6ead5]" data-testid="garage">
-      {/* Backdrop decision (8 Dec 2026, garage hub pass): the room
-          stands alone. The old eye-level photo backdrop
-          (garage-interior.webp) clashed with the top-down SVG room,
-          so it is gone from the Garage — the file stays in the repo
-          and is still used by the door transition. */}
+    <div className="pixel-bg relative min-h-dvh overflow-x-clip text-[#f6ead5]" data-testid="garage">
+      {/* The old "Gaz's Garage" header is gone (8 Dec 2026, garage
+          tabs pass): it duplicated the Hud (Day + bakery name) and
+          cost ~100 px on every tab. The Hud is the header now. */}
       <Hud game={game} />
 
-      <main className={`relative mx-auto w-full max-w-md px-3 pt-4 lg:max-w-4xl ${onboardingActive ? 'pb-64' : 'pb-28'}`}>
-        <header className="mb-3">
-          <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-[#ff9aa6] neon-text">Open · Day {game.day}</p>
-          <h1 className="font-serif-baked text-3xl font-bold leading-tight text-[#fbe6cc]">Gaz's Garage</h1>
-          <p className="text-sm text-[#d9c4a6]">{game.bakeryName} — run out of a roller-door workshop.</p>
-        </header>
-
-        {/* The room — one scene, six zones. Tapping a zone opens its
-            screen or panel; the day loop stays below it. */}
-        <GarageRoom
-          game={game}
-          onZone={handleZone}
-          onboardingFocus={step?.target ?? null}
-          inventoryZoneRef={inventoryRef}
-          mapZoneRef={mapRef}
-        />
-
-        {/* Day-loop strip: Gaz + stock. Orders are the loop, not a
-            zone, and stay visible below the room. */}
-        <div className="mt-3 grid gap-3 lg:grid-cols-2">
-          {/* Gaz */}
-          <section className="neon-card flex items-start gap-3 rounded-xl p-3" aria-label="Gaz" data-testid="gaz-card">
-            <GazAvatar className="h-16 w-16" />
-            <div className="min-w-0">
-              <h2 className="font-serif-baked text-lg font-bold text-[#fbe6cc]">Gaz <span className="text-xs font-normal text-[#cbb79b]">· runs the front counter</span></h2>
-              <p className="text-sm italic text-[#efdcbf]" data-testid="gaz-line">“{onboardingActive ? 'Hang on, let me show you round.' : idleLine}”</p>
-            </div>
-          </section>
-
-          {/* Inventory */}
-          <section className="neon-card rounded-xl p-3" aria-label="Inventory" data-testid="garage-inventory">
-            <h2 className="mb-2 font-serif-baked text-lg font-bold text-[#fbe6cc]">Stock & cash</h2>
-            <div className="grid grid-cols-2 gap-2">
-              <div className="rounded-lg border border-[#4c3420] bg-black/35 p-2.5">
-                <p className="text-xs uppercase tracking-wide text-[#cbb79b]">Salt</p>
-                <p className="font-mono text-3xl font-bold tabular-nums text-[#f6ead5] neon-text-amber" data-testid="garage-salt">{game.salt}<span className="text-base"> g</span></p>
-                <div className="mt-1.5 h-1.5 overflow-hidden rounded bg-[#3b2a1c]" aria-hidden="true">
-                  <div className="h-full rounded bg-[#e8c27a]" style={{ width: `${saltPct}%` }} />
-                </div>
-                <p className="mt-1 font-mono text-[11px] text-[#cbb79b]">tub {C.SALT_CAP_GRAMS} g</p>
-              </div>
-              <div className="rounded-lg border border-[#4c3420] bg-black/35 p-2.5">
-                <p className="text-xs uppercase tracking-wide text-[#cbb79b]">Flour</p>
-                <p className="font-mono text-3xl font-bold tabular-nums text-[#f6ead5]" data-testid="garage-flour">{(game.flourGrams / 1000).toFixed(1)}<span className="text-base"> kg</span></p>
-                <p className="mt-3 font-mono text-[11px] text-[#cbb79b]">{game.flourGrams.toLocaleString()} g in store</p>
-              </div>
-              <div className="col-span-2 rounded-lg border border-[#4c3420] bg-black/35 p-2.5">
-                <p className="text-xs uppercase tracking-wide text-[#cbb79b]">Cash</p>
-                <p className="font-mono text-3xl font-bold tabular-nums text-[#bfe8b8]" data-testid="garage-money">${game.money}</p>
-                <p className="mt-1 font-mono text-[11px] text-[#cbb79b]">{game.ap}/{C.MAX_AP} AP left today</p>
-                {game.speakerFound && (
-                  <p className="mt-1 font-mono text-[11px] text-[#cbb79b]">Speaker rigged · +${C.SPEAKER_DAILY_BONUS}/day</p>
-                )}
-              </div>
-            </div>
-          </section>
+      <main className="relative mx-auto w-full max-w-md px-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 lg:max-w-4xl">
+        {/* Tabs: one tab at a time, each fitting one phone viewport.
+            The dead pb-28/pb-64 bottom padding is gone with the
+            scroll — the layout fits, so nothing needs pushing up. */}
+        <div role="tablist" aria-label="Garage sections" className="mb-3 grid grid-cols-3 gap-1 rounded-xl border border-[#4c3420] bg-black/40 p-1">
+          {(['room', 'today', 'desk'] as GarageTab[]).map((id) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={visibleTab === id}
+              data-testid={`garage-tab-${id}`}
+              onClick={() => setTab(id)}
+              className={`flex min-h-[44px] items-center justify-center gap-1 rounded-lg px-2 text-sm font-semibold ${
+                visibleTab === id ? 'bg-[#e29d3e] text-[#241914]' : 'text-[#d9c4a6] hover:bg-white/5'
+              }`}
+            >
+              {TAB_LABELS[id]}
+              {id === 'today' && pendingCount > 0 && (
+                <span className="font-mono text-xs" aria-label={`${pendingCount} pending orders`}>· {pendingCount}</span>
+              )}
+            </button>
+          ))}
         </div>
 
-        {/* The old Actions grid is gone (8 Dec 2026, garage hub
-            pass): Map and buying now live in the room — Dispatch
-            navigates to /map, the Wholesaler panel buys. Their
-            testids moved with them: garage-map is the Dispatch zone
-            button, garage-buy-salt / garage-buy-flour are the
-            Wholesaler panel's buttons. End Day stays here, after
-            the orders — it ends the day loop, not a zone. */}
-
-        {/* Today's orders — the day loop, wired to the minigames. */}
-        <section className="neon-card mt-3 rounded-xl p-3" aria-label="Today's orders" data-testid="garage-orders">
-          <h2 className="mb-2 font-serif-baked text-lg font-bold text-[#fbe6cc]">Today&apos;s orders</h2>
-          {orders.length === 0 && <p className="text-sm text-[#d9c4a6]">No orders today.</p>}
-          <ul className="space-y-2">
-            {orders.map((o) => (
-              <li key={o.id} className="rounded-lg border border-[#4c3420] bg-black/35 p-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-[#fbe6cc]">
-                    {o.customerName} · {o.targetWeight} g {o.kind === 'flour' ? 'loaf' : 'salt bag'} · ${o.price}
-                  </span>
-                  <span className="font-mono text-[11px] text-[#cbb79b]">{o.status}</span>
-                </div>
-                <p className="text-xs text-[#cbb79b]">
-                  <button
-                    type="button"
-                    onClick={() => nav(`/map?node=${o.locationId}`)}
-                    className="inline-flex min-h-[44px] items-center py-1 font-semibold text-[#e8a33d] underline decoration-dotted underline-offset-2"
-                  >
-                    {o.locationName}
-                  </button>
-                  {' '}· loyalty {game.loyalty[o.regularId] ?? 0} · tells {game.tells[o.regularId] ?? 0}/3
-                  {o.status !== 'pending' && o.deliveredGrams !== null && (
-                    <> · delivered {o.deliveredGrams} g · {o.outcome?.replace('-', ' ')} · earned ${o.revenue ?? 0}</>
-                  )}
-                </p>
-                {o.status === 'pending' && (
-                  <button
-                    type="button"
-                    onClick={() => nav(o.kind === 'flour' ? `/minigames/flour?order=${o.id}` : `/minigames/salt?order=${o.id}`)}
-                    className="btn-primary mt-2 min-h-[44px] px-4"
-                  >
-                    Bake it — {o.kind === 'flour' ? 'Flour Pouring' : 'Salt Bagging'}
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-          {game.daySummary && (
-            <div className="mt-3 border-t border-[#4c3420] pt-2 text-sm text-[#d9c4a6]" data-testid="day-summary">
-              <p className="font-semibold text-[#fbe6cc]">Last night:</p>
-              <ul className="list-disc pl-5">
-                {game.daySummary.map((line, i) => (
-                  <li key={i}>{line}</li>
-                ))}
-              </ul>
+        {/* Room tab: the room + Gaz's line only. Nothing else.
+            On desktop the room stays a readable column (max-w-lg)
+            instead of scaling to the full 4xl shell — the room is
+            drawn for phone width. */}
+        {visibleTab === 'room' && (
+          <div className="mx-auto w-full max-w-md lg:max-w-lg">
+            <GarageRoom
+              game={game}
+              onZone={handleZone}
+              onboardingFocus={step?.target ?? null}
+              inventoryZoneRef={inventoryRef}
+              mapZoneRef={mapRef}
+            />
+            <div className="mt-2 flex items-center gap-2" aria-label="Gaz" data-testid="gaz-card">
+              <GazAvatar className="h-10 w-10" />
+              <p className="min-w-0 text-sm italic leading-snug text-[#efdcbf]" data-testid="gaz-line">“{onboardingActive ? 'Hang on, let me show you round.' : idleLine}”</p>
             </div>
-          )}
-        </section>
-
-        {/* End Day — after the orders, where the day ends. */}
-        <button type="button" onClick={onEndDay} className="btn-ghost mt-3 flex min-h-[56px] w-full items-center justify-center gap-2" data-testid="garage-end-day">
-          End Day {game.day} → Day {game.day + 1}
-        </button>
-        {flash && (
-          <p role="status" className={`mt-2 rounded px-3 py-2 text-sm ${flash.ok ? 'bg-[#2f4a2c]/85 text-[#e3f5dd]' : 'bg-[#5e1b17]/85 text-[#ffd9d4]'}`} data-testid="garage-flash">
-            {flash.text}
-          </p>
+          </div>
         )}
 
-        {/* The Desk — kept resumes from the Hiring Pile, and workers. */}
-        <section
-          ref={deskRef}
-          className={`neon-card mt-3 rounded-xl p-3 ${deskHighlight ? 'onboard-focus' : ''}`}
-          aria-label="The Desk"
-          data-testid="garage-desk"
-        >
-          <h2 className="mb-2 font-serif-baked text-lg font-bold text-[#fbe6cc]">The Desk</h2>
-          <p className="mb-1 text-xs text-[#cbb79b]">Ledger — not yet. The hiring half is real; the ledger and profile stats (bible §9) are not built yet.</p>
-          <p className="text-sm text-[#cbb79b]">
-            {shiftGate.ok
-              ? `Hiring shifts: ${shiftsLeft} left today · ${C.SHIFT_AP_COST} AP a shift · ${game.resumePile.length} resumes in the folder.`
-              : shiftGate.reason}
-          </p>
-          {game.keptResumes.length === 0 && game.workers.length === 0 && (
-            <p className="text-sm text-[#d9c4a6]">
-              No resumes yet — run a hiring shift below and keep the ones worth their day rate.
-            </p>
-          )}
-          {game.keptResumes.length > 0 && (
+        {/* Today tab: compact order rows, the "Last night" summary
+            directly above End Day, End Day pinned at the bottom.
+            Stock lives in the Hud and the Wholesaler panel — the
+            old Stock & cash section was deleted as duplication. */}
+        {visibleTab === 'today' && (
+          <section aria-label="Today's orders" data-testid="garage-orders">
+            {orders.length === 0 && <p className="text-sm text-[#d9c4a6]">No orders today.</p>}
             <ul className="space-y-2">
-              {game.keptResumes.map((r) => (
-                <li key={r.id} className="flex items-center justify-between gap-2 rounded-lg border border-[#4c3420] bg-black/35 p-2.5">
-                  <span className="text-sm">
-                    <strong>{r.name}</strong> · {r.role} · skill {r.skill}/5 · ${r.rate}/day · {r.verdict}
-                  </span>
-                  <button type="button" onClick={() => onHire(r.id)} className="btn-primary min-h-[44px] px-3">
-                    Hire
-                  </button>
+              {orders.map((o) => (
+                <li key={o.id} className="neon-card rounded-xl p-2">
+                  <div className="flex min-h-[44px] items-center gap-2">
+                    <span className="min-w-0 flex-1 truncate font-semibold text-[#fbe6cc]">
+                      {o.customerName} · {o.targetWeight} g {o.kind === 'flour' ? 'loaf' : 'salt bag'} · <span className="font-mono">${o.price}</span>
+                    </span>
+                    {o.status === 'pending' ? (
+                      <button
+                        type="button"
+                        onClick={() => nav(o.kind === 'flour' ? `/minigames/flour?order=${o.id}` : `/minigames/salt?order=${o.id}`)}
+                        className="btn-primary min-h-[44px] shrink-0 px-3"
+                        aria-label={`Bake ${o.customerName}'s order`}
+                      >
+                        Bake it
+                      </button>
+                    ) : (
+                      <span className="shrink-0 font-mono text-[11px] text-[#cbb79b]">{o.status}</span>
+                    )}
+                  </div>
+                  <p className="flex min-h-[44px] flex-wrap items-center gap-x-1 text-xs text-[#cbb79b]">
+                    <button
+                      type="button"
+                      onClick={() => nav(`/map?node=${o.locationId}`)}
+                      className="inline-flex min-h-[44px] items-center font-semibold text-[#e8a33d] underline decoration-dotted underline-offset-2"
+                    >
+                      {o.locationName}
+                    </button>
+                    <span>
+                      · loyalty <span className="font-mono">{game.loyalty[o.regularId] ?? 0}</span> · tells <span className="font-mono">{game.tells[o.regularId] ?? 0}/3</span>
+                    </span>
+                    {o.status !== 'pending' && o.deliveredGrams !== null && (
+                      <span>
+                        · delivered <span className="font-mono">{o.deliveredGrams} g</span> · {o.outcome?.replace('-', ' ')} · earned <span className="font-mono">${o.revenue ?? 0}</span>
+                      </span>
+                    )}
+                  </p>
                 </li>
               ))}
             </ul>
-          )}
-          {game.workers.length > 0 && (
-            <div className="mt-2">
-              <p className="text-sm font-semibold text-[#fbe6cc]">On the payroll:</p>
-              <ul className="mt-1 space-y-1 text-sm text-[#d9c4a6]">
-                {game.workers.map((w) => (
-                  <li key={w.id}>
-                    {w.name} · skill {w.skill}/5 · ${w.rate}/day ·{' '}
-                    {w.stationedAt ? `stationed at ${w.stationedAt}` : 'unstationed — station them from the Map'}
+            {game.daySummary && (
+              <div className="neon-card mt-2 rounded-xl" data-testid="day-summary">
+                <button
+                  type="button"
+                  onClick={() => setSummaryOpen((v) => !v)}
+                  aria-expanded={summaryOpen}
+                  className="flex min-h-[44px] w-full items-center justify-between gap-2 px-3 text-left"
+                >
+                  <span className="font-serif-baked text-base font-bold text-[#fbe6cc]">Last night</span>
+                  <span className="font-mono text-xs text-[#cbb79b]">{summaryOpen ? '▾ hide' : '▸ show'}</span>
+                </button>
+                {summaryOpen && (
+                  <ul className="list-disc border-t border-[#4c3420] px-3 py-2 pl-8 text-sm text-[#d9c4a6]">
+                    {game.daySummary.map((line, i) => (
+                      <li key={i}>{line}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+            <button type="button" onClick={onEndDay} className="btn-ghost mt-2 flex min-h-[56px] w-full items-center justify-center gap-2" data-testid="garage-end-day">
+              End Day {game.day} → Day {game.day + 1}
+            </button>
+            {flashEl}
+          </section>
+        )}
+
+        {/* Desk tab: the whole Desk, no scroll to reach it. */}
+        {visibleTab === 'desk' && (
+          <section
+            ref={deskRef}
+            className={`neon-card rounded-xl p-3 ${deskHighlight ? 'onboard-focus' : ''}`}
+            aria-label="The Desk"
+            data-testid="garage-desk"
+          >
+            <h2 className="mb-2 font-serif-baked text-lg font-bold text-[#fbe6cc]">The Desk</h2>
+            <p className="mb-1 text-xs text-[#cbb79b]">Ledger — not yet. The hiring half is real; the ledger and profile stats (bible §9) are not built yet.</p>
+            <p className="text-sm text-[#cbb79b]">
+              {shiftGate.ok
+                ? `Hiring shifts: ${shiftsLeft} left today · ${C.SHIFT_AP_COST} AP a shift · ${game.resumePile.length} resumes in the folder.`
+                : shiftGate.reason}
+            </p>
+            {game.keptResumes.length === 0 && game.workers.length === 0 && (
+              <p className="text-sm text-[#d9c4a6]">
+                No resumes yet — run a hiring shift below and keep the ones worth their day rate.
+              </p>
+            )}
+            {game.keptResumes.length > 0 && (
+              <ul className="mt-2 space-y-2">
+                {game.keptResumes.map((r) => (
+                  <li key={r.id} className="flex items-center justify-between gap-2 rounded-lg border border-[#4c3420] bg-black/35 p-2">
+                    <span className="min-w-0 text-sm">
+                      <span className="block truncate"><strong>{r.name}</strong> · {r.role}</span>
+                      <span className="block text-xs text-[#cbb79b]">skill <span className="font-mono">{r.skill}/5</span> · <span className="font-mono">${r.rate}</span>/day · {r.verdict}</span>
+                    </span>
+                    <button type="button" onClick={() => onHire(r.id)} className="btn-primary min-h-[44px] shrink-0 px-3">
+                      Hire
+                    </button>
                   </li>
                 ))}
               </ul>
-            </div>
-          )}
-          <button
-            type="button"
-            onClick={() => nav('/minigames/hiring')}
-            disabled={!shiftGate.ok}
-            className="btn-ghost mt-3 min-h-[44px] px-4 disabled:opacity-50"
-          >
-            {shiftGate.ok
-              ? `Run the Hiring Pile · ${C.SHIFT_AP_COST} AP`
-              : 'No hiring shift left today'}
-          </button>
-        </section>
+            )}
+            {game.workers.length > 0 && (
+              <div className="mt-2">
+                <p className="text-sm font-semibold text-[#fbe6cc]">On the payroll:</p>
+                <ul className="mt-1 space-y-1 text-sm text-[#d9c4a6]">
+                  {game.workers.map((w) => (
+                    <li key={w.id}>
+                      {w.name} · skill <span className="font-mono">{w.skill}/5</span> · <span className="font-mono">${w.rate}</span>/day ·{' '}
+                      {w.stationedAt ? `stationed at ${w.stationedAt}` : 'unstationed — station them from the Map'}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={() => nav('/minigames/hiring')}
+              disabled={!shiftGate.ok}
+              className="btn-ghost mt-3 min-h-[44px] w-full px-4 disabled:opacity-50"
+            >
+              {shiftGate.ok
+                ? `Run the Hiring Pile · ${C.SHIFT_AP_COST} AP`
+                : 'No hiring shift left today'}
+            </button>
+            {flashEl}
+          </section>
+        )}
       </main>
 
       {/* Zone panels — Wholesaler, Oven, Hard Rubbish. The sheet
@@ -456,7 +486,7 @@ export default function GarageScreen() {
                 <button
                   type="button"
                   onClick={(e) => { e.stopPropagation(); skip(); }}
-                  className="rounded px-2 py-2 text-sm text-[#cbb79b] underline-offset-2 hover:underline"
+                  className="min-h-[44px] rounded px-3 text-sm text-[#cbb79b] underline-offset-2 hover:underline"
                   data-testid="onboarding-skip"
                 >
                   Skip Intro

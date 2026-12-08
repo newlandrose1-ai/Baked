@@ -410,3 +410,62 @@ See `docs/AUDIT.md` ("Second audit"). Verified in this pass:
   server (BLOCKED as before). Nobody has watched the room at
   360 px (tap targets, panel return path) or on desktop, or
   confirmed the map's new garage return on a real phone.
+
+## Garage tabs — verified 8 Dec 2026 (evening)
+
+First pass of the UX optimisation (spec: `docs/AUDIT-UX-2026-12-08.md`).
+
+- `src/screens/GarageScreen.tsx`: Room | Today | Desk tabs
+  (local `useState`, save shape untouched); "Stock & cash"
+  deleted, its anchors moved to the Hud; "Gaz's Garage" header
+  deleted (duplicated the Hud); dead `pb-28`/`pb-64` padding
+  deleted; "Last night" is a collapsible section directly above
+  End Day (collapsed by default); Desk zone switches to the Desk
+  tab; onboarding forces the Room tab and zone taps are ignored
+  during the walkthrough; "Skip Intro" is 44 px (was ~36 px).
+- `src/components/Hud.tsx`: the single source for
+  day/cash/salt/flour/AP — carries the `garage-inventory`,
+  `garage-salt`, `garage-flour`, `garage-money` anchors now;
+  numbers in JetBrains Mono, labels in the body face.
+- `src/components/GarageRoom.tsx`: anime-isometric finish (cel
+  shading, drop shadows, lamp + oven glow, thicker outlines);
+  zone chips carry a border; same rects, labels, captions,
+  interactions. Zero new raster files.
+- `src/index.css`: `.pixel-bg` — faint 14 px pixel checker over
+  a warm lamp glow, CSS only; the start of the shared
+  page-background language.
+- Tabs carry `garage-tab-room` / `garage-tab-today` /
+  `garage-tab-desk` testids; all preserved anchors verified
+  present (`garage`, `gaz-card`, `garage-inventory`,
+  `garage-map`, `garage-end-day`, `garage-orders`,
+  `garage-desk`, `garage-cat`, `day-summary`, `garage-flash`,
+  `garage-buy-salt`, `garage-buy-flour`).
+- `npm run lint` (`tsc --noEmit`) — **passes**.
+- `npm test` — **70 / 70 tests pass** (unchanged, no tests
+  weakened or deleted).
+- `npm run build` — **passes** (`vite build`, ~480 KB JS, ~92 KB CSS).
+- Built-output check: no root-absolute asset reference
+  (`"/art/`, `"/video/`, `"/assets/`, `href="/`, `src="/`)
+  anywhere in `dist/` — the base-path work survives this pass.
+- Per-tab height estimates at 360 px wide / ~700 px usable
+  viewport (estimated from code, NOT measured on a phone):
+  - Room: Hud ~96 + tab bar ~54 + room 252 + caption ~28 +
+    Gaz line ~56 + page padding ~44 ≈ **~530 px — fits**.
+  - Today: Hud ~96 + tab bar ~54 + 3 order rows ~328 +
+    "Last night" collapsed ~52 + End Day ~64 + padding ~44 ≈
+    **~640 px collapsed — fits**; with "Last night" open
+    (~+96 px) ≈ **~690 px — fits, just**; with the flash
+    showing as well (~+40 px) ≈ **~730 px — over by ~30 px,
+    recorded as a residual risk** (the flash is transient and
+    the summary is user-invoked).
+  - Desk: Hud ~96 + tab bar ~54 + Desk ~230 empty / ~410 with
+    3 resumes + payroll + padding ~44 ≈ **~430 px empty,
+    ~580 px with 3 resumes — fits**; ~700 px with a full
+    folder (5 resumes) + payroll — borderline.
+  - Desktop: the Room tab is capped at max-w-lg (~384 px tall
+    room) instead of scaling to the full 4xl shell.
+- Still NOT browser-verified: no browser here can reach a
+  server (BLOCKED as before). The no-scroll claim, the tab
+  heights above, and the panel return paths have never been
+  watched on a real phone — the live Pages site is the route
+  to a real check.

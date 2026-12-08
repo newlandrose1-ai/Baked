@@ -620,3 +620,81 @@ read, six fixed zone footprints as % rects in config.ts
 - The ledger half of the Desk, the flour-bricking minigame
   (gated behind the unbuilt shelving upgrade), and the Glass
   Palace itself remain unbuilt — all recorded, none faked.
+
+---
+
+## Garage tabs — first pass of the UX optimisation, 8 Dec 2026 (evening)
+
+Spec: `docs/AUDIT-UX-2026-12-08.md` (the whole-slice UX audit).
+The garage was the worst offender (~2.6–3.1 viewports, ~574 words,
+cash/orders triplicated, End Day ~1,400 px down, the "Last night"
+summary above the button just tapped). This pass rebuilds the
+garage as a tabbed single viewport; the other screens (Map, Flour,
+Salt, Hiring) follow screen by screen.
+
+### What changed
+
+- **Tabs under the sticky Hud: Room | Today | Desk** (local
+  `useState`, NOT GameState — the save shape is untouched). One
+  tab at a time, each estimated to fit one phone viewport
+  (~360 px wide, ~700 px usable) with no scrolling.
+  - *Room:* the code-drawn room (same six zone rects and
+    interactions) + Gaz's line as a caption under it. The old
+    "Gaz's Garage" header was deleted — it duplicated the Hud
+    (Day + bakery name) and cost ~100 px on every tab.
+  - *Today:* compact order rows (name · weight · price · Bake
+    it; location link + loyalty/tells on the second line) +
+    "Last night" as a collapsible section directly above End
+    Day (collapsed by default) + End Day at the bottom.
+  - *Desk:* the whole Desk (resumes, payroll, hiring-shift
+    launcher), no scroll to reach it. The Desk zone now switches
+    to this tab (was: scrolled the page ~1,000 px).
+- **"Stock & cash" deleted.** Its numbers already existed in the
+  Hud and the Wholesaler panel; it was pure duplication. The
+  `garage-inventory` anchor — and `garage-salt` / `garage-flour` /
+  `garage-money` — moved to the Hud's stock display.
+- **Dead padding deleted.** `pb-28` / `pb-64` are gone with the
+  scroll. Onboarding's "Skip Intro" is now 44 px (was ~36 px,
+  the game's only tap-target violation).
+- **Onboarding forces the Room tab** while active (both targets
+  are zone buttons there); the scroll-into-view is gone with the
+  scroll. Zone taps are ignored while the walkthrough is active
+  (previously a tap could silently do nothing or leave the garage
+  mid-step). Copy untouched.
+- **Room finish:** anime-isometric — cel shading (light top edge
+  + dark bottom edge per piece), drop shadows under the
+  furniture, lamp glow, oven-door glow, thicker outlines. Same
+  rects, same labels/captions, same interactions, zero new raster
+  files. Zone chips now carry a border so they read as buttons.
+- **Soft pixel background** (`.pixel-bg` in `src/index.css`):
+  a faint 14 px checker over a warm lamp glow, CSS only. This is
+  the start of the shared page-background language; it rolls out
+  screen by screen.
+- **Visual consistency, started here:** one button language
+  (`btn-primary` / `btn-ghost`) throughout the garage; one sheet
+  pattern (`GarageZoneSheet`); type scale Fraunces (display) +
+  Plus Jakarta Sans (body) + JetBrains Mono (numbers only) — the
+  Hud's numbers are now mono. "Baked" is the name everywhere in
+  the garage; no "Bread Dealer" / "Prototype" anywhere.
+- **Desktop:** the Room tab stays a readable column (max-w-lg)
+  instead of scaling the room to the full 4xl shell.
+
+### Verification
+
+- `npm run lint` (`tsc --noEmit`) — **passes**.
+- `npm test` — **70 / 70 tests pass** (unchanged, no tests
+  weakened or deleted).
+- `npm run build` — **passes** (~480 KB JS, ~92 KB CSS).
+- Built-output check: no root-absolute asset reference
+  (`"/art/`, `"/video/`, `"/assets/`, `href="/`, `src="/`)
+  anywhere in `dist/` — the base-path work survives this pass.
+- Per-tab height estimates at 360 px (code estimates, see
+  `docs/VERIFICATION.md`): Room ~530 px, Today ~640 px
+  collapsed (~690 px with "Last night" open), Desk ~430 px empty
+  / ~580 px with 3 resumes. All fit ~700 px; the worst case
+  (Today, summary open + flash showing) is ~730 px and is
+  recorded as a residual risk.
+- Still NOT browser-verified: no browser here can reach a
+  server (BLOCKED as before). The no-scroll claim, the tab
+  heights, and the panel return paths have never been watched on
+  a real phone.
