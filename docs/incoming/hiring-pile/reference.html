@@ -1,0 +1,535 @@
+<title>Hiring Pile</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500&family=Special+Elite&display=swap">
+<style>
+/* Layout: a ledger-green desk with a stack of paper sheets centred. Seconds and kept count sit above, a hairline bar is the clock. Single look by choice. */
+:root{
+  --desk:#1a2b27;
+  --paper:#eef0e8;
+  --ink:#1c2420;
+  --ink-soft:#586360;
+  --hazard:#efc21a;
+  --hazard-ink:#2a2305;
+  --keep:#2f8f5b;
+  --toss:#bf3f2b;
+  --text:#e7ece3;
+  --text-soft:#9aa9a1;
+  --good:#7ad3a0;
+  --bad:#f08c78;
+  --line:rgba(231,236,227,.18);
+  --f-type:'Special Elite','Courier New',monospace;
+  --f-mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;
+  --f-ui:'IBM Plex Sans',system-ui,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{min-height:100%}
+body{
+  margin:0;background:var(--desk);color:var(--text);overflow-x:hidden;
+  font:16px/1.45 var(--f-ui);-webkit-font-smoothing:antialiased;
+  padding-block:14px 24px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--hazard);outline-offset:2px}
+.game{width:100%;max-width:440px;margin-inline:auto;overflow-x:clip}
+.screen{display:flex;flex-direction:column;gap:16px}
+
+/* Start */
+h1{font:400 clamp(44px,14vw,60px)/1 var(--f-type);margin:12px 0 0}
+.lede{margin:0;color:var(--text-soft);max-width:36ch}
+.primary{height:56px;border:0;border-radius:4px;background:var(--hazard);color:var(--hazard-ink);cursor:pointer;font:600 14px var(--f-mono);letter-spacing:.12em;text-transform:uppercase}
+.primary:hover{filter:brightness(1.08)}
+.secondary{height:46px;border:1.5px solid var(--line);border-radius:4px;background:none;cursor:pointer;font:500 13px var(--f-mono);letter-spacing:.1em;text-transform:uppercase}
+.secondary:hover{border-color:var(--hazard)}
+
+/* Play */
+.top{display:flex;align-items:baseline;justify-content:space-between;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+#secs{font-size:30px;font-weight:600;line-height:1}
+#kept{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--text-soft)}
+.bar{height:3px;background:var(--line);border-radius:2px;overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:var(--hazard)}
+.bar i.low{background:var(--bad)}
+.stage{position:relative;height:460px;height:clamp(370px,60svh,520px);margin-bottom:38px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.card{
+  --d:0;--r:0deg;
+  position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:26px;
+  background-color:var(--paper);
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .1 0 0 0 0 .13 0 0 0 0 .12 0 0 0 .08 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  color:var(--ink);border-radius:3px;padding:28px 24px;
+  box-shadow:0 1px 0 #d2d6c9,0 2px 0 #c4c8bb,0 10px 22px rgba(0,0,0,.38);
+  cursor:grab;will-change:transform;
+  transform:translateY(calc(var(--d) * 7px)) rotate(var(--r)) scale(calc(1 - var(--d) * .012));
+  filter:brightness(calc(1 - var(--d) * .035));
+  transition:transform .26s cubic-bezier(.2,.8,.2,1),filter .26s;
+}
+.card.dragging{transition:none;cursor:grabbing}
+.card:not([data-depth="0"])>:not(.stamp){visibility:hidden}
+.name{font:400 38px/1.1 var(--f-type);margin:0}
+.role{margin:6px 0 0;font-size:17px;color:var(--ink-soft)}
+.label{display:block;margin-bottom:8px;font:500 12px var(--f-mono);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-soft)}
+.pips{display:flex;align-items:center;gap:6px;color:var(--ink)}
+.sack{width:38px;height:45px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round;flex:none}
+.sack.on{fill:currentColor}
+.sack:not(.on){opacity:.3}
+.price-wrap{display:flex;align-items:baseline;gap:8px}
+.price{font:600 60px/1 var(--f-mono);font-variant-numeric:tabular-nums;background:var(--hazard);color:var(--hazard-ink);padding:8px 16px;transform:rotate(-1.5deg);box-shadow:0 1px 0 rgba(0,0,0,.28)}
+.per{font:500 17px var(--f-mono);color:var(--ink-soft)}
+.stamp{position:absolute;top:22px;font:400 38px/1 var(--f-type);letter-spacing:.08em;padding:4px 14px;border:3px solid currentColor;border-radius:4px;pointer-events:none;text-transform:uppercase;background:rgba(238,240,232,.88)}
+.stamp.keep{left:18px;color:var(--keep);transform:rotate(-12deg);opacity:var(--k,0)}
+.stamp.toss{right:18px;color:var(--toss);transform:rotate(12deg);opacity:var(--t,0)}
+.actions{display:flex;justify-content:center;gap:40px}
+.btn{width:60px;height:60px;border-radius:50%;border:2px solid;background:transparent;display:grid;place-items:center;cursor:pointer}
+.btn svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.btn.toss{border-color:var(--toss);color:var(--bad)}
+.btn.keep{border-color:var(--keep);color:var(--good)}
+.btn.toss:hover{background:var(--toss);color:#fff}
+.btn.keep:hover{background:var(--keep);color:#fff}
+
+/* Effects: a clone of the decided sheet lives in .fx while it crumples or gets stamped */
+.fx{position:absolute;inset:0;z-index:50;pointer-events:none}
+.fx .card{transition:none;transform:none;filter:none;cursor:default;box-shadow:0 1px 0 #d2d6c9,0 8px 18px rgba(0,0,0,.35)}
+.crease{position:absolute;inset:0;opacity:0;border-radius:3px;background:
+  linear-gradient(115deg,transparent 30%,rgba(0,0,0,.2) 31%,transparent 34%),
+  linear-gradient(35deg,transparent 45%,rgba(255,255,255,.8) 46%,transparent 49%),
+  linear-gradient(160deg,transparent 58%,rgba(0,0,0,.16) 59%,transparent 63%),
+  linear-gradient(80deg,transparent 14%,rgba(0,0,0,.14) 15%,transparent 18%),
+  linear-gradient(60deg,transparent 72%,rgba(255,255,255,.6) 73%,transparent 75%)}
+.stamp-fx{position:absolute;left:50%;top:48%;z-index:3;white-space:nowrap;
+  font:400 64px/1 var(--f-type);letter-spacing:.1em;text-transform:uppercase;
+  color:var(--keep);border:6px solid var(--keep);border-radius:6px;padding:6px 20px;
+  box-shadow:inset 0 0 0 2px rgba(47,143,91,.45);mix-blend-mode:multiply;opacity:0;
+  transform:translate(-50%,-50%) rotate(-14deg)}
+.inkring{position:absolute;left:50%;top:48%;width:220px;height:220px;margin:-110px 0 0 -110px;border-radius:50%;border:3px solid var(--keep);opacity:0;z-index:2}
+
+/* Report */
+.rating{display:flex;align-items:baseline;gap:14px}
+.rating .big{font:600 72px/1 var(--f-mono);color:var(--hazard)}
+.rating .ttl{font:400 26px/1.15 var(--f-type)}
+.rlist{list-style:none;margin:0;padding:0}
+.rrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.r-name{font:400 20px var(--f-type)}
+.r-nums{grid-column:1/-1;display:flex;align-items:center;gap:12px;flex-wrap:wrap;font:500 14px var(--f-mono);font-variant-numeric:tabular-nums}
+.r-nums .pips{color:var(--hazard);gap:2px}
+.r-nums .sack{width:13px;height:16px}
+.chip{align-self:start;font:600 11px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;padding:3px 8px;border-radius:3px;border:1px solid currentColor}
+.chip.steal{color:var(--good);background:rgba(122,211,160,.14)}
+.chip.bargain{color:var(--good)}
+.chip.fair{color:var(--text-soft)}
+.chip.pricey{color:var(--hazard)}
+.chip.ripoff{color:var(--bad)}
+.cta{display:grid;gap:10px}
+
+@media (prefers-reduced-motion:reduce){ .card{transition:none} }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="sack" viewBox="0 0 20 24"><path d="M6.5 1.5h7l-1.3 3.6c3.4 1.5 5.8 4.9 5.8 8.8 0 5-3.7 8.6-8 8.6s-8-3.6-8-8.6c0-3.9 2.4-7.3 5.8-8.8L6.5 1.5z"/></symbol>
+</svg>
+
+<main class="game">
+
+  <section id="start" class="screen">
+    <h1>Hiring Pile</h1>
+    <p class="lede">Ten seconds. Swipe right on people worth their day rate, left on the rest. Whoever you keep is who you're left with.</p>
+    <button type="button" class="primary" id="bStart">Start</button>
+    <button type="button" class="secondary" id="bSound">Sound on</button>
+  </section>
+
+  <section id="play" class="screen" hidden>
+    <div class="top"><span id="secs">10</span><span id="kept">0 kept</span></div>
+    <div class="bar" aria-hidden="true"><i id="barFill"></i></div>
+    <div id="stage" class="stage" role="group" aria-label="Resume pile"></div>
+    <div class="actions">
+      <button type="button" class="btn toss" id="bToss" aria-label="Toss"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <button type="button" class="btn keep" id="bKeep" aria-label="Keep"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
+    </div>
+  </section>
+
+  <section id="report" class="screen" hidden>
+    <div class="rating"><span class="big" id="rRate">0</span><span class="ttl" id="rTitle"></span></div>
+    <ul class="rlist" id="rList"></ul>
+    <div class="cta">
+      <button type="button" class="primary" id="bAgain">Run another shift</button>
+    </div>
+  </section>
+
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var SHIFT_MS = 10000, STACK = 5;
+  var FIRST = ['Marlene','Dev','Tomasz','Imani','Callum','Priya','Ruben','Yuki','Odalys','Femi','Hana','Bram','Soledad','Idris','Nadia','Cormac','Lucia','Anders','Kwame','Maeve','Pilar','Joaquin','Sunniva','Teodor','Rosalind','Emeka','Greta','Mateus','Zainab','Fletcher'];
+  var INITIALS = 'ABCDEFGHJKLMNOPRSTVW';
+  var ROLES = ['Night baker','Warehouse picker','Delivery driver','Pastry assistant','Forklift operator','Line cook','Bookkeeper','Grain mill hand','Market stall hand','Mixer technician','Pharmacy tech','Ex-chemistry teacher','Dock loader','Bread-van driver','Dishwasher'];
+  var REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function $(id) { return document.getElementById(id); }
+  var screens = { start: $('start'), play: $('play'), report: $('report') };
+  var stage = $('stage'), barFill = $('barFill'), secsEl = $('secs'), keptEl = $('kept');
+
+  var state = 'start';
+  var pool = [], stack = [], used = {};
+  var dealt = 0, seen = 0;
+  var tick = null, endAt = 0, pausedLeft = null, drag = null;
+
+  function rnd(a, b) { return Math.floor(a + Math.random() * (b - a + 1)); }
+  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+  function clamp(n, a, b) { return Math.max(a, Math.min(b, n)); }
+  function money(n) { return '$' + n; }
+  function fairRate(skill) { return 30 + skill * 30; }
+  function weightedSkill() {
+    var r = Math.random();
+    return r < 0.14 ? 1 : r < 0.38 ? 2 : r < 0.70 ? 3 : r < 0.90 ? 4 : 5;
+  }
+  function uniqueName() {
+    var n, tries = 0;
+    do { n = pick(FIRST) + ' ' + INITIALS[rnd(0, INITIALS.length - 1)] + '.'; tries++; } while (used[n] && tries < 30);
+    used[n] = true;
+    return n;
+  }
+
+  /* Skill and rate are only loosely linked. Most people are priced roughly by skill with a lot of noise,
+     but some are rare gems (great and almost free), some are duds (useless and expensive),
+     and some are wildcards where skill and price have nothing to do with each other. */
+  function makeResume() {
+    dealt++;
+    var roll = Math.random(), skill, rate;
+    if (roll < 0.08)      { skill = rnd(4, 5); rate = rnd(3, 9) * 5; }
+    else if (roll < 0.16) { skill = rnd(1, 2); rate = rnd(30, 40) * 5; }
+    else if (roll < 0.34) { skill = rnd(1, 5); rate = rnd(4, 40) * 5; }
+    else                  { skill = weightedSkill(); rate = Math.round(fairRate(skill) * (0.45 + Math.random() * 1.3) / 5) * 5; }
+    rate = clamp(rate, 15, 200);
+    return { id: dealt, name: uniqueName(), role: pick(ROLES), skill: skill, rate: rate, fair: fairRate(skill) };
+  }
+  function pips(n) {
+    var s = '';
+    for (var i = 0; i < 5; i++) s += '<svg class="sack' + (i < n ? ' on' : '') + '" aria-hidden="true"><use href="#sack"/></svg>';
+    return '<span class="pips" role="img" aria-label="Skill ' + n + ' of 5">' + s + '</span>';
+  }
+  function buildCard(d) {
+    var el = document.createElement('article');
+    el.className = 'card';
+    el.setAttribute('aria-label', d.name + ', skill ' + d.skill + ' of 5, ' + money(d.rate) + ' a day');
+    el.innerHTML =
+      '<div class="stamp keep">Keep</div><div class="stamp toss">Toss</div>' +
+      '<div><h2 class="name">' + d.name + '</h2><p class="role">' + d.role + '</p></div>' +
+      '<div><span class="label">Skill</span>' + pips(d.skill) + '</div>' +
+      '<div><span class="label">Day rate</span><span class="price-wrap"><span class="price">' + money(d.rate) + '</span><span class="per">/day</span></span></div>';
+    return el;
+  }
+
+  /* Sound: everything is synthesised with Web Audio, so there are no files to load.
+     The audio context is created on the Start tap because browsers block sound until a tap. */
+  var AC = window.AudioContext || window.webkitAudioContext;
+  var actx = null, master = null, noiseBuf = null, soundOn = true;
+  function unlockAudio() {
+    if (!AC) return;
+    try {
+      if (!actx) {
+        actx = new AC();
+        master = actx.createGain();
+        master.gain.value = 0.9;
+        master.connect(actx.destination);
+        var len = actx.sampleRate;
+        noiseBuf = actx.createBuffer(1, len, actx.sampleRate);
+        var ch = noiseBuf.getChannelData(0);
+        for (var i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+      }
+      if (actx.state === 'suspended') actx.resume();
+    } catch (e) { actx = null; }
+  }
+  function canPlay() { return soundOn && actx && actx.state !== 'closed'; }
+  function noise(when, dur, type, freq, q, peak, attack) {
+    var src = actx.createBufferSource();
+    src.buffer = noiseBuf;
+    var f = actx.createBiquadFilter();
+    f.type = type; f.frequency.value = freq; f.Q.value = q || 1;
+    var g = actx.createGain();
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.exponentialRampToValueAtTime(peak, when + (attack || 0.003));
+    g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    src.connect(f); f.connect(g); g.connect(master);
+    src.start(when, Math.random() * 0.5, dur + 0.05);
+    return f;
+  }
+  function tone(when, f0, f1, dur, peak, type) {
+    var o = actx.createOscillator();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(f0, when);
+    o.frequency.exponentialRampToValueAtTime(f1, when + dur);
+    var g = actx.createGain();
+    g.gain.setValueAtTime(peak, when);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    o.connect(g); g.connect(master);
+    o.start(when); o.stop(when + dur + 0.02);
+  }
+  /* Scrunch, then a throw landing in a metal bin: low thunk, tinny clank, paper settling */
+  function sfxToss() {
+    if (!canPlay()) return;
+    var t = actx.currentTime + 0.005, i;
+    for (i = 0; i < 9; i++) {
+      noise(t + i * 0.026 + Math.random() * 0.014, 0.03 + Math.random() * 0.03, 'bandpass', 2200 + Math.random() * 3800, 1.4, 0.16 + Math.random() * 0.14, 0.002);
+    }
+    var b = t + 0.32;
+    tone(b, 150, 55, 0.2, 0.55, 'sine');
+    noise(b, 0.08, 'lowpass', 700, 0.7, 0.35, 0.002);
+    [330, 517, 811].forEach(function (f, k) {
+      tone(b + 0.004, f * (1 + Math.random() * 0.04), f * 0.97, 0.28 + k * 0.04, 0.05, 'square');
+    });
+    noise(b + 0.1, 0.12, 'bandpass', 3200, 1.2, 0.05, 0.004);
+  }
+  /* Rubber stamp thud, then a paper swipe sweeping up in pitch */
+  function sfxKeep() {
+    if (!canPlay()) return;
+    var t = actx.currentTime + 0.11;
+    tone(t, 130, 42, 0.16, 0.9, 'sine');
+    noise(t, 0.07, 'lowpass', 1100, 0.7, 0.5, 0.001);
+    noise(t, 0.025, 'bandpass', 2600, 1.5, 0.22, 0.001);
+    tone(t, 420, 200, 0.05, 0.1, 'triangle');
+    var s = actx.currentTime + 0.23;
+    var f = noise(s, 0.22, 'bandpass', 900, 0.9, 0.26, 0.05);
+    f.frequency.setValueAtTime(900, s);
+    f.frequency.exponentialRampToValueAtTime(5200, s + 0.2);
+  }
+
+  /* The stack of sheets: each one under the top sheet sits a little lower and a little crooked */
+  function layout() {
+    stack.forEach(function (c, i) {
+      c.el.dataset.depth = i;
+      c.el.style.zIndex = String(20 - i);
+      c.el.style.setProperty('--d', i);
+      c.el.style.setProperty('--r', (i === 0 ? 0 : c.rot) + 'deg');
+    });
+  }
+  function fillStack() {
+    while (stack.length < STACK) {
+      var d = makeResume(), el = buildCard(d);
+      stage.appendChild(el);
+      stack.push({ d: d, el: el, rot: (Math.random() * 2.6 - 1.3) });
+    }
+    layout();
+  }
+  function resetTop(el) {
+    el.classList.remove('dragging');
+    el.style.transform = '';
+    el.style.removeProperty('--k');
+    el.style.removeProperty('--t');
+  }
+  function moveTop(el, dx, dy) {
+    el.style.transform = 'translate(' + dx + 'px,' + (dy * 0.3) + 'px) rotate(' + (dx / 18) + 'deg)';
+    el.style.setProperty('--k', String(clamp(dx / 90, 0, 1)));
+    el.style.setProperty('--t', String(clamp(-dx / 90, 0, 1)));
+  }
+
+  /* Effects. The decided sheet is cloned into a wrapper that keeps its dragged position. */
+  function makeFx(el) {
+    var w = document.createElement('div');
+    w.className = 'fx';
+    w.style.transform = el.style.transform;
+    stage.appendChild(w);
+    return w;
+  }
+  function cloneCard(el, dir) {
+    var c = el.cloneNode(true);
+    c.removeAttribute('style');
+    c.className = 'card';
+    c.dataset.depth = '0';
+    c.style.setProperty(dir === 'keep' ? '--k' : '--t', dir === 'keep' ? '0' : '1');
+    return c;
+  }
+  function crumple(el) {
+    var w = makeFx(el), c = cloneCard(el, 'toss');
+    var cr = document.createElement('div');
+    cr.className = 'crease';
+    c.appendChild(cr);
+    w.appendChild(c);
+    var P0 = 'polygon(0% 0%,50% 0%,100% 0%,100% 50%,100% 100%,50% 100%,0% 100%,0% 50%)';
+    var P1 = 'polygon(5% 4%,48% 10%,95% 2%,90% 47%,97% 93%,52% 87%,3% 96%,9% 52%)';
+    var P2 = 'polygon(18% 14%,47% 22%,80% 10%,76% 46%,84% 78%,50% 72%,20% 84%,24% 50%)';
+    var a = c.animate([
+      { transform: 'none', clipPath: P0, opacity: 1, offset: 0 },
+      { transform: 'scale(.82) rotate(-7deg)', clipPath: P1, opacity: 1, offset: 0.4 },
+      { transform: 'translate(-40%,10%) scale(.34) rotate(-26deg)', clipPath: P2, opacity: 1, offset: 0.72 },
+      { transform: 'translate(-58%,62%) scale(.26) rotate(-48deg)', clipPath: P2, opacity: 0, offset: 1 }
+    ], { duration: 420, easing: 'cubic-bezier(.4,0,.8,.6)', fill: 'forwards' });
+    cr.animate([{ opacity: 0 }, { opacity: 1, offset: 0.35 }, { opacity: 1 }], { duration: 420, fill: 'forwards' });
+    a.onfinish = function () { if (w.parentNode) w.parentNode.removeChild(w); };
+  }
+  /* Stamp slams onto the sheet, the sheet jolts, then it is swiped off to the right */
+  function stampKeep(el) {
+    var w = makeFx(el), c = cloneCard(el, 'keep');
+    var ring = document.createElement('div');
+    ring.className = 'inkring';
+    var st = document.createElement('div');
+    st.className = 'stamp-fx';
+    st.textContent = 'Kept';
+    c.appendChild(ring);
+    c.appendChild(st);
+    w.appendChild(c);
+    st.animate([
+      { opacity: 0, transform: 'translate(-50%,-50%) rotate(-14deg) scale(2.6)' },
+      { opacity: 0.92, transform: 'translate(-50%,-50%) rotate(-14deg) scale(1)' }
+    ], { duration: 110, easing: 'cubic-bezier(.5,0,.9,.6)', fill: 'forwards' });
+    ring.animate([
+      { opacity: 0.4, transform: 'scale(.5)' },
+      { opacity: 0, transform: 'scale(1.5)' }
+    ], { duration: 300, delay: 100, easing: 'ease-out', fill: 'both' });
+    var a = c.animate([
+      { transform: 'none', opacity: 1, offset: 0 },
+      { transform: 'translateY(4px) scale(.992)', opacity: 1, offset: 0.12 },
+      { transform: 'none', opacity: 1, offset: 0.25 },
+      { transform: 'translate(125%,-7%) rotate(9deg)', opacity: 0.9, offset: 1 }
+    ], { duration: 400, delay: 120, easing: 'cubic-bezier(.5,0,.8,.5)', fill: 'both' });
+    a.onfinish = function () { if (w.parentNode) w.parentNode.removeChild(w); };
+  }
+
+  function decide(dir) {
+    if (state !== 'play') return;
+    var top = stack[0];
+    if (!top) return;
+    seen++;
+    if (dir === 'keep') {
+      pool.push(top.d);
+      if (!REDUCED) stampKeep(top.el);
+      sfxKeep();
+    } else {
+      if (!REDUCED) crumple(top.el);
+      sfxToss();
+    }
+    stack.shift();
+    top.el.parentNode.removeChild(top.el);
+    fillStack();
+    keptEl.textContent = pool.length + ' kept';
+  }
+
+  stage.addEventListener('pointerdown', function (e) {
+    if (state !== 'play' || drag) return;
+    var top = stack[0];
+    if (!top || !top.el.contains(e.target)) return;
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0, t: performance.now() };
+    top.el.classList.add('dragging');
+    try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  stage.addEventListener('pointermove', function (e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    var top = stack[0];
+    if (!top) return;
+    drag.dx = e.clientX - drag.x;
+    drag.dy = e.clientY - drag.y;
+    moveTop(top.el, drag.dx, drag.dy);
+  });
+  function endDrag(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    var top = stack[0], dx = drag.dx, v = dx / Math.max(1, performance.now() - drag.t);
+    drag = null;
+    if (!top) return;
+    var need = Math.max(80, stage.clientWidth * 0.22);
+    var go = Math.abs(dx) > need || (Math.abs(v) > 0.6 && Math.abs(dx) > 36);
+    if (go) { top.el.classList.remove('dragging'); decide(dx > 0 ? 'keep' : 'toss'); }
+    else { resetTop(top.el); }
+  }
+  stage.addEventListener('pointerup', endDrag);
+  stage.addEventListener('pointercancel', endDrag);
+
+  $('bToss').addEventListener('click', function () { decide('toss'); });
+  $('bKeep').addEventListener('click', function () { decide('keep'); });
+  document.addEventListener('keydown', function (e) {
+    if (state !== 'play') return;
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { e.preventDefault(); decide('toss'); }
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { e.preventDefault(); decide('keep'); }
+  });
+
+  /* Ten second clock */
+  function onTick() {
+    if (state !== 'play' || document.hidden) return;
+    var left = Math.max(0, endAt - performance.now());
+    barFill.style.width = (left / SHIFT_MS * 100) + '%';
+    barFill.classList.toggle('low', left < 3000);
+    secsEl.textContent = String(Math.ceil(left / 1000));
+    if (left <= 0) {
+      state = 'ending';
+      if (drag) { var t = stack[0]; if (t) resetTop(t.el); drag = null; }
+      setTimeout(endShift, 600);
+    }
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (state !== 'play') return;
+    if (document.hidden) { pausedLeft = endAt - performance.now(); }
+    else if (pausedLeft !== null) { endAt = performance.now() + pausedLeft; pausedLeft = null; }
+  });
+
+  function show(name) {
+    Object.keys(screens).forEach(function (k) { screens[k].hidden = k !== name; });
+    window.scrollTo(0, 0);
+  }
+  function startShift() {
+    unlockAudio();
+    pool = []; stack = []; used = {};
+    dealt = 0; seen = 0; drag = null; pausedLeft = null;
+    stage.innerHTML = '';
+    clearInterval(tick);
+    state = 'play';
+    show('play');
+    fillStack();
+    keptEl.textContent = '0 kept';
+    secsEl.textContent = '10';
+    barFill.style.width = '100%';
+    barFill.classList.remove('low');
+    endAt = performance.now() + SHIFT_MS;
+    tick = setInterval(onTick, 50);
+  }
+
+  function ratingTitle(r) {
+    return r < 20 ? 'Skeleton crew' : r < 40 ? 'Warm bodies' : r < 60 ? 'Reliable crew' : r < 80 ? 'Sharp eye' : 'Golden crew';
+  }
+  var VERDICT = { steal: 'Steal', bargain: 'Bargain', fair: 'Fair', pricey: 'Pricey', ripoff: 'Rip-off' };
+  function buildReport() {
+    var items = pool.map(function (d) {
+      var m = d.rate / d.fair;
+      var verdict = m <= 0.5 ? 'steal' : m <= 0.85 ? 'bargain' : m <= 1.15 ? 'fair' : m <= 1.5 ? 'pricey' : 'ripoff';
+      var score = d.skill * 12 + clamp((d.fair - d.rate) / d.fair, -1, 0.7) * 50;
+      return Object.assign({}, d, { verdict: verdict, score: score });
+    });
+    var sum = items.reduce(function (s, i) { return s + i.score; }, 0);
+    var rating = clamp(Math.round(sum / (4 * 80) * 100), 0, 100);
+    return { seen: seen, pool: items, rating: rating, title: ratingTitle(rating) };
+  }
+  function renderReport(r) {
+    $('rRate').textContent = r.rating;
+    $('rTitle').textContent = r.title;
+    $('rList').innerHTML = r.pool.length ? r.pool.map(function (d) {
+      return '<li class="rrow"><span class="r-name">' + d.name + '</span>' +
+        '<span class="chip ' + d.verdict + '">' + VERDICT[d.verdict] + '</span>' +
+        '<div class="r-nums">' + pips(d.skill) + '<span>' + money(d.rate) + '/day</span></div></li>';
+    }).join('') : '<li class="rrow"><span class="r-name">Nobody made the cut.</span></li>';
+  }
+
+  /* Hook for the full game: runs when the ten seconds are up. report.pool is the list of
+     recruits you kept: { name, role, skill (1-5), rate (day cost), fair, verdict }.
+     Store it as today's recruit pool and let the map nodes draw from it. */
+  function onShiftEnd(report) { /* gameState.recruitPool = report.pool; */ }
+
+  function endShift() {
+    if (state === 'report' || state === 'start') return;
+    clearInterval(tick);
+    state = 'report';
+    var r = buildReport();
+    renderReport(r);
+    show('report');
+    onShiftEnd(r);
+  }
+
+  $('bStart').addEventListener('click', startShift);
+  $('bAgain').addEventListener('click', startShift);
+  $('bSound').addEventListener('click', function () {
+    soundOn = !soundOn;
+    this.textContent = soundOn ? 'Sound on' : 'Sound off';
+  });
+  show('start');
+})();
+</script>
