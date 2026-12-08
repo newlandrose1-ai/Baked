@@ -473,7 +473,67 @@ the tests re-run. It holds:
   fixes above are confirmed in the built CSS, but no one has
   watched them render.
 - Wesley Tell 3 / Nigel Tell 3, Instinct/heat, loans, sourdough,
-  Glass Palace, Auto Farm economy, sting wiring, save-format
-  unification, Tony/Nigel portraits, sprite transparency, Gav
-  vs Gaz, launch replay for returning players — all still open,
-  as before. None of them blocks the slice.
+  Glass Palace, Auto Farm economy, sting wiring, Tony/Nigel
+  portraits, sprite transparency, Gav vs Gaz — all still open,
+  as before. None of them blocks the slice. (Save-format
+  unification and launch replay for returning players were
+  resolved in the slice-tightening pass below.)
+
+## Fifth audit — slice tightening — 8 Dec 2026 (evening)
+
+Small safe fixes only; no new systems. 70/70 tests pass (61
+before + 9 new), lint and build pass.
+
+- **Save unification (OPEN-QUESTIONS #10) — RESOLVED.** The
+  `.baked.json` file is now a version-2 envelope around the live
+  store: `{app:'baked', version:2, name, createdAt,
+  data:{game, settings}}`, where `game` is the exact GameState
+  shape localStorage holds. "Save current" in the Menu's Load
+  dialog downloads the live bakery (always available now, not
+  only after a New Bake); "Open file…" imports one back in,
+  including its sound settings, and the Menu's "save found" line
+  refreshes after an import. localStorage stays the live save.
+  Version-1 settings-only files are refused as an older version.
+- **Corrupt-save safety.** `isValidGameState` (store.ts) strictly
+  checks the stored shape — every field present and the right
+  type, with element checks on the arrays the screens lean on.
+  A localStorage save that fails it is cleared and the game
+  resets cleanly to a fresh day 1 instead of crashing or loading
+  half-broken. A `.baked.json` import that fails it is refused
+  and the live state is left untouched. A file with
+  wrong-shaped sound settings still loads, with default
+  settings. Tested: round-trips, v1/wrong-app/corrupt/damaged
+  refusals, bad-import-leaves-state-alone.
+- **Launch skip for returning players (OPEN-QUESTIONS #19) —
+  RESOLVED.** `hasProgress(game)` (store.ts) is true once
+  anything has actually happened — day > 1, AP spent, money or
+  stock moved, anything scouted, served or hired. App.tsx runs
+  the launch sequence only when the save has no progress, so a
+  player with a bakery going lands straight on the Menu; a
+  fresh player still sees the intro, and every step stays
+  tap-to-skip. The Menu's "save found" line now uses the same
+  shared check instead of its own inline version.
+- **Honest stubs.** The in-game tell displays were checked:
+  Garage and Map show only "tells N/3" counts, and the unlock
+  flashes name the tell without describing an effect — except
+  Wesley Tell 3, whose unlock implied a new power. It now says
+  plainly in the unlock message that the Third Eye is open but
+  there is no Instinct meter in the game yet, so the tell waits
+  for now. No Instinct, heat, Bread Police or Auto Farm system
+  was built; no stings were wired (the sting list still needs
+  Hamish's call, OPEN-QUESTIONS #15). Nigel Tell 3's unlock
+  message already describes exactly what happens (a free
+  reveal), and Wesley Tell 2's unlock promises nothing, so
+  neither needed a wording change.
+
+### Still not done
+
+- No browser play-through exists for any of this — same BLOCKED
+  status as before (no browser here can reach the dev server;
+  tunnels blocked). The slice is verified by code, tests, lint
+  and build only.
+- Wesley Tell 3 / Nigel Tell 3 (as systems, not wording),
+  Instinct/heat, loans, sourdough, Glass Palace, Auto Farm
+  economy, sting wiring, Tony/Nigel portraits, sprite
+  transparency, Gav vs Gaz — all still open. None of them
+  blocks the slice.

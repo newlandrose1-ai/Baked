@@ -92,11 +92,19 @@
    settlement owner is `engine.settleOrder` in `src/game/engine.ts`.
    All three minigames report into it.
 
-10. **Save system — PARTLY RESOLVED 8 Dec 2026 (audit).** The store
-    now persists to localStorage (`baked-save-v1`) on every change.
-    The Menu's `.baked.json` download/upload is a separate older
-    format and is still not wired to this store. Is `.baked.json`
-    the save format going forward, or does localStorage replace it?
+10. **Save system — RESOLVED 8 Dec 2026 (slice tightening).**
+    localStorage (`baked-save-v1`) stays the live save. The Menu's
+    `.baked.json` download/upload is now wired to the same live
+    store: the file is a version-2 envelope (`{app:'baked',
+    version:2, name, createdAt, data:{game, settings}}`) carrying
+    the exact GameState shape localStorage holds. "Save current"
+    downloads the live bakery; "Open file…" imports one back in
+    (settings included). A corrupt, wrong-app or wrong-version
+    file is refused with a clear on-screen message, never
+    half-loaded; a version-1 settings-only file is refused as an
+    older version. A corrupt localStorage save resets cleanly to
+    a fresh day 1 instead of crashing. Covered by tests in
+    `src/game/engine.test.ts`.
 
 11. **Deployment 1.** The bible notes a previous handover reported
     "Deployment 1" as built and tested, but that report "has not been
@@ -144,13 +152,15 @@
     character is canonical? The poses overlap heavily — three
     different "front" poses for each character, for example.
 
-19. **Launch sequence replay.** A save system exists now
-    (localStorage), but the sequence still plays on every launch.
-    Should returning players skip straight to the Menu/Garage, or
-    still see the intro? (8 Dec 2026: the sequence now lands on
-    the Menu — the title scene — rather than straight in the
-    Garage, so a returning player at least lands on the title
-    screen. The skip question itself is still open.)
+19. **Launch sequence replay — RESOLVED 8 Dec 2026 (slice
+    tightening).** Returning players skip it: App.tsx runs the
+    sequence only when the save has no real progress
+    (`hasProgress` in `src/game/store.ts` — day > 1, AP spent,
+    money/stock moved, anything scouted, served or hired). A
+    player with a bakery going lands straight on the Menu; a
+    fresh player still sees the intro, and every step stays
+    tap-to-skip as before. Covered by `hasProgress` tests in
+    `src/game/engine.test.ts`.
 
 12. **Google AI Studio bridge.** Bible §13: development is focused on
     the in-house Abacus build; the discarded Google AI Studio bridge

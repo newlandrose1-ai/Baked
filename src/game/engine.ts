@@ -306,6 +306,12 @@ export function settleOrder(
   ];
   if (wesleyFree) parts.push("Wesley's Third Eye: two for the price of one — no AP spent.");
   if (newTells > tells) parts.push(`Tell ${newTells} unlocked for ${order.customerName}!`);
+  // Wesley Tell 3 is unlocked but has no effect yet — there is no
+  // Instinct meter in the slice. Say so plainly in the unlock
+  // message instead of letting it promise a power that isn't there.
+  if (regular?.id === 'wesley' && tells < 3 && newTells >= 3) {
+    parts.push('The Third Eye is open, but there is no Instinct meter in the game yet — so this tell waits for now.');
+  }
   if (tell3Note) parts.push(tell3Note.trim());
   if (tonyNote) parts.push(tonyNote);
 

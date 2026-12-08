@@ -322,3 +322,27 @@ See `docs/AUDIT.md` ("Second audit"). Verified in this pass:
   server at 127.0.0.1:3000; tunnels blocked) — not failed, and
   not re-attempted for this pass. The `.font-display` / `.plate` /
   `.text-paper` fixes are confirmed in the built CSS only.
+
+## Slice tightening — verified 8 Dec 2026 (evening)
+
+- `npm run lint` (`tsc --noEmit`) — **passes**.
+- `npm test` — **70 / 70 tests pass** (node:test via tsx): 27 Salt
+  Bagging plus 43 engine tests (34 before + 9 new). No tests were
+  weakened or deleted. The 9 new tests: save-shape validation
+  (accept/reject), stored-save round-trip and corrupt cases,
+  `hasProgress` (fresh vs played), `.baked.json` export/parse
+  round-trip, refusal of v1/wrong-app/corrupt/damaged files,
+  wrong-shaped settings falling back to defaults,
+  `importGameState` applying a valid save and refusing a bad
+  one without touching live state, and the Wesley Tell 3 unlock
+  message naming the missing Instinct meter.
+- `npm run build` — **passes** (`vite build`, ~463 KB JS, ~92 KB CSS).
+- Save unification and launch skip were verified by the tests
+  above, not by a browser run: the Menu's Load dialog wiring,
+  the launch-sequence skip for a save with progress, and the
+  corrupt-save reset path are code + test verified only.
+- Still NOT browser-verified: same BLOCKED status as before —
+  no browser here can reach the dev server; tunnels blocked.
+  In particular nobody has watched a `.baked.json` download/
+  upload round-trip, a returning-player launch skip, or a
+  corrupt-save reset happen on a real phone.

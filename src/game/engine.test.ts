@@ -16,8 +16,9 @@ import {
   startShift,
   stationWorker,
 } from './engine.ts';
-import { generateOrders, initialGameState } from './store.ts';
+import { generateOrders, hasProgress, initialGameState, isValidGameState, parseStoredSave, store } from './store.ts';
 import type { ActionResult, GameState } from './store.ts';
+import { DEFAULT_SETTINGS, exportSaveFile, parseSaveFile } from '../lib/menu-config.ts';
 import type { KeptRecruit, Resume, ShiftReport } from '../minigames/hiring-pile/types.ts';
 
 // The engine is pure over GameState: actions take a state and return
@@ -524,4 +525,125 @@ test('end to end: shift → kept pool → hire → station at the Recruit Locati
   // ...and tomorrow's shift is available again, with a topped-up folder.
   assert.equal(canStartShift(next).ok, true);
   assert.equal(next.shiftsToday, 0);
+});
+
+// --- Save unification, launch skip, corrupt-save safety (8 Dec 2026,
+// slice tightening) ---
+// These touch the store singleton, unlike the pure engine tests
+// above — the import test resets it afterwards.
+
+test('isValidGameState accepts a fresh day-1 state', () => {
+  assert.equal(isValidGameState(fresh()), true);
+});
+
+test('isValidGameState rejects wrong-shaped saves', () => {
+  const bad: unknown[] = [
+    null,
+    'nope',
+    42,
+    [],
+    {},
+    { ...fresh(), day: '3' },
+    { ...fresh(), day: 0 },
+    { ...fresh(), money: Number.NaN },
+    { ...fresh(), orders: 'nope' },
+    { ...fresh(), orders: [{ id: 1 }] },
+    { ...fresh(), loyalty: [] },
+    { ...fresh(), daySummary: 'x' },
+    { ...fresh(), speakerFound: 'yes' },
+    { ...fresh(), resumePile: null },
+    { ...fresh(), workers: [{ name: 'No id' }] },
+  ];
+  for (const b of bad) assert.equal(isValidGameState(b), false);
+});
+
+test('parseStoredSave round-trips a valid save and returns null for corrupt ones', () => {
+  const round = parseStoredSave(JSON.stringify(fresh()));
+  assert.ok(round);
+  assert.equal(round.day, 1);
+  assert.equal(round.money, 50);
+  assert.equal(parseStoredSave(null), null);
+  assert.equal(parseStoredSave(''), null);
+  assert.equal(parseStoredSave('not json {'), null);
+  assert.equal(parseStoredSave(JSON.stringify({ ...fresh(), orders: 'nope' })), null);
+  assert.equal(parseStoredSave(JSON.stringify({ app: 'baked' })), null);
+});
+
+test('hasProgress is false on a fresh bake and true once anything happens', () => {
+  assert.equal(hasProgress(fresh()), false);
+  assert.equal(hasProgress(apply(fresh(), buySalt(fresh()))), true);
+  assert.equal(hasProgress(apply(fresh(), scoutLocation(fresh(), 'leopolds-bakery'))), true);
+  assert.equal(hasProgress(apply(fresh(), endDay(fresh(), () => 0))), true);
+  assert.equal(hasProgress({ ...fresh(), money: 60 }), true);
+});
+
+test('a .baked.json file round-trips through export and parse', () => {
+  const file = exportSaveFile(fresh(), DEFAULT_SETTINGS);
+  assert.equal(file.app, 'baked');
+  assert.equal(file.version, 2);
+  assert.equal(file.name, 'My Bakery');
+  const back = parseSaveFile(JSON.stringify(file));
+  assert.equal(back.data.game.day, 1);
+  assert.equal(back.data.game.money, 50);
+  assert.equal(back.data.settings.sfx, 70);
+});
+
+test('parseSaveFile refuses v1 files, wrong apps, corrupt JSON and damaged game data', () => {
+  const v1 = {
+    app: 'baked',
+    version: 1,
+    name: 'Old',
+    createdAt: new Date().toISOString(),
+    data: { settings: DEFAULT_SETTINGS },
+  };
+  assert.throws(() => parseSaveFile(JSON.stringify(v1)), /older version/);
+  const wrongApp = exportSaveFile(fresh(), DEFAULT_SETTINGS);
+  (wrongApp as unknown as Record<string, unknown>).app = 'other';
+  assert.throws(() => parseSaveFile(JSON.stringify(wrongApp)), /isn't a Baked save/);
+  assert.throws(() => parseSaveFile('not json {'), /isn't a Baked save/);
+  const damaged = exportSaveFile(fresh(), DEFAULT_SETTINGS);
+  (damaged.data as unknown as Record<string, unknown>).game = {
+    ...fresh(),
+    orders: 'nope',
+  };
+  assert.throws(() => parseSaveFile(JSON.stringify(damaged)), /damaged/);
+});
+
+test('a file with wrong-shaped settings still loads, with default settings', () => {
+  const file = exportSaveFile(fresh(), DEFAULT_SETTINGS);
+  (file.data as unknown as Record<string, unknown>).settings = { music: 'loud' };
+  const back = parseSaveFile(JSON.stringify(file));
+  assert.deepEqual(back.data.settings, DEFAULT_SETTINGS);
+});
+
+test('importGameState applies a valid save to the store and refuses a bad one', () => {
+  const imported = { ...fresh(), money: 123, bakeryName: 'Imported Loaf' };
+  const result = store.importGameState(imported);
+  assert.equal(result.ok, true);
+  assert.equal(store.getState().money, 123);
+  assert.equal(store.getState().bakeryName, 'Imported Loaf');
+  const bad = store.importGameState({ ...fresh(), money: 'lots' });
+  assert.equal(bad.ok, false);
+  // The live state is untouched by the refused import.
+  assert.equal(store.getState().money, 123);
+  store.reset();
+  assert.equal(store.getState().money, 50);
+});
+
+test('Wesley Tell 3 unlock says plainly it waits on the Instinct meter', () => {
+  const game: GameState = {
+    ...fresh(),
+    day: 10,
+    orders: generateOrders(10),
+    loyalty: { wesley: 85, tony: 0, nigel: 0 },
+    tells: { wesley: 2, tony: 0, nigel: 0 },
+  };
+  const order = game.orders.find((o) => o.regularId === 'wesley');
+  assert.ok(order);
+  const result = settleOrder(game, order.id, order.targetWeight, noProc);
+  assert.equal(result.ok, true);
+  const after = apply(game, result);
+  assert.equal(after.tells.wesley, 3);
+  assert.match(result.message ?? '', /Tell 3 unlocked for Wesley/);
+  assert.match(result.message ?? '', /Instinct meter/);
 });

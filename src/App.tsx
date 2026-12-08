@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { BrowserRouter, Link, Route, Routes, useNavigate } from 'react-router-dom';
 import LaunchSequence from './components/LaunchSequence.tsx';
 import { settleShift } from './game/engine.ts';
-import { store } from './game/store.ts';
+import { hasProgress, store } from './game/store.ts';
 import GarageScreen from './screens/GarageScreen.tsx';
 import MenuScreen from './screens/Menu.tsx';
 import WorldMapScreen from './screens/WorldMap.tsx';
@@ -38,9 +38,13 @@ function AppShell() {
   // the closed-garage title scene — whose garage exterior is the
   // player's own way in: tapping it plays the door-open transition
   // into the Garage. `replace` so the back button does not replay
-  // the intro. Deep links skip the sequence. See
-  // docs/ARCHITECTURE.md ("Opening flow").
-  const [runSeq] = useState(() => window.location.pathname === '/');
+  // the intro. Deep links skip the sequence. Returning players skip
+  // it too: if the save has real progress, land straight on the
+  // Menu (docs/OPEN-QUESTIONS.md #19). Fresh players still see it.
+  // See docs/ARCHITECTURE.md ("Opening flow").
+  const [runSeq] = useState(
+    () => window.location.pathname === '/' && !hasProgress(store.getState()),
+  );
   const [seqDone, setSeqDone] = useState(false);
   if (runSeq && !seqDone) {
     return (

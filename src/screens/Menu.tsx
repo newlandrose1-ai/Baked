@@ -20,16 +20,20 @@
  * ones, unchanged except that New Bake now resets the live store
  * to a fresh day 1 before naming the bakery — before this fix it
  * only set the name and kept whatever progress was saved.
- * The `.baked.json` download/upload is still the older format and
- * is not wired to the live store (docs/OPEN-QUESTIONS.md #10).
+ * The `.baked.json` download/upload is wired to the live store
+ * (docs/OPEN-QUESTIONS.md #10, resolved 8 Dec 2026): "Save
+ * current" downloads the live save, "Open file…" loads one back
+ * in. A damaged or wrong-version file is refused with a message,
+ * never half-loaded.
  */
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import GarageDoorTransition from "@/components/GarageDoorTransition";
 import { setBakeryName } from "@/game/engine";
-import { store } from "@/game/store";
+import { hasProgress, store } from "@/game/store";
 import {
   DEFAULT_SETTINGS,
+  exportSaveFile,
   parseSaveFile,
   type MenuId,
   type SaveFile,
@@ -71,10 +75,11 @@ export default function MenuScreen() {
   const [doorOpening, setDoorOpening] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const mainRef = useRef<HTMLElement>(null);
-  // The live save, read once for the "save found" line. The door
-  // itself is the way back in — new or continuing.
-  const [save] = useState(() => store.getState());
-  const hasSave = save.day > 1 || save.money !== 50 || save.scouted.length > 0;
+  // The live save, for the "save found" line. The door itself is
+  // the way back in — new or continuing. Refreshed after a New
+  // Bake or a file import so the line never goes stale.
+  const [save, setSave] = useState(() => store.getState());
+  const hasSave = hasProgress(save);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(null);
@@ -100,25 +105,43 @@ export default function MenuScreen() {
   };
 
   const createNew = () => {
-    const file: SaveFile = { app: "baked", version: 1, name, createdAt: new Date().toISOString(), data: { settings } };
-    setCurrent(file);
-    setStatus(`New bake "${name}" started.`);
-    setOpen(null);
     // A new bake starts fresh — day 1, bible kit, no scouted turf.
     store.reset();
     store.dispatch((g) => setBakeryName(g, name));
+    const live = store.getState();
+    setCurrent(exportSaveFile(live, settings));
+    setSave(live);
+    setStatus(`New bake "${name}" started.`);
+    setOpen(null);
     setDoorOpening(true);
+  };
+
+  // Download the live save as a .baked.json file — the whole
+  // bakery, same shape as the localStorage save.
+  const downloadCurrent = () => {
+    const file = exportSaveFile(store.getState(), settings);
+    setCurrent(file);
+    download(file);
+    setStatus(`Saved "${file.name}" — Day ${file.data.game.day}.`);
   };
 
   const onFile = async (f: File | undefined) => {
     if (!f) return;
     try {
       const file = parseSaveFile(await f.text());
+      const imported = store.importGameState(file.data.game);
+      if (!imported.ok) {
+        setStatus(imported.reason);
+        return;
+      }
+      // The file carries the player's sound settings too.
+      setSettings(file.data.settings);
       setCurrent(file);
-      setStatus(`Loaded "${file.name}".`);
+      setSave(store.getState());
+      setStatus(`Loaded "${file.name}" — Day ${file.data.game.day}.`);
       setOpen(null);
-    } catch {
-      setStatus("That file isn't a Baked save file.");
+    } catch (err) {
+      setStatus(err instanceof Error ? err.message : "That file isn't a Baked save file.");
     }
   };
 
@@ -228,11 +251,11 @@ export default function MenuScreen() {
             {open === "load" && (
               <>
                 <h2 className="font-display text-2xl">Load</h2>
-                <p className="mt-2 text-sm text-muted-foreground">Open a .baked.json file, or save the current one to share with other tools.</p>
+                <p className="mt-2 text-sm text-muted-foreground">Open a .baked.json file to pick up that bakery — it replaces the current one — or save the current bakery to a file.</p>
                 <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={(e) => onFile(e.target.files?.[0])} />
                 <div className="mt-5 flex flex-wrap gap-2">
                   <button onClick={() => fileRef.current?.click()} className="btn-primary">Open file…</button>
-                  <button disabled={!current} onClick={() => current && download(current)} className="btn-ghost disabled:opacity-50">Save current</button>
+                  <button onClick={downloadCurrent} className="btn-ghost">Save current</button>
                   <button onClick={() => setOpen(null)} className="btn-ghost">Close</button>
                 </div>
               </>

@@ -25,9 +25,10 @@ import IntroVideo from './IntroVideo.tsx';
  *
  * Every step is tap-to-skip and auto-advances; the whole thing is
  * at most ~11 s. Users who prefer reduced motion skip the sequence
- * entirely. It plays on every app launch for now — there is no
- * "returning player" state to skip it for. That is an open
- * decision (docs/OPEN-QUESTIONS.md #19).
+ * entirely. Returning players skip it too: App.tsx only runs it
+ * when the save has no real progress (docs/OPEN-QUESTIONS.md #19,
+ * resolved 8 Dec 2026) — a player with a bakery going lands
+ * straight on the Menu.
  */
 const STEPS = ['video', 'ext', 'logo'] as const;
 type Step = (typeof STEPS)[number];

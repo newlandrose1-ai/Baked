@@ -25,8 +25,17 @@ import { createResumeFactory } from '../minigames/hiring-pile/resumes.ts';
  *
  * Persistence: localStorage, key `baked-save-v1`. Saved on every
  * state change, loaded on startup. This is save format v1 — the
- * Menu's `.baked.json` download/upload is a separate, older format
- * and is not wired to this store yet (see docs/OPEN-QUESTIONS.md).
+ * raw GameState JSON. The Menu's `.baked.json` download/upload is
+ * wired to this same state (docs/OPEN-QUESTIONS.md #10, resolved
+ * 8 Dec 2026): the file wraps this state in a versioned envelope,
+ * so the file and localStorage always carry the same shape.
+ *
+ * A save that cannot be parsed, or whose shape is wrong, is
+ * treated as corrupt and the game resets cleanly to a fresh day 1
+ * instead of crashing or loading a half-broken state. Saves are
+ * only days old — this game has existed for a day — so a strict
+ * shape check is honest: a save that fails it is corrupt or from
+ * an incompatible build, not a precious old file.
  */
 
 export type OrderStatus = 'pending' | 'settled' | 'rejected';
@@ -169,18 +178,123 @@ export type GameAction = (game: GameState) => ActionResult;
 
 const SAVE_KEY = 'baked-save-v1';
 
-function loadSaved(): GameState | null {
-  if (typeof window === 'undefined' || !window.localStorage) return null;
+// --- Save validation (slice tightening, 8 Dec 2026) ---
+// Strict shape check for a stored GameState. Every field must be
+// present and the right type; element checks cover the arrays the
+// screens lean on (orders, workers, resumes). A save that fails any
+// of this is corrupt or from an incompatible build — the caller
+// resets to a fresh day 1 instead of loading it half-broken.
+
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+function isFiniteNumber(v: unknown): v is number {
+  return typeof v === 'number' && Number.isFinite(v);
+}
+
+export function isValidGameState(value: unknown): value is GameState {
+  if (!isRecord(value)) return false;
+  const g = value;
+  if (!Number.isInteger(g.day) || (g.day as number) < 1) return false;
+  if (
+    !isFiniteNumber(g.money) ||
+    !isFiniteNumber(g.salt) ||
+    !isFiniteNumber(g.flourGrams) ||
+    !isFiniteNumber(g.ap) ||
+    !isFiniteNumber(g.apSpentTotal)
+  ) {
+    return false;
+  }
+  if (typeof g.bakeryName !== 'string') return false;
+  if (!Array.isArray(g.orders) || !Array.isArray(g.scouted)) return false;
+  if (!Array.isArray(g.workers) || !Array.isArray(g.keptResumes)) return false;
+  if (!Array.isArray(g.resumePile)) return false;
+  if (
+    !isRecord(g.loyalty) ||
+    !isRecord(g.services) ||
+    !isRecord(g.tells) ||
+    !isRecord(g.regularLocations)
+  ) {
+    return false;
+  }
+  if (!(g.daySummary === null || Array.isArray(g.daySummary))) return false;
+  if (typeof g.speakerFound !== 'boolean') return false;
+  if (!Number.isInteger(g.shiftsToday) || !Number.isInteger(g.nextResumeId)) {
+    return false;
+  }
+  // Element checks — the screens index into these directly.
+  const ordersOk = (g.orders as unknown[]).every(
+    (o) =>
+      isRecord(o) &&
+      typeof o.id === 'string' &&
+      typeof o.status === 'string' &&
+      isFiniteNumber(o.targetWeight),
+  );
+  if (!ordersOk) return false;
+  const workersOk = (g.workers as unknown[]).every(
+    (w) => isRecord(w) && Number.isInteger(w.id),
+  );
+  if (!workersOk) return false;
+  const resumesOk = (g.resumePile as unknown[]).every(
+    (r) => isRecord(r) && Number.isInteger(r.id),
+  );
+  if (!resumesOk) return false;
+  const keptOk = (g.keptResumes as unknown[]).every(
+    (r) => isRecord(r) && Number.isInteger(r.id),
+  );
+  if (!keptOk) return false;
+  return true;
+}
+
+/** Parse a stored save string (localStorage or a file's game
+    payload). Returns the state merged over the fresh defaults, or
+    null when the text is corrupt or the shape is wrong. */
+export function parseStoredSave(raw: string | null): GameState | null {
+  if (!raw) return null;
+  let parsed: unknown;
   try {
-    const raw = window.localStorage.getItem(SAVE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<GameState>;
-    // Merge over the initial state so older saves still load if new
-    // fields are added later.
-    return { ...initialGameState, ...parsed };
+    parsed = JSON.parse(raw);
   } catch {
     return null;
   }
+  if (!isValidGameState(parsed)) return null;
+  return { ...initialGameState, ...parsed };
+}
+
+/** Has this bakery actually been played? A fresh day-1 save with
+    the bible kit and no turf claimed does not count — used to
+    decide whether a returning player skips the launch sequence
+    (docs/OPEN-QUESTIONS.md #19) and for the Menu's "save found"
+    line. Anything spent, earned, scouted, served or hired counts. */
+export function hasProgress(game: GameState): boolean {
+  return (
+    game.day > 1 ||
+    game.apSpentTotal > 0 ||
+    game.money !== STARTING_MONEY ||
+    game.salt !== STARTING_SALT_GRAMS ||
+    game.flourGrams !== STARTING_FLOUR_GRAMS ||
+    game.scouted.length > 0 ||
+    game.keptResumes.length > 0 ||
+    game.workers.length > 0 ||
+    Object.values(game.services).some((s) => s > 0)
+  );
+}
+
+function loadSaved(): GameState | null {
+  if (typeof window === 'undefined' || !window.localStorage) return null;
+  const raw = window.localStorage.getItem(SAVE_KEY);
+  const saved = parseStoredSave(raw);
+  if (raw !== null && saved === null) {
+    // Corrupt save: clear it so the next launch starts clean
+    // instead of tripping over the same bad value again.
+    try {
+      window.localStorage.removeItem(SAVE_KEY);
+    } catch {
+      // ignore
+    }
+  }
+  return saved;
 }
 
 const freshState = (): GameState => {
@@ -231,6 +345,19 @@ export const store = {
   subscribe(listener: () => void): () => void {
     listeners.add(listener);
     return () => listeners.delete(listener);
+  },
+  /** Load a GameState from outside (a `.baked.json` import). The
+      value is validated first — a damaged or incompatible save is
+      refused and the live state is left untouched. */
+  importGameState(value: unknown): { ok: true } | { ok: false; reason: string } {
+    if (!isValidGameState(value)) {
+      return {
+        ok: false,
+        reason: 'That save is damaged or from an incompatible version.',
+      };
+    }
+    setState({ ...initialGameState, ...value });
+    return { ok: true };
   },
   /** Reset to a fresh day 1 and clear the save. */
   reset() {
