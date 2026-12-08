@@ -54,7 +54,7 @@ not yet watched in a browser**:
 npm install
 npm run dev      # http://localhost:3000
 npm run lint     # tsc --noEmit
-npm run test     # Salt Bagging tests (node:test via tsx)
+npm run test     # 61 tests: engine + Salt Bagging (node:test via tsx)
 npm run build    # tsc --noEmit && vite build
 ```
 
@@ -74,7 +74,6 @@ src/
     engine.ts            # THE settlement owner + day loop + scouting + hiring
     onboarding.ts        # 2-step Garage walkthrough (draft)
     rules.ts             # bible-locked 7.5% green band (shared constant)
-    settlement.ts        # settlement is unified in engine.settleOrder
   screens/
     Menu.tsx             # closed-garage title scene; tap the door to enter
     GarageScreen.tsx     # home hub: orders, Desk, End Day, buying
@@ -91,15 +90,12 @@ src/
     IntroVideo.tsx       # Grey.Filter launch video (step 1)
     StingOverlay.tsx     # skippable sting player (not wired in yet)
   lib/
-    menu-config.ts       # STUB — save format is real, plate boxes are not
+    menu-config.ts       # STUB — .baked.json save format is real
     map/portraits.ts     # Wesley's portrait wired in; Tony/Nigel missing
   minigames/
     flour-pouring/       # AI Studio prototype, verbatim logic
     salt-bagging/        # AI Studio prototype, verbatim logic + tests
     hiring-pile/         # build-kit starter files + new HiringPileGame.tsx
-  assets/
-    menu-ui.png.asset.json  # STUB — menu art was not supplied
-public/assets/aistudio/ # 5 prototype images, deduplicated (unused in src)
 docs/
   bible/                 # the game bible PDF
   INVENTORY.md           # every supplied file, where it went, what is missing
@@ -107,6 +103,7 @@ docs/
   OPEN-QUESTIONS.md      # bible §14 + conflicts found while assembling
   VERIFICATION.md        # what was actually run, and what was not
   incoming/              # originals, untouched, for diffing
+playtest/                # local playtest builds (gitignored, not source)
 ```
 
 ## Routes

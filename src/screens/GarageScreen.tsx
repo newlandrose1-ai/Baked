@@ -294,7 +294,7 @@ export default function GarageScreen() {
           </p>
           {game.keptResumes.length === 0 && game.workers.length === 0 && (
             <p className="text-sm text-[#d9c4a6]">
-              No resumes yet — run the Hiring Pile from the minigames and keep the ones worth their day rate.
+              No resumes yet — run a hiring shift below and keep the ones worth their day rate.
             </p>
           )}
           {game.keptResumes.length > 0 && (

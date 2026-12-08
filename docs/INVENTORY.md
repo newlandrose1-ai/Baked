@@ -160,7 +160,7 @@ here. Dropped as unused (nothing in either `src/` imports them):
 Tailwind, lucide-react. Added: `react-router-dom` (GarageScreen's
 router), `tsx` (to run the Salt tests).
 
-## Shared art — deduplicated
+## Shared art — deduplicated, then removed (8 Dec 2026 repo audit)
 
 Both zips shipped the same AI Studio images under
 `public/assets/aistudio/`. Three files are byte-identical across the
@@ -169,6 +169,13 @@ zips; together there are 5 unique PNGs (~14 MB), now in
 them** — they are unused by the prototypes as supplied. Do not assume
 any of them is menu art, a character sheet, or a garage background
 until Hamish says so.
+
+**Removed 8 Dec 2026 (fourth audit):** all 5 PNGs were deleted —
+unreferenced, unidentified, and ~14 MB of the repo and of every
+playtest zip. They are recoverable from the two source zips, which
+still exist in `~/workspace/user/files/` (`Flour_Pouring_0_sxcq.zip`,
+`Salt_Bagging_1_6uka.zip`). If Hamish later identifies one as menu
+art or a character sheet, it comes back from there.
 
 ## Missing — not in the uploads
 
@@ -186,7 +193,7 @@ Do not ship a stub as if it were the real system.
 | `src/lib/menu-config.ts` | Menu.tsx | Yes — save format real, plate boxes placeholder |
 | `src/lib/map/portraits.ts` | World_Map.tsx | Yes — empty record |
 | `src/components/map/TerritoryMap.tsx` | World_Map.tsx | Yes — lists bible's five West locations |
-| Menu art (`menu-ui.png.asset.json`) | Menu.tsx | Stub JSON pointing at a prototype image |
+| Menu art (`menu-ui.png`) | Menu.tsx | Stub JSON pointing at a prototype image — **deleted 8 Dec 2026 (repo audit)**: the Menu was rebuilt around the garage door and nothing referenced the stub. The menu art itself was never supplied. |
 | Character sheets (`gaz.webp`, `cat.webp`) | GarageScreen | **Partly supplied 8 Dec 2026** — see `docs/art/ART.md`. Gaz sheet supplied (`Gaz.png`, 1536×1024) and wired in with a measured crop. The garage cat animal sheet (`cat.webp`) is still missing; `Cat_lock.jpg` is Cat the character, not the animal. |
 | Garage interior (`garage-interior.webp`) | GarageScreen | **Supplied 8 Dec 2026** — `Garage_Ext.jpg`, wired in as `public/art/garage-interior.webp`. Four more garage views also supplied; see `docs/art/ART.md`. |
 | Global CSS for `btn-primary`, `neon-card`, `fade-in`, `bg-background`, etc. | GarageScreen, Menu | Minimal placeholders in `src/index.css` |
@@ -218,6 +225,39 @@ Wired in as the map surface (`src/components/map/DrawnMap.tsx`):
 pins at % coordinates in `src/game/config.ts`, red string from
 Home Base to claimed nodes. This is the first supplied art to
 land in-game as a drawn surface rather than a backdrop.
+
+## Removed in the 8 Dec 2026 repo audit (fourth audit)
+
+Every removal was verified unused by searching for references
+(imports, routes, config, docs) — not by hunch. See docs/AUDIT.md
+for the full table.
+
+- `src/game/settlement.ts` — dead file: a comment plus one
+  interface (`UnifiedSettlement`) nothing imported. The settlement
+  owner is `engine.settleOrder`.
+- `src/minigames/flour-pouring/index.css` and
+  `src/minigames/salt-bagging/index.css` — unimported standalone
+  stylesheets; every rule already lived in `src/index.css`
+  (`.font-display` comes from Tailwind's `@theme` entry — confirmed
+  in the built CSS).
+- `src/assets/` (whole directory) — the `menu-ui.png.asset.json`
+  stub and its README; the Menu no longer imports the stub.
+- `public/assets/aistudio/` (all 5 PNGs, ~14 MB) — unreferenced,
+  unidentified prototype images; recoverable from the two source
+  zips in `~/workspace/user/files/`.
+- `docs/incoming/start-up-vfx/Start_up_VFX.tsx` — byte-identical
+  duplicate of `docs/incoming/screens/Start_up_VFX.tsx.orig`
+  (same md5); the `.orig` is kept.
+- `MENU_ITEMS` + `MenuItem` in `src/lib/menu-config.ts` — dead
+  exports; the Menu imports only the save format from that module.
+
+Kept that looks like fluff: `src/components/StingOverlay.tsx`
+(staged player for the pending sting decision, OPEN-QUESTIONS
+#15); all sprite sheets, stings and un-wired art (decisions
+pending — see docs/art/ART.md); everything in `docs/incoming/`
+(provenance); `netlify.toml`, `.npmrc`, `.github/workflows/ci.yml`
+(real config). `playtest/` is a local build artifact and is now
+gitignored — never committed.
 
 ## Deliberately not copied
 

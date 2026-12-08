@@ -232,11 +232,13 @@
   --color-input: #4c3420;
   --color-ring: #e29d3e;
   --color-primary: #e29d3e;
+  --color-paper: #f4efe6;
   --font-display: 'Fraunces', Georgia, serif;
 }
 
-/* Flour Pouring prototype helpers (from its index.css, which is kept
-   as src/minigames/flour-pouring/index.css for reference). */
+/* Flour Pouring prototype helpers — merged here from the minigame's
+   standalone index.css (deleted 8 Dec 2026, repo audit: it was
+   unimported and every rule already lived here). */
 .workbench-surface {
   background-color: #181512;
   background-image:
@@ -267,6 +269,12 @@
 .neon-card {
   background: rgba(20, 11, 6, 0.72); border: 1px solid rgba(184, 138, 74, 0.5);
   box-shadow: 0 0 18px rgba(226, 157, 62, 0.12);
+}
+/* District-register pill on the Map header (WorldMap). It had no
+   style at all until this audit — the `plate` class was defined
+   nowhere, so the pill rendered as unstyled text. */
+.plate {
+  background: #241a12; border: 1px solid #4c3420; color: #f4efe6;
 }
 .neon-text { text-shadow: 0 0 12px rgba(255, 154, 166, 0.55); }
 .neon-text-amber { text-shadow: 0 0 12px rgba(232, 194, 122, 0.55); }

@@ -72,19 +72,25 @@
 7. **Menu plate positions — SUPERSEDED 8 Dec 2026 (drawn-map pass).**
    The Menu was rebuilt around the garage exterior: the door is
    the way in and New Bake / Load / Settings are real visible
-   buttons. The placeholder `MENU_ITEMS[].box` plates are gone
-   (the module still exports them; nothing reads them). No action
-   unless the old plate layout is wanted back.
+   buttons. The placeholder `MENU_ITEMS[].box` plates are gone —
+   the export itself was removed in the 8 Dec 2026 repo audit
+   (nothing read it). No action unless the old plate layout is
+   wanted back.
 
-8. **Menu art and character art.** No `menu-ui.png`, no `gaz.webp` /
-   `cat.webp`, no `garage-interior.webp` were supplied. The 5 PNGs in
-   `public/assets/aistudio/` are prototype images with no known subject.
-   Which of them (if any) is usable, and where are the character sheets
-   the bible says are the visual references?
+8. **Menu art and character art.** No `menu-ui.png` was ever
+   supplied (its stub file was deleted in the 8 Dec 2026 repo
+   audit — the Menu now uses the garage exterior). Gaz's sheet
+   and the garage interiors have since been supplied and wired
+   in. The 5 prototype PNGs that lived in `public/assets/aistudio/`
+   were deleted in the same audit (unreferenced, unidentified);
+   they are recoverable from the two source zips in
+   `~/workspace/user/files/` if any of them turns out to be
+   usable. Where are the character sheets the bible says are the
+   visual references for Tony and Nigel?
 
 9. **Settlement owner — RESOLVED 8 Dec 2026 (audit).** The single
    settlement owner is `engine.settleOrder` in `src/game/engine.ts`.
-   All three minigames report into it. See `src/game/settlement.ts`.
+   All three minigames report into it.
 
 10. **Save system — PARTLY RESOLVED 8 Dec 2026 (audit).** The store
     now persists to localStorage (`baked-save-v1`) on every change.

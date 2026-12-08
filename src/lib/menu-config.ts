@@ -4,10 +4,11 @@
  * Menu.tsx arrived referencing this module, but it was NOT in the
  * uploads. The types and save-file shape below are reverse-engineered
  * from how Menu.tsx actually uses them, so the screen typechecks.
- * The plate positions (MENU_ITEMS[].box) are placeholders — the
- * original menu art's hot-spots were in the missing module. Replace
- * them with the real positions when the original is supplied, and
- * do not treat these boxes as the designed layout.
+ * The plate positions (MENU_ITEMS[].box) were placeholders for the
+ * original menu art's hot-spots — the Menu was rebuilt around the
+ * garage door 8 Dec 2026 and nothing read them, so they were
+ * removed in the repo audit the same day. Do not resurrect them
+ * unless the old plate layout is wanted back.
  */
 export type MenuId = 'new' | 'load' | 'settings';
 
@@ -22,21 +23,6 @@ export const DEFAULT_SETTINGS: Settings = {
   sfx: 70,
   flourDust: true,
 };
-
-export interface MenuItem {
-  id: MenuId;
-  label: string;
-  hint: string;
-  box: { left: number; top: number; width: number; height: number };
-}
-
-// TODO: replace with the real hot-spot boxes from the original
-// menu-config. These three plates are evenly spaced placeholders.
-export const MENU_ITEMS: MenuItem[] = [
-  { id: 'new', label: 'New Bake', hint: 'Start a new bakery', box: { left: 8, top: 62, width: 22, height: 14 } },
-  { id: 'load', label: 'Load', hint: 'Open a .baked.json save file', box: { left: 39, top: 62, width: 22, height: 14 } },
-  { id: 'settings', label: 'Settings', hint: 'Music, sound effects, lamp glow', box: { left: 70, top: 62, width: 22, height: 14 } },
-];
 
 export interface SaveFile {
   app: 'baked';

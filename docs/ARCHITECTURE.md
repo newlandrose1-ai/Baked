@@ -130,8 +130,8 @@ dropping the player back at a closed door. If a real
 door-opening clip arrives, swap `GarageDoorTransition` for it.
 
 No minigame may mutate the game store directly — each one calls the
-engine, and the engine is the only settlement owner. See
-`src/game/settlement.ts`.
+engine, and the engine is the only settlement owner
+(`engine.settleOrder` in `src/game/engine.ts`).
 
 ## Settlement — built 8 Dec 2026 (vertical-slice audit)
 

@@ -6,3 +6,5 @@ coverage/
 *.log
 .env*
 !.env.example
+# Local playtest builds (dist + art zips) — build artifacts, not source.
+playtest/

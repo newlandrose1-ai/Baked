@@ -32,7 +32,7 @@ playable or tested until the steps below pass from this repo.
 ```sh
 npm install
 npm run lint     # tsc --noEmit — must pass with no errors
-npm test         # Salt Bagging tests only (node:test via tsx)
+npm test         # 61 tests: engine + Salt Bagging (node:test via tsx)
 npm run build    # tsc --noEmit && vite build
 npm run dev      # open each route in src/App.tsx and check it renders
 ```
@@ -287,3 +287,38 @@ See `docs/AUDIT.md` ("Second audit"). Verified in this pass:
   but pin positions were placed by eye against the art and have
   not been checked visually; a pin landing on the wrong building
   would only show up in a browser.
+
+## Repo audit + vertical-slice strength check — verified 8 Dec 2026 (evening)
+
+- `npm run lint` (`tsc --noEmit`) — **passes** (after the deletions
+  and edits in this pass).
+- `npm test` — **61 / 61 tests pass** (node:test via tsx): 27 Salt
+  Bagging plus 34 engine tests. No tests were weakened or deleted.
+- `npm run build` — **passes** (`vite build`, ~461 KB JS, ~92 KB CSS).
+- Deletion safety was checked by reference search before removing
+  anything (imports, routes, config, docs) — see docs/AUDIT.md.
+  The two deleted minigame stylesheets were verified rule by rule:
+  every selector and `@keyframes` from both already lives in
+  `src/index.css`, and the built CSS was grepped to confirm
+  `.font-display` (from Tailwind's `@theme --font-display`),
+  `.text-paper` (new `--color-paper`), `.plate` (new rule),
+  `.font-serif-baked` and `.piece-settle-in` are all present.
+- The vertical slice was re-read end to end in code (engine,
+  store, config, App, Garage, Map, NodeSheet, all three minigame
+  order modes): day loop, settlement, scouting, hiring, endDay,
+  save/load all hold; no new gaps found beyond the two small
+  fixes in this pass (WorldMap header classes, Garage Desk copy).
+- Secrets scan: grep for API keys, tokens and passwords across
+  the repo (excluding node_modules and the lockfile) — clean; no
+  `.env` files.
+- Playtest package refreshed from the audited build (see
+  `playtest/HOW-TO-PLAY.txt`): fresh `dist/` + all of `public/`
+  (art, video, favicon) zipped as
+  `Baked-playtest-2026-12-08.zip` (~4 MB, down from ~19 MB —
+  the deleted aistudio images were most of the old zip).
+- Still NOT browser-verified: the full day has not been played
+  through in a browser or on a real phone. The browser check
+  remains BLOCKED as before (no browser here can reach the dev
+  server at 127.0.0.1:3000; tunnels blocked) — not failed, and
+  not re-attempted for this pass. The `.font-display` / `.plate` /
+  `.text-paper` fixes are confirmed in the built CSS only.
