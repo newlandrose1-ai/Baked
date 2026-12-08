@@ -126,6 +126,24 @@ See `docs/AUDIT.md` for the full list. Verified in this pass:
   watched through in a browser yet — timings, the door-lift
   animation and the landing on `/garage` all need a real run.
 
+## GitHub push — 8 Dec 2026
+
+- The repo is pushed to `newlandrose1-ai/Baked` (public) as 10
+  batches, local commit `2fad5af` plus this file. 88 of the 89
+  tracked text files are up; the push was verified file-by-file
+  against the remote tree (README, engine, GarageScreen all
+  confirmed present).
+- NOT pushed: `.github/workflows/ci.yml`. The GitHub App connector
+  returns 403 "Resource not accessible by integration" when
+  creating a tree that contains a workflow file — GitHub does not
+  let an app create `.github/workflows/*` through the API. Add it
+  from the GitHub website or with a regular `git push` (it exists
+  locally). Do not assume CI runs until it is there.
+- NOT pushed: the 41 binary files (WebP art, intro video, bible
+  PDF, incoming originals, ~26 MB). The connector only carries
+  text. A clone of the GitHub repo will be missing all art until
+  those go up another way (regular `git push` with a token).
+
 ## Known unverified items (do not claim otherwise)
 
 - The full day has not been played through in a browser — the
