@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import * as C from '../game/config.ts';
+import { loyaltyStatus } from '../game/rules.ts';
 import type { GameState, Order } from '../game/store.ts';
 
 /**
@@ -163,6 +164,34 @@ export function DeskPanel({
 }) {
   return (
     <div data-testid="garage-desk">
+      <section aria-labelledby="desk-profile-heading">
+        <p id="desk-profile-heading" className="text-sm font-semibold text-[#fbe6cc]">Profile</p>
+        <div className="mt-1 grid grid-cols-2 gap-2 text-xs text-[#d9c4a6]">
+          <div className="rounded border border-[#4c3420] bg-black/35 px-2 py-1.5">
+            <span className="block text-[#cbb79b]">AP spent</span>
+            <span className="font-mono text-sm text-[#f6ead5]">{game.apSpentTotal}</span>
+          </div>
+          <div className="rounded border border-[#4c3420] bg-black/35 px-2 py-1.5">
+            <span className="block text-[#cbb79b]">Patch claimed</span>
+            <span className="font-mono text-sm text-[#f6ead5]">{game.scouted.length}/{C.LOCATIONS.length}</span>
+          </div>
+        </div>
+        <ul className="mt-2 space-y-1.5" data-testid="garage-customer-profile">
+          {C.REGULARS.map((regular) => (
+            <li key={regular.id} className="rounded border border-[#4c3420] bg-black/35 px-2 py-1.5 text-xs text-[#d9c4a6]">
+              <div className="flex items-baseline justify-between gap-2">
+                <strong className="text-sm text-[#fbe6cc]">{regular.name}</strong>
+                <span className="text-[#e8a33d]">{loyaltyStatus(game.loyalty[regular.id] ?? 0)}</span>
+              </div>
+              <div className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5">
+                <span>Loyalty <span className="font-mono">{game.loyalty[regular.id] ?? 0}/100</span></span>
+                <span>Services <span className="font-mono">{game.services[regular.id] ?? 0}</span></span>
+                <span>Tells <span className="font-mono">{game.tells[regular.id] ?? 0}/3</span></span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
       <p className="text-sm font-semibold text-[#fbe6cc]">Ledger</p>
       {game.ledger.length === 0 ? (
         <p className="mt-1 text-sm text-[#d9c4a6]">Nothing yet.</p>

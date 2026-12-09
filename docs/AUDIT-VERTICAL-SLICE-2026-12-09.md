@@ -223,7 +223,7 @@ Was entirely absent from the build. Adopted whole from the handover, with one ho
 | Inventory / Oven / Desk / Wholesaler areas | PASS | All four exist as war-room hotspots + panels |
 | Inventory displays cash / flour / salt / product / capacity / transaction history | PARTIAL | Cash, flour, salt shown in the Hud; **no product amount** (C-6); capacity is enforced and named in buy-refusal messages but not displayed as a number; transaction history is the Desk ledger (see §18). |
 | Oven launches the bread-preparation flow, receives minigame results, passes them to settlement, displays the outcome, prevents invalid preparation | PASS | Oven panel lists orders with Bake-it buttons; minigames settle through `settleOrder`; invalid serves refused (no AP, no stock, already settled) |
-| Desk displays profile/core stats, ledger, customer/regular info; resume-swipe only if already implemented | PARTIAL | Desk now shows the **real ledger** (last 8 entries, most recent first, with cash change) — replacing the old "Ledger — not yet" line. Kept resumes + payroll are there. Profile stats are still not built. Hiring Pile is existing / out of scope / not audited. |
+| Desk displays profile/core stats, ledger, customer/regular info; resume-swipe only if already implemented | PARTIAL | Desk now shows the **real ledger** (last 8 entries, most recent first, with cash change), a compact profile summary (AP spent, patch claimed, and each starting regular's loyalty, services, status and tells), kept resumes and payroll. Hiring Pile is existing / out of scope / not audited. |
 | Wholesaler allows purchase, 0 AP, validates cash + capacity, updates inventory, creates ledger entry | PASS | Tested |
 
 ## §17 — Day transition
