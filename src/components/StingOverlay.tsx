@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { uiSfx } from '../lib/ui-sfx.ts';
 
 /**
  * Route swipe overlay.
@@ -24,6 +25,7 @@ export default function StingOverlay({
       onDone();
       return;
     }
+    uiSfx.routeSwipe();
     const t = window.setTimeout(onDone, durationMs);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onDone();

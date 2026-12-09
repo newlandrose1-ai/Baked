@@ -43,7 +43,7 @@ function RegularMarker({ regularId, onOpen }: { regularId: string; onOpen: () =>
   return (
     <button
       type="button"
-      className="flex h-10 min-w-10 items-center justify-center gap-1 rounded-full border-2 border-[#f6ead5] bg-[#241a12] px-1 text-[11px] font-bold text-[#f6ead5] shadow transition-transform hover:scale-110 focus-visible:scale-110"
+      className="flex h-10 min-w-10 items-center justify-center gap-1 rounded-full border-2 border-[#f6ead5] bg-[#241a12] px-1 text-[11px] font-bold text-[#f6ead5] shadow transition-transform hover:scale-110 focus-visible:scale-110 active:scale-95"
       title={`${meta.name} is here — tap to open this node`}
       aria-label={`${meta.name} is here — tap to open this node`}
       onClick={onOpen}
@@ -291,11 +291,12 @@ export function DrawnMap({
                 <button
                   type="button"
                   onClick={() => {
-                    uiSfx.select();
+                    if (dailyResource) uiSfx.harvestTap();
+                    else uiSfx.select();
                     onOpen(loc.id);
                   }}
                   aria-label={`${loc.name} — ${scouted ? 'claimed turf' : 'uncased turf'}${dailyResource ? `, ${dailyResource} at daily refresh` : ''}${regularNames.length ? `, regulars here: ${regularNames.join(', ')}` : ''}`}
-                  className={`relative flex h-14 w-14 items-center justify-center rounded-full border-2 shadow-lg transition-transform hover:scale-110 ${
+                  className={`relative flex h-14 w-14 items-center justify-center rounded-full border-2 shadow-lg transition-transform hover:scale-110 active:scale-95 ${
                     selected ? 'ring-2 ring-white ring-offset-2 ring-offset-black/50' : ''
                   }`}
                   style={{

@@ -30,6 +30,17 @@ function ensureAudio(): AudioContext | null {
   }
 }
 
+function haptic(pattern: number | number[]): void {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') return;
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  if (typeof navigator.vibrate !== 'function') return;
+  try {
+    navigator.vibrate(pattern);
+  } catch {
+    // Haptics are optional and must never block a tap or route change.
+  }
+}
+
 function tone(context: AudioContext, when: number, start: number, end: number, duration: number, gain: number, type: OscillatorType = 'sine') {
   if (!master) return;
   const oscillator = context.createOscillator();
@@ -68,8 +79,24 @@ export const uiSfx = {
   /** A crisp, low-volume tick for selecting a destination or item. */
   select(): void {
     const context = ensureAudio();
+    haptic(8);
     if (!context) return;
     tone(context, context.currentTime + 0.004, 440, 520, 0.07, 0.12, 'triangle');
+  },
+
+  /** A slightly longer pickup pulse for a node with a daily refresh reward. */
+  harvestTap(): void {
+    const context = ensureAudio();
+    haptic([8, 18, 12]);
+    if (!context) return;
+    const when = context.currentTime + 0.004;
+    tone(context, when, 330, 510, 0.14, 0.14, 'triangle');
+    tone(context, when + 0.08, 510, 720, 0.18, 0.1, 'sine');
+  },
+
+  /** Starts with the leading edge of the route swipe for tactile alignment. */
+  routeSwipe(): void {
+    haptic([10, 18, 10]);
   },
 
   /** A short rising cue for opening a panel or committing a valid action. */
