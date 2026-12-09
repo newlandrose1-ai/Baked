@@ -701,7 +701,7 @@ This is a scoped implementation audit of Flour Pouring and Salt Bagging controls
 | 1.4.3 Contrast (minimum) | The audit did not include measured contrast ratios for text, disabled states, focus indicators, or status colors. | Not fully verified |
 | 1.4.11 Non-text contrast | Focus rings and control borders are present, including the shared amber focus outline, but their contrast against every adjacent color was not measured. | Partially implemented; measurement pending |
 | 2.1.1 Keyboard | Native buttons support Enter/Space. Salt tray and bag pieces have keyboard focus styles. The Bench drawer supports Escape and contains Tab and Shift+Tab. | Implemented for audited controls; keyboard pass still needed |
-| 2.1.2 No keyboard trap | The Salt Bench modal has an intentional, bounded focus trap with an Escape exit. The Flour order-information sheet and other shared sheets have not received the same trap and focus-restoration treatment. | Salt verified; Flour/shared sheets outstanding |
+| 2.1.2 No keyboard trap | The Salt Bench modal and the shared Flour order-information sheet have intentional, bounded focus traps with Escape exits. Other shared sheets outside this audit were not rechecked. | Implemented for audited minigames; keyboard pass still needed |
 | 2.4.3 Focus order | Native control order follows the visual task order, and the Bench drawer starts at its close button. A complete keyboard walkthrough of both routes was not recorded. | Source-verified; live walkthrough pending |
 | 2.4.6 Headings and labels | The minigames have named controls, section headings, dialog labels, and descriptive status text. | Implemented in audited controls |
 | 2.4.7 Focus visible / 2.4.11 Focus not obscured | Shared focus-visible outlines and piece-level focus rings are present. The mobile dock uses safe-area padding, but focus visibility and obstruction were not checked on a real phone or with zoom. | Partially verified |
@@ -711,4 +711,13 @@ This is a scoped implementation audit of Flour Pouring and Salt Bagging controls
 | 4.1.2 Name, role, value | Native buttons provide names and states; live controls expose pressed, expanded, disabled, and dialog relationships where applicable. | Implemented in audited controls; screen-reader pass still needed |
 | 4.1.3 Status messages | Flour scale status and result banners, plus Salt feedback, use polite live-region semantics without moving focus. | Implemented and statically checked |
 
-The remaining evidence needed before describing these routes as WCAG-conformant is a measured contrast check, a keyboard walkthrough at a 360 px viewport, and testing with at least one desktop screen reader and one mobile screen reader. The next safe implementation target is to give the shared Flour information sheet the same focus trap and trigger-focus restoration already used by the Salt Bench drawer.
+## Flour information-sheet focus management — verified 9 Dec 2026
+
+- The shared `GarageZoneSheet` used by Flour now focuses its close control when opened, keeps Tab and Shift+Tab inside the modal, closes on Escape, and restores focus to the element that opened it after close. The existing backdrop and footer close actions remain available.
+- This is a keyboard and assistive-technology navigation change only. It does not alter the order ticket, pouring input, tolerance, settlement, or navigation rules.
+- `npm run lint` — **passes**.
+- `npm test` — **112 / 112 tests pass**.
+- `npm run build` — **passes** (1730 modules) with no Vite chunk-size warning.
+- `git diff --check` — **passes**.
+
+The remaining evidence needed before describing these routes as WCAG-conformant is a measured contrast check, a keyboard walkthrough at a 360 px viewport, and testing with at least one desktop screen reader and one mobile screen reader. Other shared sheets outside the audited Flour and Salt routes remain outside this verification entry.
