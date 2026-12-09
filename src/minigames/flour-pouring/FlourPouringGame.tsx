@@ -385,6 +385,7 @@ export default function FlourPouringGame() {
                     key={preset.id}
                     type="button"
                     onClick={() => handleSelectPreset(preset.id)}
+                    aria-pressed={active}
                     className={`inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap px-1 py-2 transition-colors cursor-pointer ${
                       active
                         ? 'text-[#e8a33d] border-b border-[#e8a33d]'
@@ -542,6 +543,9 @@ export default function FlourPouringGame() {
                 <div className="flex items-center justify-between text-xs mb-1.5">
                   <span className="font-mono tabular-nums text-[#a89a80]">0 g</span>
                   <span
+                    role="status"
+                    aria-live="polite"
+                    aria-atomic="true"
                     className={
                       displayOver
                         ? 'text-[#f87171] font-semibold'

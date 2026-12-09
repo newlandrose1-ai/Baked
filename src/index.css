@@ -133,6 +133,14 @@
     0 4px 12px rgba(0, 0, 0, 0.5);
 }
 
+.baked-plaque:focus-visible,
+.baked-plaque-active:focus-visible,
+.btn-primary:focus-visible,
+.btn-ghost:focus-visible {
+  outline: 2px solid #e8a33d;
+  outline-offset: 2px;
+}
+
 /* Scratched steel digital scale housing + dark recessed LCD */
 .scale-lcd {
   background: linear-gradient(180deg, #1d221d 0%, #262c25 100%);

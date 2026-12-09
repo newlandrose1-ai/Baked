@@ -77,7 +77,12 @@ export const ResultPanel: React.FC<ResultPanelProps> = ({
   return (
     <div className="space-y-4">
       {/* Outcome banner */}
-      <div className={`rounded-xl border p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${bannerStyles}`}>
+      <div
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        className={`rounded-xl border p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${bannerStyles}`}
+      >
         <div className="flex items-start gap-3.5">
           <StatusIcon className="w-6 h-6 shrink-0 mt-0.5" />
           <div>

@@ -208,6 +208,12 @@ export default function SaltBaggingGame() {
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
   const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
   const [isDragOverBag, setIsDragOverBag] = useState<boolean>(false);
+  const benchButtonRef = useRef<HTMLButtonElement | null>(null);
+
+  const closeBenchDrawer = () => {
+    setDrawerOpen(false);
+    window.requestAnimationFrame(() => benchButtonRef.current?.focus());
+  };
 
   // Unified single-tooltip inspection state across both salt tray and baggie
   const bagZoneRef = useRef<HTMLDivElement | null>(null);
@@ -738,6 +744,9 @@ export default function SaltBaggingGame() {
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
+              ref={benchButtonRef}
+              aria-expanded={drawerOpen}
+              aria-controls="bench-drawer"
               className={`min-h-[44px] px-3 inline-flex items-center gap-1.5 rounded-md text-xs font-serif-baked font-semibold cursor-pointer whitespace-nowrap ${
                 snapshot.activeModifiers.length > 0
                   ? 'baked-plaque-active text-[#fae6c3]'
@@ -1137,7 +1146,7 @@ export default function SaltBaggingGame() {
         open={drawerOpen}
         orderMode={orderMode}
         availableSalt={game.salt}
-        onClose={() => setDrawerOpen(false)}
+        onClose={closeBenchDrawer}
         orders={SAMPLE_ORDERS}
         activeOrderId={snapshot.order?.id ?? null}
         fulfilledOrderIds={ledger.processedOrderIds}

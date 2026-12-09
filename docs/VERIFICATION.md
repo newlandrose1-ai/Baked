@@ -675,3 +675,15 @@ Verification passed: `node --import tsx --test src/game/engine.test.ts` **62/62*
 - `npm test` — **112 / 112 tests pass**.
 - `npm run build` — **passes** (`vite build`, 1730 modules) with no chunk-size warning.
 - `git diff --check` — **passes**.
+
+## Minigame accessibility audit — verified 9 Dec 2026
+
+- Audited the updated Flour Pouring and Salt Bagging controls in source and in the live forwarded Vite preview. Icon-only controls expose names through `aria-label` or visible text: Flour order info, sound toggle, pour, submit, and Salt sound toggle, Bench, close drawer, tray pieces, bag pieces, and submit actions.
+- Flour practice presets expose `aria-pressed`; the live pour feedback and result transitions use polite atomic status semantics. Salt feedback uses a polite status region, and its Bench trigger exposes `aria-expanded` plus `aria-controls="bench-drawer"`.
+- Salt tray and bag pieces remain real buttons with gram/type labels and visible keyboard focus rings. The Bench drawer has a labeled modal dialog, focuses its close button on open, closes on Escape, and closes from the backdrop. The close path now restores focus to the Bench trigger, and Tab/Shift+Tab are contained within the modal's enabled controls.
+- Live smoke checks reached both minigame routes. The Salt drawer opened with the expected order, modifier, ledger, and close controls, then returned to the game surface through the labeled close button. The live browser tool did not provide a viewport-resize control, so a true 360 px browser run remains unverified; mobile sizing and safe-area behavior were checked in source and existing automated build output.
+- The focus-management change is keyboard-only and does not alter gameplay, tolerance, input, settlement, ledger, or event-boundary rules.
+- `npm run lint` — **passes**.
+- `npm test` — **112 / 112 tests pass**.
+- `npm run build` — **passes** (1730 modules) with no Vite chunk-size warning.
+- `git diff --check` — **passes**.

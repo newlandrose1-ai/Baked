@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { RotateCcw, X } from 'lucide-react';
 import { CustomerOrder } from '../saltBagging/CustomerOrder';
 import {
@@ -56,11 +56,32 @@ export function BenchDrawer({
   onToggleModifier,
   onRestockLedger,
 }: BenchDrawerProps) {
+  const drawerRef = useRef<HTMLDivElement | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+
   useEffect(() => {
     if (!open) return;
+    closeButtonRef.current?.focus();
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         onClose();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+
+      const focusable = drawerRef.current?.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      );
+      if (!focusable || focusable.length === 0) return;
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -73,6 +94,8 @@ export function BenchDrawer({
 
   return (
     <div
+      id="bench-drawer"
+      ref={drawerRef}
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/65 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
@@ -104,6 +127,7 @@ export function BenchDrawer({
           <button
             type="button"
             onClick={onClose}
+            ref={closeButtonRef}
             aria-label="Close bench drawer"
             className="min-w-[48px] min-h-[48px] inline-flex items-center justify-center rounded-lg baked-plaque text-[#e6d6bc] hover:text-white cursor-pointer"
           >
