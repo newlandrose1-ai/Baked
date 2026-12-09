@@ -196,21 +196,24 @@ tests, lint and build pass.
     playable day, map slice, regular loop or minigame settlement.
     Treat Deployment 1 as unverified until re-run from this repo.
 
-13. **Gav or Gaz?** The character sheet supplied 8 Dec 2026 is
-    titled "Gav — The Good Vibes" and quotes the exact line
-    GarageScreen uses for Gaz ("Easy, mate… grab a scroll and have
-    a yarn."). The bible and the screen say "Gaz". Which spelling is
-    canon? Code keeps "Gaz" until confirmed.
+13. **Gav or Gaz? — RESOLVED 9 Dec 2026.** Hamish confirmed: it is
+    always "Gaz" (G A Z). The character sheet supplied 8 Dec 2026 is
+    titled "Gav — The Good Vibes" in its title art (pixels) and quotes
+    the exact line GarageScreen uses for Gaz ("Easy, mate… grab a scroll
+    and have a yarn."). The bible, the screen and all code say "Gaz".
+    In-game only the Default portrait crop of the sheet is ever shown,
+    so no "Gav" text reaches the player. The sheet itself still needs
+    an art re-supply to correct its title.
 
-14. **The garage cat.** GarageScreen has a tip-giving cat in the
-    corner and expects `/art/cat.webp` (an animal face). The bible
-    (§12) says "no pet cat is in the current direction". And
-    `Cat_lock.jpg` is Cat the Analyst, a woman — not the animal.
-    Does the tip cat stay (and need its own sheet), or does Cat the
-    character replace it? `/art/cat.webp` does not exist either way.
-    (8 Dec 2026: the tip button no longer shows a broken image —
-    it is a simple drawn cat silhouette placeholder until this is
-    decided. Tips still work.)
+14. **The garage cat — RESOLVED 9 Dec 2026.** Hamish directed the
+    tip-giving cat widget removed from GarageScreen, ahead of Cat the
+    character replacing it. The widget (drawn SVG silhouette + tips)
+    and its `CAT_TIPS` data are gone from the code; the garage shows
+    Gaz's line with no cat. `/art/cat.webp` still does not exist and
+    is no longer expected. The bible (§12) says "no pet cat is in the
+    current direction", which now matches the build. Cat the
+    character replacing it is future work — no file or wiring exists
+    yet.
 
 15. **The power-up sting — RESOLVED 9 Dec 2026.** Hamish
     directed ~2 s anime page transitions: a character going

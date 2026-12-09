@@ -10,7 +10,7 @@ import { useEffect, useState } from 'react';
  * minigame). They are not the Abacus build's onboarding copy.
  * Replace with the real steps when that module is supplied.
  */
-export type OnboardingTarget = 'inventory' | 'map' | 'cat';
+export type OnboardingTarget = 'inventory' | 'map';
 
 export interface OnboardingStep {
   id: string;
@@ -41,12 +41,6 @@ export interface OnboardingState {
   step: number;
   done: boolean;
 }
-
-export const CAT_TIPS: string[] = [
-  'Salt comes in whole pieces — no pouring, no fractions.',
-  'Over-giving still sells, but the extra ingredients come out of your profit.',
-  'Serve a customer three days running and they may become a regular.',
-];
 
 export function currentStep(state: OnboardingState): OnboardingStep | null {
   if (state.done || state.step >= ONBOARDING_STEPS.length) return null;
@@ -80,9 +74,4 @@ export function useOnboarding(): OnboardingState {
     };
   }, []);
   return s;
-}
-
-export function nextTipIndex(current: number | null): number {
-  if (current === null) return 0;
-  return (current + 1) % CAT_TIPS.length;
 }

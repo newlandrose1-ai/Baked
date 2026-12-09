@@ -10,12 +10,10 @@
  * a compact orders strip, the "Last night" summary, and End Day
  * pinned at the bottom. The Hud is the single source for
  * day/cash/salt/flour/AP. First visit runs Gaz's short
- * walkthrough (src/game/onboarding.ts); the cat stays quiet
- * until it's done.
+ * walkthrough (src/game/onboarding.ts).
  */
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { X } from 'lucide-react';
 import { DeskPanel, OvenPanel, RubbishPanel, WholesalerPanel } from '../components/GaragePanels.tsx';
 import { GarageZoneSheet } from '../components/GarageZoneSheet.tsx';
 import { Hud } from '../components/Hud.tsx';
@@ -26,9 +24,7 @@ import * as C from '../game/config.ts';
 import { buyFlour, buySalt, canStartShift, endDay, hireWorker, rest, todaysOrders } from '../game/engine.ts';
 import {
   advanceOnboarding,
-  CAT_TIPS,
   currentStep,
-  nextTipIndex,
   ONBOARDING_STEPS,
   setOnboarding,
   skipOnboarding,
@@ -59,28 +55,14 @@ function SheetCrop({ src, sheet, rect, className, label }: {
 // located by measurement (bbox 8,540–203,942 in 0–1000 coords) and
 // the 300×300 square crop at (12,553) was checked visually — it is
 // the Default face, not cut off. See docs/art/ART.md.
-// NOTE: the sheet spells him "Gav"; the bible and this screen say
-// "Gaz". Spelling is unresolved — see docs/OPEN-QUESTIONS.md.
+// NOTE: the sheet's title art spells him "Gav"; the bible and this
+// screen say "Gaz" (confirmed 9 Dec 2026). Only the Default portrait
+// crop is ever shown in-game, so no "Gav" text reaches the player.
+// See docs/OPEN-QUESTIONS.md #13.
 const GAZ = { src: asset('/art/gaz.webp'), sheet: { w: 1536, h: 1024 }, rect: { x: 12, y: 553, w: 300, h: 300 } };
-// The cat's smug face. STILL MISSING 8 Dec 2026: /art/cat.webp
-// does not exist — Cat_lock.jpg is Cat the character (a woman,
-// full-body), not the garage cat animal, so it was NOT wired in
-// here (see docs/art/ART.md). Until the art decision lands
-// (docs/OPEN-QUESTIONS.md #14), the tip button is a simple drawn
-// cat silhouette — a UI glyph, not art — instead of a broken image.
-const CatGlyph = ({ className }: { className?: string }) => (
-  <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
-    <circle cx="32" cy="32" r="30" fill="#2a1a0e" />
-    <path
-      d="M20 44c0-9 5-15 12-15s12 6 12 15c0 3-2 5-5 5H25c-3 0-5-2-5-5Z"
-      fill="#e8c27a"
-    />
-    <path d="M22 30l-3-8 8 3M42 30l3-8-8 3" fill="#e8c27a" />
-    <circle cx="27" cy="38" r="1.8" fill="#2a1a0e" />
-    <circle cx="37" cy="38" r="1.8" fill="#2a1a0e" />
-    <path d="M29 43h6" stroke="#2a1a0e" strokeWidth="1.8" strokeLinecap="round" />
-  </svg>
-);
+// 9 Dec 2026: the tip-giving cat widget that sat at the end of Gaz's
+// line row was removed at Hamish's direction, ahead of Cat the
+// character replacing it. See docs/OPEN-QUESTIONS.md #14.
 
 const GazAvatar = ({ className }: { className?: string }) => (
   <SheetCrop {...GAZ} label="Gaz" className={`shrink-0 rounded-lg border-2 border-[#b88a4a]/70 ${className ?? ''}`} />
@@ -94,8 +76,6 @@ export default function GarageScreen() {
   const onboardingActive = step !== null;
 
   const [flash, setFlash] = useState<{ ok: boolean; text: string } | null>(null);
-  const [tip, setTip] = useState<number | null>(null);
-  const [tipOpen, setTipOpen] = useState(false);
   const [panel, setPanel] = useState<'wholesaler' | 'oven' | 'rubbish' | 'desk' | null>(null);
   // The day summary is a collapsible "Last night" section directly
   // above End Day, so the feedback lands where the player is
@@ -118,24 +98,10 @@ export default function GarageScreen() {
     ctaRef.current?.focus({ preventScroll: true });
   }, [step]);
 
-  // Tip bubble closes itself after a while.
-  useEffect(() => {
-    if (!tipOpen) return;
-    const t = window.setTimeout(() => setTipOpen(false), 7000);
-    return () => clearTimeout(t);
-  }, [tipOpen, tip]);
-
   if (!game) return null;
 
   const advance = () => setOnboarding(advanceOnboarding(onboarding));
   const skip = () => setOnboarding(skipOnboarding());
-
-  const pokeCat = () => {
-    if (onboardingActive) return; // tips are off while Gaz is talking
-    const next = nextTipIndex(tip);
-    setTip(next);
-    setTipOpen(true);
-  };
 
   // Buying lives in the Wholesaler panel now — the panel shows the
   // result in place, so these return the engine result instead of
@@ -224,33 +190,12 @@ export default function GarageScreen() {
           mapHotspotRef={mapHotspotRef}
         />
 
-        {/* Gaz's line + the cat. The cat sits at the end of this
-            row (not floating over End Day anymore) and its tip
-            bubble opens upward over the table. */}
+        {/* Gaz's line. (9 Dec 2026: the tip-giving cat widget that
+            sat at the end of this row was removed at Hamish's
+            direction, ahead of Cat the character replacing it.) */}
         <div className="mt-3 flex items-center gap-2" aria-label="Gaz" data-testid="gaz-card">
           <GazAvatar className="h-10 w-10 sm:h-12 sm:w-12" />
           <p className="min-w-0 flex-1 text-[15px] italic leading-snug text-[#efdcbf]" data-testid="gaz-line">“{onboardingActive ? 'Hang on, let me show you round.' : idleLine}”</p>
-          <div className="relative shrink-0">
-            {tipOpen && tip !== null && !onboardingActive && (
-              <div className="speech-bubble fade-in absolute bottom-full right-0 mb-2 w-[min(17rem,calc(100vw-2rem))] rounded-xl bg-[#f6ead5] px-3 py-2 pr-12 text-sm text-[#2a1a0e] shadow-xl" role="status" data-testid="cat-tip">
-                <button type="button" onClick={() => setTipOpen(false)} className="absolute right-0.5 top-0.5 flex min-h-[44px] min-w-[44px] items-center justify-center rounded text-[#6b5236]" aria-label="Close tip">
-                  <X className="h-3.5 w-3.5" />
-                </button>
-                {CAT_TIPS[tip]}
-              </div>
-            )}
-            <button
-              type="button"
-              onClick={pokeCat}
-              aria-disabled={onboardingActive}
-              aria-label={onboardingActive ? 'The cat is listening to Gaz' : 'Poke the cat for a tip'}
-              title={onboardingActive ? 'Busy listening to Gaz' : 'Tap for a tip'}
-              className={`rounded-full border-2 border-[#b88a4a] shadow-lg ${onboardingActive ? 'opacity-60' : ''}`}
-              data-testid="garage-cat"
-            >
-              <CatGlyph className={`h-12 w-12 rounded-full ${onboardingActive ? '' : 'cat-bob'}`} />
-            </button>
-          </div>
         </div>
 
         {/* Today's orders, as a compact strip — one line per order.

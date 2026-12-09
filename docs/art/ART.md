@@ -39,27 +39,26 @@ way instead of guessing from the 960×640 assumption.
 1. **Gav vs Gaz.** The sheet's title reads "Gav — The Good Vibes"
    and its quote is "Easy, mate… grab a scroll and have a yarn." —
    the same line GarageScreen uses for Gaz. The bible, the game title
-   and GarageScreen all say "Gaz". The code keeps "Gaz" (the bible
-   wins) and this is recorded as an open question. Do not rename
-   either side until Hamish confirms which spelling is canon.
+   and GarageScreen all say "Gaz". Hamish confirmed 9 Dec 2026: it is
+   always "Gaz". The sheet's title text still reads "Gav" in the art
+   pixels — that needs an art re-supply to fix; in-game only the
+   Default portrait crop is ever shown, so no "Gav" reaches the
+   player.
 
-2. **Cat the character vs the garage cat.** GarageScreen has a
-   "garage cat" in the corner that gives tips when poked, and expects
-   `/art/cat.webp` — an 800×533 sheet with a smug animal face at
-   (392,255,145,145). `Cat_lock.jpg` is not that: it is Cat the
-   Analyst, a woman, full-body. It was stored as `cat-character.webp`
-   and deliberately NOT wired to `/art/cat.webp` — doing so would
-   have cropped a random 145×145 square out of her torso. The bible
-   (§12) also says "no pet cat is in the current direction", which
-   conflicts with GarageScreen's tip cat. Both are open questions;
-   `/art/cat.webp` still does not exist and the cat button will show
-   a broken image until one of them is resolved.
+2. **Cat the character vs the garage cat — RESOLVED 9 Dec 2026.**
+   Hamish directed the tip-giving garage cat widget removed from
+   GarageScreen, ahead of Cat the character replacing it. The widget
+   (a drawn SVG silhouette that gave tips when poked) is gone; the
+   `CAT_TIPS` data went with it. `/art/cat.webp` still does not exist
+   and is no longer expected — `Cat_lock.jpg` is Cat the Analyst, a
+   woman, full-body, stored as `cat-character.webp` and deliberately
+   NOT wired as the animal. The bible (§12) says "no pet cat is in
+   the current direction", which now matches the build.
 
 ## Still missing
 
 - Menu art (`menu-ui.png`) — the stub in `src/assets/` still points
   at a prototype image.
-- The garage cat animal sheet, if the tip cat stays in the game.
 - Any other regular / character sheets (Tony, Nigel, …).
 - Map art / location images — except Hard Rubbish 01, below.
 
