@@ -128,7 +128,7 @@ export function NodeSheet({
 
   const onScout = () => {
     if (loc.id === 'hard-rubbish-01' && !rummageOpen) {
-      uiSfx.open();
+      uiSfx.rummageOpen();
       setRummageOpen(true);
       return;
     }

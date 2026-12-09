@@ -128,6 +128,47 @@ export const uiSfx = {
     }
   },
 
+  /** A dusty low rustle that establishes the Hard Rubbish search space. */
+  rummageOpen(): void {
+    const context = ensureAudio();
+    haptic([8, 16, 8]);
+    if (!context) return;
+    const when = context.currentTime + 0.004;
+    sweep(context, when, 190, 80, 0.3, 0.12);
+    tone(context, when + 0.08, 96, 64, 0.26, 0.08, 'triangle');
+  },
+
+  /** A short cardboard/plastic scrape for throwing an item aside. */
+  rummageToss(): void {
+    const context = ensureAudio();
+    haptic([6, 14, 6]);
+    if (!context) return;
+    const when = context.currentTime + 0.004;
+    sweep(context, when, 680, 180, 0.16, 0.16);
+    tone(context, when + 0.05, 210, 90, 0.11, 0.1, 'square');
+  },
+
+  /** A small metal-on-wood clunk for testing a keeper. */
+  rummageKeep(): void {
+    const context = ensureAudio();
+    haptic([10, 20, 10]);
+    if (!context) return;
+    const when = context.currentTime + 0.004;
+    tone(context, when, 240, 120, 0.13, 0.16, 'triangle');
+    tone(context, when + 0.035, 760, 390, 0.1, 0.08, 'square');
+  },
+
+  /** Bright discovery sting for the useful garage find. */
+  rummageFind(): void {
+    const context = ensureAudio();
+    haptic([12, 24, 16, 24, 42]);
+    if (!context) return;
+    const when = context.currentTime + 0.004;
+    tone(context, when, 392, 523.25, 0.16, 0.14, 'triangle');
+    tone(context, when + 0.1, 659.25, 987.77, 0.26, 0.16, 'sine');
+    sweep(context, when + 0.04, 240, 840, 0.3, 0.1);
+  },
+
   /** A short rising cue for opening a panel or committing a valid action. */
   open(): void {
     const context = ensureAudio();

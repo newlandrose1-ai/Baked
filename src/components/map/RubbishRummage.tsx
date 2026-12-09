@@ -26,25 +26,47 @@ export function RubbishRummage({ onFound, onClose }: { onFound: () => void; onCl
   const [index, setIndex] = useState(0);
   const [dragX, setDragX] = useState(0);
   const [dragging, setDragging] = useState(false);
+  const [locked, setLocked] = useState(false);
+  const [burst, setBurst] = useState<{ id: number; kind: 'toss' | 'keep' | 'find' } | null>(null);
   const startRef = useRef<{ id: number; x: number } | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
+  const timerRef = useRef<number | null>(null);
+  const burstTimerRef = useRef<number | null>(null);
   const item = RUBBISH_ITEMS[index];
   const remaining = RUBBISH_ITEMS.length - index;
   const progress = Math.round((index / RUBBISH_ITEMS.length) * 100);
 
+  const spawnBurst = (kind: 'toss' | 'keep' | 'find') => {
+    setBurst({ id: Date.now(), kind });
+    if (burstTimerRef.current !== null) window.clearTimeout(burstTimerRef.current);
+    burstTimerRef.current = window.setTimeout(() => setBurst(null), kind === 'find' ? 720 : 420);
+  };
+
   const decide = (keep: boolean) => {
-    if (!item) return;
+    if (!item || locked) return;
     setDragging(false);
     setDragX(0);
     if (keep && item.useful) {
-      uiSfx.confirm();
-      onFound();
+      setLocked(true);
+      spawnBurst('find');
+      uiSfx.rummageFind();
+      timerRef.current = window.setTimeout(onFound, 320);
       return;
     }
-    if (keep) uiSfx.error();
-    else uiSfx.select();
+    if (keep) {
+      spawnBurst('keep');
+      uiSfx.rummageKeep();
+    } else {
+      spawnBurst('toss');
+      uiSfx.rummageToss();
+    }
     setIndex((current) => nextRubbishIndex(current));
   };
+
+  useEffect(() => () => {
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    if (burstTimerRef.current !== null) window.clearTimeout(burstTimerRef.current);
+  }, []);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -62,7 +84,7 @@ export function RubbishRummage({ onFound, onClose }: { onFound: () => void; onCl
   });
 
   const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (!item || dragging) return;
+    if (!item || dragging || locked) return;
     startRef.current = { id: event.pointerId, x: event.clientX };
     setDragging(true);
     stageRef.current?.setPointerCapture(event.pointerId);
@@ -111,9 +133,16 @@ export function RubbishRummage({ onFound, onClose }: { onFound: () => void; onCl
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
-        onClick={() => item && uiSfx.select()}
+        onClick={() => item && !locked && uiSfx.select()}
         style={{ touchAction: 'pan-y' }}
       >
+        {burst && (
+          <div className={`rummage-burst rummage-burst--${burst.kind}`} aria-hidden="true">
+            {Array.from({ length: burst.kind === 'find' ? 12 : 8 }, (_, particle) => (
+              <span key={`${burst.id}-${particle}`} style={{ '--i': particle } as React.CSSProperties} />
+            ))}
+          </div>
+        )}
         {item ? (
           <article className={`rummage-card ${dragging ? 'dragging' : ''} ${dragX > 16 ? 'swiping-right' : ''} ${dragX < -16 ? 'swiping-left' : ''}`} style={cardStyle}>
             <span className="rummage-card__toss" aria-hidden="true">TOSS</span>
@@ -133,8 +162,8 @@ export function RubbishRummage({ onFound, onClose }: { onFound: () => void; onCl
       </div>
 
       <div className="mt-3 grid grid-cols-2 gap-2">
-        <button type="button" className="btn-ghost min-h-[48px]" onClick={() => decide(false)} disabled={!item}>← Toss</button>
-        <button type="button" className="btn-primary min-h-[48px]" onClick={() => decide(true)} disabled={!item}>Keep →</button>
+        <button type="button" className="btn-ghost min-h-[48px]" onClick={() => decide(false)} disabled={!item || locked}>← Toss</button>
+        <button type="button" className="btn-primary min-h-[48px]" onClick={() => decide(true)} disabled={!item || locked}>Keep →</button>
       </div>
       <button type="button" className="mt-2 min-h-[44px] w-full text-sm text-[#cbb79b] underline decoration-[#6d432c] underline-offset-4" onClick={onClose}>Pause rummage</button>
       <p className="mt-2 text-center text-[11px] text-[#a8a6a3]">Keyboard: ← / T toss · → / K keep</p>
