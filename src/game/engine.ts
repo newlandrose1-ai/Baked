@@ -859,7 +859,9 @@ export function endDay(game: GameState, rng: () => number = Math.random): Action
         seq: game.ledger.length + entries.length + 1,
         type: 'inspection',
         note: `Inspection at ${heatBeforeInspection} heat — $${fine} fine, heat reset to 0.`,
-        moneyBefore: money + fine,
+        // This entry starts from the last committed ledger value. The
+        // local value before the fine may already include daily income.
+        moneyBefore: game.money,
         moneyAfter: money,
         flourBefore: game.flourGrams,
         flourAfter: game.flourGrams,
@@ -909,13 +911,14 @@ export function endDay(game: GameState, rng: () => number = Math.random): Action
   // inspection fine via the money before/after), the AP reset and
   // the heat decay — the per-customer penalties and the inspection
   // itself have their own entries above.
+  const dayEndMoneyBefore = inspected ? money : game.money;
   entries.push({
     id: `d${game.day}-${game.ledger.length + entries.length + 1}`,
     day: game.day,
     seq: game.ledger.length + entries.length + 1,
     type: 'day-end',
-    note: `Day ${game.day} ends — money $${game.money} → $${money}, AP ${game.ap} → ${MAX_AP}, heat ${heatBeforeDecay} → ${heat}.`,
-    moneyBefore: game.money,
+    note: `Day ${game.day} ends — money $${dayEndMoneyBefore} → $${money}, AP ${game.ap} → ${MAX_AP}, heat ${heatBeforeDecay} → ${heat}.`,
+    moneyBefore: dayEndMoneyBefore,
     moneyAfter: money,
     flourBefore: game.flourGrams,
     flourAfter: game.flourGrams,

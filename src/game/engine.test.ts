@@ -45,6 +45,39 @@ function apply(state: GameState, result: ActionResult): GameState {
   return result.patch ? { ...state, ...result.patch } : state;
 }
 
+function assertLedgerChain(game: GameState): void {
+  assert.ok(game.ledger.length > 0);
+  for (let i = 1; i < game.ledger.length; i += 1) {
+    const previous = game.ledger[i - 1];
+    const current = game.ledger[i];
+    assert.equal(current.seq, previous.seq + 1);
+    assert.equal(current.moneyBefore, previous.moneyAfter);
+    assert.equal(current.flourBefore, previous.flourAfter);
+    assert.equal(current.saltBefore, previous.saltAfter);
+    assert.equal(current.apBefore, previous.apAfter);
+    assert.equal(current.heatBefore, previous.heatAfter);
+    assert.ok(current.heatAfter >= 0);
+    if (!current.customerId) {
+      assert.equal(current.loyaltyBefore, 0);
+      assert.equal(current.loyaltyAfter, 0);
+    }
+  }
+
+  const last = game.ledger[game.ledger.length - 1];
+  assert.equal(game.money, last.moneyAfter);
+  assert.equal(game.flourGrams, last.flourAfter);
+  assert.equal(game.salt, last.saltAfter);
+  assert.equal(game.ap, last.apAfter);
+  assert.equal(game.heat, last.heatAfter);
+
+  for (const [customerId, value] of Object.entries(game.loyalty)) {
+    const customerEntries = game.ledger.filter((entry) => entry.customerId === customerId);
+    if (customerEntries.length > 0) {
+      assert.equal(customerEntries[customerEntries.length - 1].loyaltyAfter, value);
+    }
+  }
+}
+
 const noProc = () => 0.99; // never triggers Wesley's 30% or the 50% under-green accept
 const alwaysProc = () => 0.01; // always triggers them
 
@@ -969,4 +1002,96 @@ test('three-day loop: serve, end day, repeat — the slice runs', () => {
   // Wesley's three services made him a regular by day 3.
   assert.equal(game.services.wesley, 3);
   assert.equal(game.tells.wesley, 2);
+});
+
+test('Day 3 → Day 4 preserves daily effects, pending-order penalties, and ledger continuity', () => {
+  const worker = {
+    id: 401,
+    name: 'Day Four Worker',
+    skill: 2,
+    rate: 5,
+    stationedAt: 'leopolds-bakery',
+  };
+  let game: GameState = {
+    ...fresh(),
+    day: 3,
+    orders: generateOrders(3),
+    money: 50,
+    ap: 6,
+    heat: 20,
+    scouted: ['leopolds-bakery'],
+    speakerFound: true,
+    workers: [worker],
+    resumePile: [],
+    ledger: [{
+      ...initialGameState.ledger[0],
+      id: 'd3-1',
+      day: 3,
+      moneyBefore: 50,
+      moneyAfter: 50,
+      heatBefore: 20,
+      heatAfter: 20,
+    }],
+  };
+
+  const wesley = game.orders.find((o) => o.regularId === 'wesley');
+  assert.ok(wesley);
+  game = apply(game, settleOrder(game, wesley.id, wesley.targetWeight, noProc));
+  assert.equal(game.money, 60);
+  assert.equal(game.heat, 21); // first sale: +2, then −1
+
+  const result = endDay(game, () => 0);
+  assert.equal(result.ok, true);
+  game = apply(game, result);
+
+  assert.equal(game.day, 4);
+  assert.equal(game.money, 82); // sale $10 + Leopold $12 + speaker $3 + worker net $7
+  assert.equal(game.flourGrams, 12_250); // Day 3 Wesley order is 250 g
+  assert.equal(game.ap, 6);
+  assert.equal(game.heat, 26); // two missed orders (+6), then end-of-day decay (−1)
+  assert.equal(game.resumePile.length, 3); // deterministic minimum daily batch
+  assert.equal(game.shiftsToday, 0);
+  assert.ok(game.orders.every((o) => o.day === 4 && o.status === 'pending'));
+  assert.deepEqual(
+    game.orders.map((o) => o.id),
+    ['d4-wesley', 'd4-tony', 'd4-nigel'],
+  );
+  assert.ok(game.daySummary?.some((line) => line.includes("Leopold's Bakery supplied $12")));
+  assert.ok(game.daySummary?.some((line) => line.includes('Day 4 begins')));
+
+  assert.deepEqual(
+    game.ledger.map((entry) => entry.type),
+    ['day-start', 'settle', 'missed-regular', 'missed-regular', 'day-end'],
+  );
+  assertLedgerChain(game);
+});
+
+test('Day 4 transition keeps the inspection branch deterministic and auditable', () => {
+  const game: GameState = {
+    ...fresh(),
+    day: 3,
+    orders: fresh().orders.map((order) => ({ ...order, status: 'settled' as const })),
+    money: 6,
+    heat: 90,
+    ledger: [{
+      ...initialGameState.ledger[0],
+      id: 'd3-1',
+      day: 3,
+      moneyBefore: 6,
+      moneyAfter: 6,
+      heatBefore: 90,
+      heatAfter: 90,
+    }],
+  };
+
+  const result = endDay(game, () => 0.99);
+  assert.equal(result.ok, true);
+  const after = apply(game, result);
+
+  assert.equal(after.day, 4);
+  assert.equal(after.money, 0); // the $10 fine is capped at cash on hand
+  assert.equal(after.heat, 0); // 90+ heat guarantees the inspection
+  assert.equal(after.ledger.filter((entry) => entry.type === 'inspection').length, 1);
+  assert.ok(after.daySummary?.some((line) => line.includes('Inspection')));
+  assertLedgerChain(after);
 });

@@ -620,3 +620,11 @@ First pass of the UX optimisation (spec: `docs/AUDIT-UX-2026-12-08.md`).
 A deterministic Day 1–3 run was audited with scouting, purchasing, rest, five settlements, two partial day transitions, and one full Day 2 service day. The run produced 16 ledger entries and reached Day 4 with money $184, 11.0 kg flour, 0 g salt, 6 AP, heat 15, and loyalty of Wesley 36, Tony 19, and Nigel 7.
 
 The audit passed sequential ledger IDs and sequence numbers, non-negative heat on every entry, continuous before/after chaining for money, flour, salt, AP, and heat, and final-state equality with the final ledger after-values. Loyalty was validated per customer because non-customer entries intentionally carry `0 → 0`; each customer's ledger chain matched the final GameState loyalty value. The transition types were `day-start`, `scout`, `buy`, `rest`, `settle`, `missed-regular`, and `day-end`. No inspection occurred because the deterministic run stayed below the inspection threshold.
+
+## Day 4 Phase 1 implementation — 9 Dec 2026
+
+Added deterministic Day 3 → Day 4 integration coverage in `src/game/engine.test.ts`. The fixture verifies a Day 3 settlement, Leopold's supply, the Hard Rubbish speaker income, stationed-worker net output, pending-order penalties, Day 4 order regeneration, AP reset, resume replenishment, and the complete global ledger chain. A separate deterministic case verifies the guaranteed inspection branch and cash-capped fine.
+
+The new chain assertion exposed an existing inspection bookkeeping defect: after an inspection fine, the `day-end` entry used the pre-inspection cash as its `moneyBefore`, breaking the cash chain. The engine now records the inspection from the last committed ledger cash value and starts `day-end` from the post-inspection value. Gameplay outcomes are unchanged; only the ledger before/after values were corrected.
+
+Verification passed: `node --import tsx --test src/game/engine.test.ts` **62/62**, `npm test` **111/111**, `npm run lint`, and `npm run build`. The build retains the existing Vite warning about a minified chunk over 500 kB.
