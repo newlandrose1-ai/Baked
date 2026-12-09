@@ -16,7 +16,7 @@
  * (src/game/onboarding.ts).
  */
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { DeskPanel, OvenPanel, RubbishPanel, WholesalerPanel } from '../components/GaragePanels.tsx';
 import { GarageZoneSheet } from '../components/GarageZoneSheet.tsx';
 import { Hud } from '../components/Hud.tsx';
@@ -73,9 +73,13 @@ const GazAvatar = ({ className }: { className?: string }) => (
 
 export default function GarageScreen() {
   const nav = useNavigate();
+  const location = useLocation();
   const { game } = useStore();
   const onboarding = useOnboarding();
-  const step = currentStep(onboarding);
+  const initialStationHandoffRef = useRef(
+    (location.state as { initialStation?: string } | null)?.initialStation === 'oven',
+  );
+  const step = initialStationHandoffRef.current ? null : currentStep(onboarding);
   const onboardingActive = step !== null;
 
   const [flash, setFlash] = useState<{ ok: boolean; text: string } | null>(null);
@@ -92,6 +96,17 @@ export default function GarageScreen() {
   const shopHotspotRef = useRef<HTMLButtonElement>(null);
   const mapHotspotRef = useRef<HTMLButtonElement>(null);
   const ctaRef = useRef<HTMLButtonElement>(null);
+
+  // New Bake hands the player through the door and directly to the first
+  // actionable station. The one-shot history state avoids changing normal
+  // title-screen entry, while replacing it prevents a browser-back replay.
+  useEffect(() => {
+    const state = location.state as { initialStation?: string } | null;
+    if (state?.initialStation !== 'oven') return;
+    setPanel('oven');
+    skipOnboarding();
+    nav(location.pathname, { replace: true, state: null });
+  }, [location.pathname, location.state, nav]);
 
   // The walkthrough's target is always visible (the table does
   // not scroll), so there is nothing to scroll into view — just

@@ -73,6 +73,7 @@ export default function MenuScreen() {
   const [name, setName] = useState("My Bakery");
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [doorOpening, setDoorOpening] = useState(false);
+  const [newBakeOpening, setNewBakeOpening] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const mainRef = useRef<HTMLElement>(null);
   const modalRef = useRef<HTMLDivElement>(null);
@@ -136,6 +137,7 @@ export default function MenuScreen() {
   const openDoor = (e: React.MouseEvent) => {
     blip(330, settings.sfx);
     flourBurst(e.clientX, e.clientY);
+    setNewBakeOpening(false);
     setDoorOpening(true);
   };
 
@@ -146,6 +148,7 @@ export default function MenuScreen() {
     const live = store.getState();
     setSave(live);
     setOpen(null);
+    setNewBakeOpening(true);
     setDoorOpening(true);
   };
 
@@ -264,7 +267,12 @@ export default function MenuScreen() {
 
       {/* The door, lifting — with its rumble, unless the player
           has sound effects off. */}
-      {doorOpening && <GarageDoorTransition onDone={() => nav("/garage")} muted={settings.sfx <= 0} />}
+      {doorOpening && (
+        <GarageDoorTransition
+          onDone={() => nav("/garage", newBakeOpening ? { state: { initialStation: "oven" } } : undefined)}
+          muted={settings.sfx <= 0}
+        />
+      )}
 
       {open && (
         <div className="menu-modal-backdrop fade-in absolute inset-0 z-20 flex items-center justify-center p-4" onClick={() => setOpen(null)}>
