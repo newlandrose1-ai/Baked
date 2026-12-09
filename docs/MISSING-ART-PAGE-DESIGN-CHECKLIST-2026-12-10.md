@@ -2,6 +2,12 @@
 
 Created 10 December 2026 from the current repository inventory, the existing visual audits, and the first-session browser playthrough. This is a planning checklist, not a claim that the remaining items are defects in the current vertical slice.
 
+## Stage 1 completed
+
+- [x] Garage destination rail now uses 44px minimum controls and a persistent “Swipe the table · or choose a destination” cue.
+- [x] Map overview now allows vertical touch gestures to reach the location register; focused neighbourhood maps retain horizontal panning.
+- [x] Live browser checks confirmed all seven Garage destinations remain exposed and the map overview reports the new vertical-browse label.
+
 ## Priority order
 
 - [ ] **P0 — Mobile screen contract:** verify every route at 320×568, 360×800, 390×844, and 412×915. Record viewport height, body scroll, sheet overflow, clipped controls, and minimum tap targets. Browser inspection has been desktop-sized; this is not physical-device testing.

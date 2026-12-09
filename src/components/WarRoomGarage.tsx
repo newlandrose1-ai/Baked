@@ -576,13 +576,16 @@ export default function WarRoomGarage({
         <div aria-hidden="true" className={`pointer-events-none absolute inset-y-0 left-0 z-10 w-8 rounded-l-xl bg-gradient-to-r from-[#17100a] to-transparent transition-opacity ${atStart ? 'opacity-0' : 'opacity-100'}`} />
         <div aria-hidden="true" className={`pointer-events-none absolute inset-y-0 right-0 z-10 w-8 rounded-r-xl bg-gradient-to-l from-[#17100a] to-transparent transition-opacity ${atEnd ? 'opacity-0' : 'opacity-100'}`} />
       </div>
-      <div className="mt-2 flex gap-1.5 overflow-x-auto pb-1" aria-label="Garage destinations">
+      <p className="mt-2 text-[10px] uppercase tracking-[0.16em] text-[#bda889]" id="garage-destination-hint">
+        Swipe the table · or choose a destination
+      </p>
+      <div className="mt-1 flex gap-1.5 overflow-x-auto pb-1" aria-label="Garage destinations" aria-describedby="garage-destination-hint">
         {hotspotIds.map((id, index) => (
           <button
             key={id}
             type="button"
             onClick={() => activate(id)}
-            className="min-h-[40px] shrink-0 rounded-full border border-[#8b6334]/70 bg-[#24170d]/90 px-2.5 text-[11px] font-semibold text-[#fbe6cc]"
+            className="min-h-[44px] shrink-0 rounded-full border border-[#8b6334]/70 bg-[#24170d]/90 px-2.5 text-[11px] font-semibold text-[#fbe6cc]"
             aria-label={`Open ${WAR_ROOM_HOTSPOTS[id].label}`}
           >
             {String(index + 1).padStart(2, '0')} · {WAR_ROOM_HOTSPOTS[id].label}

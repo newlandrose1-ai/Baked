@@ -158,15 +158,12 @@ export function DrawnMap({
       <div
         ref={scrollRef}
         className={`relative overflow-x-auto overflow-y-hidden rounded-none border-y-2 border-[#4c3420] sm:rounded-xl ${focusArea ? 'map-scroll-window' : 'map-overview-window'}`}
-        // 9 Dec 2026 mobile-format pass: a diagonal drag could be
-        // claimed by the browser's vertical page scroll instead
-        // of panning the map (notably Android Chrome) — the
-        // WarRoom already documents `touch-action: pan-x` for
-        // exactly this reason. Focusable, so keyboard users can
-        // pan it with arrow keys too.
-        style={{ scrollbarWidth: 'thin', touchAction: 'pan-x', overscrollBehaviorX: 'contain' }}
+        // Focused neighbourhoods have a deliberate horizontal pan.
+        // The whole-map overview fills its window, so vertical swipes
+        // must reach the register below instead of being intercepted.
+        style={{ scrollbarWidth: 'thin', touchAction: focusArea ? 'pan-x' : 'pan-y', overscrollBehaviorX: focusArea ? 'contain' : 'auto' }}
         tabIndex={0}
-        aria-label="Map of Pane De-Casey — drag sideways to pan"
+        aria-label={focusArea ? 'Map of Pane De-Casey — drag sideways to pan' : 'Map overview of Pane De-Casey — tap a neighbourhood or swipe vertically to browse the register'}
         onScroll={() => {
           const el = scrollRef.current;
           if (!el) return;
