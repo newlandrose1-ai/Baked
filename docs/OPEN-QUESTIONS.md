@@ -161,16 +161,21 @@ tests, lint and build pass.
    (nothing read it). No action unless the old plate layout is
    wanted back.
 
-8. **Menu art and character art.** No `menu-ui.png` was ever
-   supplied (its stub file was deleted in the 8 Dec 2026 repo
-   audit — the Menu now uses the garage exterior). Gaz's sheet
-   and the garage interiors have since been supplied and wired
-   in. The 5 prototype PNGs that lived in `public/assets/aistudio/`
-   were deleted in the same audit (unreferenced, unidentified);
-   they are recoverable from the two source zips in
-   `~/workspace/user/files/` if any of them turns out to be
-   usable. Where are the character sheets the bible says are the
-   visual references for Tony and Nigel?
+8. **Menu art and character art — PARTLY RESOLVED 9 Dec 2026.**
+   No `menu-ui.png` was ever supplied (its stub file was deleted in
+   the 8 Dec 2026 repo audit — the Menu now uses the garage
+   exterior). Gaz's sheet and the garage interiors have since been
+   supplied and wired in. The 5 prototype PNGs that lived in
+   `public/assets/aistudio/` were deleted in the same audit
+   (unreferenced, unidentified); they are recoverable from the two
+   source zips in `~/workspace/user/files/` if any of them turns
+   out to be usable. Tony's and Nigel's character sheets arrived
+   9 Dec 2026 and their DEFAULT portraits are wired into the map
+   (`src/lib/map/portraits.ts`) — see `docs/art/ART.md`. Still
+   open: the sheets title Tony "THE TAPEMEASURER" and Nigel "The
+   Crackhead", while the handover/config say "The Tapemeasure" /
+   "Plays the Game" — which titles are canon? And the Gaz
+   full-body render supplied the same day has no home yet.
 
 9. **Settlement owner — RESOLVED 8 Dec 2026 (audit).** The single
    settlement owner is `engine.settleOrder` in `src/game/engine.ts`.
@@ -375,7 +380,7 @@ tests, lint and build pass.
   display-slot count, fish capacity, decoration limits,
   aquarium progression, any new economy rules; the
   flour-bricking minigame (gated behind the unbuilt shelving
-  upgrade); Tony/Nigel portraits; the garage-cat decision (#14).
+  upgrade); the garage-cat decision (#14).
 
 ## Resolved in the garage tabs pass — 8 Dec 2026 (evening)
 

@@ -37,7 +37,7 @@ export default function WorldMapScreen() {
   const nodeId = searchParams.get("node");
   const { game } = useStore();
 
-  // Preload the regular portraits we actually have (Wesley so far).
+  // Preload the regular portraits (all three starting regulars).
   useEffect(() => {
     Object.values(portraitUrls).forEach((url) => {
       const img = new Image();

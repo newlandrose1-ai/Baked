@@ -59,7 +59,6 @@ way instead of guessing from the 960×640 assumption.
 
 - Menu art (`menu-ui.png`) — the stub in `src/assets/` still points
   at a prototype image.
-- Any other regular / character sheets (Tony, Nigel, …).
 - Map art / location images — except Hard Rubbish 01, below.
 
 ---
@@ -195,7 +194,7 @@ phone in his hand. Hamish identified him as **Wesley — The Third
 Eye**, one of the three starting regulars (bible §7). Wired into the
 Map as the first entry in `src/lib/map/portraits.ts`
 (`wesley: '/art/characters/wesley.webp'`), which WorldMap preloads.
-Tony and Nigel still have no portraits.
+Tony and Nigel have portraits now — see below.
 
 **Update, evening 8 Dec 2026 (Hiring Pile v2 supply):** the zip
 included a second Wesley render — a full character sheet,
@@ -211,6 +210,18 @@ crop instead of the full-body render. The full-body
 (ORDERING / KNOWING / EXCITED / LOYAL) are in the sheet and are
 not cropped yet — no component asks for them; measure the rect
 the same way when one does.
+
+### Tony and Nigel — portraits wired 9 Dec 2026
+
+Hamish supplied both sheets 9 Dec 2026 (see `docs/OPEN-QUESTIONS.md` #8).
+
+**Tony** — `characters/tony.webp` (944×946; the supplied 945×2048 phone screenshot with its black bars stripped, content y 551–1496). Full sheet: "TONY ♥ THE TAPEMEASURER", "Sharp tongue. Sharper tape measure.", overworld sprites (S/E/N/W), 5 portraits (DEFAULT / BANTERING / MEASURING / UNIMPRESSED / WARM), palette, detail panels. The **DEFAULT** portrait was cropped (285, 888)–(413, 1016), 128×128, checked visually, as `characters/tony-default.webp` — the map pin portrait.
+
+**Nigel** — `characters/nigel.webp` (1536×1024, same layout as Gaz's sheet). Full sheet: "Nigel — The Crackhead", "Feral frontman energy. Unblinking stare. One spark away from igniting.", "Don't touch the proving drawer.", overworld sprites (4 directions × 6 frames), 5 portraits (Default / Manic / Paranoid / Snarl / Zoned Out), palette, silhouette. The **Default** portrait was cropped (12, 536)–(312, 836), 300×300, checked visually, as `characters/nigel-default.webp` — the map pin portrait.
+
+Epithet note: the sheets title Tony "THE TAPEMEASURER" and Nigel "The Crackhead", while the handover (§13.2/§13.3) and `config.ts` say "The Tapemeasure" / "Plays the Game". The portraits are wired regardless; the epithets in code are unchanged until Hamish confirms which titles are canon.
+
+**Gaz full-body (supplied the same day, no home yet):** `docs/incoming/art/gaz-fullbody.jpg` (1365×2048) — Gaz standing full-body on the same hot-pink background as the stings (Nirvana tee, apron, leopard-print pants, boots). Stored only; nothing references it. Needs Hamish to say where it belongs (menu, garage, a sting, or spare).
 
 ---
 
