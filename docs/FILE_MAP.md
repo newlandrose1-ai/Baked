@@ -177,3 +177,11 @@ This is a reconnaissance artifact for staged Prompt Chain Step 1. It records tra
 | `docs/DISCREPANCY-REPORT.md` | Evidence-based discrepancies and unknowns against the referenced canon | Documentation/process | 2026-12-09 | COMPLETE | Missing Bible path checked; stale test counts checked; open decisions preserved; no canon rule guessed |
 
 Full source for every listed file remains at its exact repository path above; this map intentionally does not duplicate source bodies.
+
+## Step 2 additions
+
+| Path | Category | Purpose | Status |
+|---|---|---|---|
+| `docs/BUILD_GUARDRAILS.md` | Documentation | Safe build rules, stage boundaries, and verified implementation anchors | Complete with missing-Bible blocker |
+| `docs/OPEN_DECISIONS.md` | Documentation | Mirror of unresolved design and scope decisions | Complete with open items |
+| `docs/CANON-CONFLICT-REPORT.md` | Documentation | Evidence-based report of missing canon source and stale/mismatched claims | Blocked by missing Bible |
