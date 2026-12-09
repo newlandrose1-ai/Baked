@@ -31,7 +31,7 @@ import { useNavigate } from "react-router-dom";
 import GarageDoorTransition from "@/components/GarageDoorTransition";
 import { asset } from "@/lib/asset";
 import { setBakeryName } from "@/game/engine";
-import { hasProgress, store } from "@/game/store";
+import { store } from "@/game/store";
 import {
   DEFAULT_SETTINGS,
   exportSaveFile,
@@ -80,7 +80,6 @@ export default function MenuScreen() {
   // the way back in — new or continuing. Refreshed after a New
   // Bake or a file import so the line never goes stale.
   const [save, setSave] = useState(() => store.getState());
-  const hasSave = hasProgress(save);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(null);
@@ -176,7 +175,7 @@ export default function MenuScreen() {
   };
 
   return (
-    <main ref={mainRef} className="screen-frame relative overflow-hidden bg-[#1C1C1E] text-[#E8E6E3]">
+    <main ref={mainRef} className="title-screen screen-frame relative overflow-hidden text-[#E8E6E3]">
       {/* The closed garage door — the whole screen is the way in. */}
       <button
         type="button"
@@ -192,10 +191,10 @@ export default function MenuScreen() {
           // menu-door-img (src/index.css): letterboxed below a
           // ~1.14:1 viewport so the painted BAKED fits whole at
           // 360 px — object-cover cropped it to "AK" on phones.
-          className="menu-door-img h-full w-full"
+          className="menu-door-img title-door-image h-full w-full"
           fetchPriority="high"
         />
-        <span className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/25 via-transparent to-black/60" aria-hidden="true" />
+        <span className="title-door-overlay pointer-events-none absolute inset-0" aria-hidden="true" />
       </button>
 
       {/* Lamp glow + flour dust, kept from the supplied menu. */}
@@ -216,7 +215,7 @@ export default function MenuScreen() {
       </div>
 
       {/* Menu bar — real buttons, thumb height, safe-area aware. */}
-      <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/85 via-black/60 to-transparent px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-10">
+      <div className="title-menu-bar absolute inset-x-0 bottom-0 z-10 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-10">
         {/* First-time cue: the door is the way in. It used to sit
             at a magic bottom-[11.5rem] over the door image, which
             collided with the bar whenever the status wrapped to
@@ -226,37 +225,37 @@ export default function MenuScreen() {
             is opening. */}
         {!doorOpening && (
           <span
-            className="tap-hint pointer-events-none mb-3 flex flex-col items-center gap-1 text-[#fbe6cc]"
+            className="tap-hint pointer-events-none mb-2 flex flex-col items-center gap-0.5 text-[#E8E6E3]"
             aria-hidden="true"
           >
-            <span className="text-xs font-bold tracking-[0.3em]">TAP TO OPEN</span>
-            <svg width="22" height="12" viewBox="0 0 22 12" fill="none" aria-hidden="true">
-              <path d="M2 2l9 8 9-8" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+            <span className="text-[10px] font-semibold tracking-[0.24em]">TAP TO OPEN</span>
+            <svg width="18" height="10" viewBox="0 0 22 12" fill="none" aria-hidden="true">
+              <path d="M2 2l9 8 9-8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </span>
         )}
-        <p className="text-center font-serif-baked text-xl font-bold leading-tight text-[#fbe6cc]" role="status">
-          {status ? status : hasSave ? `Day ${save.day} · ${save.bakeryName}` : ''}
+        <p className="title-status text-center font-serif-baked text-lg font-bold leading-tight text-[#E8E6E3]" role="status">
+          {status ? status : `Day ${save.day} · ${save.bakeryName}`}
         </p>
-        <div className="mx-auto mt-3 flex max-w-md gap-2">
+        <div className="title-button-row mx-auto mt-3 flex max-w-md gap-2">
           <button
             type="button"
             onClick={() => { blip(330, settings.sfx); setOpen("new"); }}
-            className="btn-primary min-h-[52px] min-w-0 flex-1 px-2 text-base"
+            className="title-action btn-primary min-h-[52px] min-w-0 flex-1 px-2 text-base"
           >
             New Bake
           </button>
           <button
             type="button"
             onClick={() => { blip(330, settings.sfx); setOpen("load"); }}
-            className="btn-ghost min-h-[52px] min-w-0 flex-1 px-2 text-base"
+            className="title-action btn-ghost min-h-[52px] min-w-0 flex-1 px-2 text-base"
           >
             Load
           </button>
           <button
             type="button"
             onClick={() => { blip(330, settings.sfx); setOpen("settings"); }}
-            className="btn-ghost min-h-[52px] min-w-0 flex-1 px-2 text-base"
+            className="title-action btn-ghost min-h-[52px] min-w-0 flex-1 px-2 text-base"
           >
             Settings
           </button>
@@ -268,7 +267,7 @@ export default function MenuScreen() {
       {doorOpening && <GarageDoorTransition onDone={() => nav("/garage")} muted={settings.sfx <= 0} />}
 
       {open && (
-        <div className="fade-in absolute inset-0 z-20 flex items-center justify-center bg-background/60 p-4 backdrop-blur-sm" onClick={() => setOpen(null)}>
+        <div className="menu-modal-backdrop fade-in absolute inset-0 z-20 flex items-center justify-center p-4" onClick={() => setOpen(null)}>
           {/* 9 Dec 2026 mobile-format pass: the dialog had no
               max-height and the parent can't scroll, so on short /
               landscape viewports Done/Cancel could clip off-screen
@@ -279,19 +278,19 @@ export default function MenuScreen() {
             aria-modal="true"
             data-pop
             aria-label={open}
-            className="max-h-[90dvh] w-[min(90%,420px)] overflow-y-auto rounded-xl border-2 border-border bg-card p-6 text-card-foreground shadow-2xl"
+            className="menu-modal max-h-[84dvh] w-[min(90%,420px)] overflow-y-auto rounded-xl border text-card-foreground shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             {open === "new" && (
               <>
                 <h2 className="font-display text-2xl">New Bake</h2>
                 <p className="mt-2 text-sm text-muted-foreground">Starts over — your current bakery is wiped.</p>
-                <label className="mt-4 block text-sm">Bakery name
-                  <input value={name} onChange={(e) => setName(e.target.value)} className="mt-1 min-h-[44px] w-full rounded border border-input bg-background px-3 py-2" />
+                <label className="mt-3 block text-sm">Bakery name
+                  <input value={name} onChange={(e) => setName(e.target.value)} className="menu-modal-input mt-1 min-h-[48px] w-full rounded-lg border px-3 py-2" />
                 </label>
-                <div className="mt-5 flex gap-2">
-                  <button onClick={createNew} className="btn-primary">Start</button>
-                  <button onClick={() => setOpen(null)} className="btn-ghost">Cancel</button>
+                <div className="mt-4 flex gap-2">
+                  <button onClick={createNew} className="btn-primary min-w-0 flex-1">Start</button>
+                  <button onClick={() => setOpen(null)} className="btn-ghost min-w-0 flex-1">Cancel</button>
                 </div>
               </>
             )}

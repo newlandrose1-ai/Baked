@@ -367,6 +367,69 @@
 @media (min-aspect-ratio: 6/5) {
   .menu-door-img { object-fit: cover; }
 }
+
+/* Title screen: keep the supplied roller-door art, but make it feel like a
+   cool night exterior rather than a warm image floating over a black void. */
+.title-screen {
+  background:
+    radial-gradient(ellipse 90% 42% at 50% -4%, rgba(91, 103, 119, 0.22), transparent 72%),
+    linear-gradient(180deg, #252a31 0%, #1c1c1e 58%, #202023 100%);
+}
+.title-door-image {
+  filter: grayscale(0.38) saturate(0.68) hue-rotate(7deg) contrast(0.94) brightness(0.86);
+}
+.title-door-overlay {
+  background:
+    linear-gradient(180deg, rgba(39, 47, 58, 0.3) 0%, rgba(28, 28, 30, 0.04) 42%, rgba(18, 19, 22, 0.62) 100%),
+    linear-gradient(90deg, rgba(35, 43, 53, 0.2), transparent 35%, transparent 65%, rgba(35, 43, 53, 0.2));
+}
+.title-menu-bar {
+  background: linear-gradient(180deg, rgba(28, 28, 30, 0) 0%, rgba(28, 28, 30, 0.72) 34%, rgba(28, 28, 30, 0.98) 100%);
+}
+.title-action {
+  position: relative;
+  overflow: hidden;
+  box-shadow: inset 0 1px 0 rgba(232, 230, 227, 0.16), 0 5px 14px rgba(10, 11, 13, 0.24);
+}
+.title-action::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.28;
+  background: repeating-linear-gradient(115deg, rgba(232, 230, 227, 0.18) 0 1px, transparent 1px 7px);
+}
+.title-action.btn-primary {
+  background: linear-gradient(180deg, #f0ad5d 0%, #e8a04a 48%, #cf8735 100%);
+}
+.title-action.btn-ghost {
+  background: linear-gradient(180deg, rgba(73, 75, 79, 0.94) 0%, rgba(48, 49, 52, 0.96) 100%);
+  border-color: #686a6e;
+}
+.title-action.btn-ghost:hover { border-color: #85878b; filter: brightness(1.06); }
+
+.menu-modal-backdrop {
+  background: rgba(18, 19, 22, 0.58);
+  backdrop-filter: blur(15px) saturate(0.72);
+  -webkit-backdrop-filter: blur(15px) saturate(0.72);
+}
+.menu-modal {
+  min-height: 300px;
+  padding: 1.35rem;
+  background: linear-gradient(145deg, rgba(58, 58, 60, 0.98) 0%, rgba(37, 37, 39, 0.99) 100%);
+  border-color: #686a6e;
+  box-shadow: inset 0 1px 0 rgba(232, 230, 227, 0.14), 0 18px 48px rgba(10, 11, 13, 0.48);
+}
+.menu-modal-input {
+  background: #202023;
+  border-color: #4a4a4c;
+  color: var(--baked-text);
+  box-shadow: inset 0 2px 7px rgba(10, 11, 13, 0.3), 0 1px 0 rgba(232, 230, 227, 0.05);
+}
+.menu-modal-input:focus {
+  outline: 2px solid var(--baked-accent);
+  outline-offset: 1px;
+}
 /* District-register pill on the Map header (WorldMap). It had no
    style at all until this audit — the `plate` class was defined
    nowhere, so the pill rendered as unstyled text. */
