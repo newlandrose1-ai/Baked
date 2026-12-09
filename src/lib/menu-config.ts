@@ -28,13 +28,17 @@ export interface Settings {
   music: number;
   sfx: number;
   flourDust: boolean;
+  haptics: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   music: 70,
   sfx: 70,
   flourDust: true,
+  haptics: true,
 };
+
+const SETTINGS_KEY = 'baked-settings-v1';
 
 function isValidSettings(v: unknown): v is Settings {
   if (typeof v !== 'object' || v === null) return false;
@@ -44,8 +48,29 @@ function isValidSettings(v: unknown): v is Settings {
     Number.isFinite(s.music) &&
     typeof s.sfx === 'number' &&
     Number.isFinite(s.sfx) &&
-    typeof s.flourDust === 'boolean'
+    typeof s.flourDust === 'boolean' &&
+    (s.haptics === undefined || typeof s.haptics === 'boolean')
   );
+}
+
+export function loadSettings(): Settings {
+  if (typeof window === 'undefined') return DEFAULT_SETTINGS;
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(SETTINGS_KEY) ?? 'null') as unknown;
+    if (isValidSettings(parsed)) return { ...DEFAULT_SETTINGS, ...parsed };
+  } catch {
+    // Preferences are optional and must never block the game.
+  }
+  return DEFAULT_SETTINGS;
+}
+
+export function saveSettings(settings: Settings): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  } catch {
+    // Private browsing and storage quotas must not block menu interaction.
+  }
 }
 
 export const SAVE_FILE_VERSION = 2;
@@ -103,7 +128,7 @@ export function parseSaveFile(text: string): SaveFile {
   // file are wrong-shaped, fall back to defaults instead of
   // refusing the whole save.
   const settings = isValidSettings(data.settings)
-    ? data.settings
+    ? { ...DEFAULT_SETTINGS, ...data.settings }
     : DEFAULT_SETTINGS;
   return {
     ...(parsed as SaveFile),

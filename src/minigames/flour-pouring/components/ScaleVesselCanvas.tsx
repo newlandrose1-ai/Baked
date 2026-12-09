@@ -106,7 +106,7 @@ export const ScaleVesselCanvas: React.FC<ScaleVesselCanvasProps> = ({
 
       const canvas = canvasRef.current;
       if (canvas) {
-        const dpr = window.devicePixelRatio || 1;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
         const width = canvas.clientWidth;
         const height = canvas.clientHeight;
         if (width > 0 && height > 0) {

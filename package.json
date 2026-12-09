@@ -21,6 +21,7 @@
     "private": true,
     "scripts": {
         "build": "tsc --noEmit && vite build",
+        "check:assets": "node scripts/check-assets.mjs",
         "clean": "rm -rf dist",
         "dev": "vite --port=3000 --host=0.0.0.0",
         "lint": "tsc --noEmit",

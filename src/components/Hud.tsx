@@ -24,7 +24,7 @@ export function Hud({ game }: { game: GameState }) {
       style={{
         display: 'flex',
         gap: '0.4rem',
-        flexWrap: 'nowrap',
+        flexWrap: 'wrap',
         padding: '0.35rem 0.6rem',
         // FIXED 8 Dec 2026 (mobile audit): this is a TOP sticky bar,
         // so it needs the top safe-area inset (notch), not the bottom
@@ -82,7 +82,7 @@ export function Hud({ game }: { game: GameState }) {
           Menu from every game screen. Now a real 44×44 target. */}
       <Link
         to="/"
-        className="ml-auto inline-flex min-h-[32px] min-w-[32px] shrink-0 items-center justify-center px-1 text-center text-[#E8A04A] underline decoration-dotted underline-offset-4"
+        className="ml-auto inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center px-1 text-center text-[#E8A04A] underline decoration-dotted underline-offset-4"
       >
         Menu
       </Link>

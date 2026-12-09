@@ -379,6 +379,9 @@ export default function HiringPileGame({
                   ? `Open folder — ${SHIFT_AP_COST} AP · ${totalInPile} resumes`
                   : (denied ?? gateNote ?? 'Folder empty — refills tomorrow')}
               </p>
+              <p className="mt-3 max-w-[20rem] text-center text-sm text-[#5d4a39]">
+                Swipe right to keep, left to toss. Sealed dossiers open when you pull the string.
+              </p>
             </section>
           )}
 
@@ -421,6 +424,7 @@ export default function HiringPileGame({
               <div className="hp-bar" aria-hidden="true">
                 <i className={low ? 'low' : undefined} style={{ width: `${pct}%` }} />
               </div>
+              <p className="mt-2 text-center text-xs text-[#e8dccb]">Swipe the dossier, or use the Keep / Toss buttons.</p>
 
               <div className="hp-stage-deck">
                 <div

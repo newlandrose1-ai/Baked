@@ -7,6 +7,8 @@
  * works normally.
  */
 
+import { loadSettings } from './menu-config.ts';
+
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 
@@ -33,6 +35,7 @@ function ensureAudio(): AudioContext | null {
 function haptic(pattern: number | number[]): void {
   if (typeof window === 'undefined' || typeof navigator === 'undefined') return;
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  if (!loadSettings().haptics) return;
   if (typeof navigator.vibrate !== 'function') return;
   try {
     navigator.vibrate(pattern);
@@ -49,7 +52,7 @@ function tone(context: AudioContext, when: number, start: number, end: number, d
   oscillator.frequency.setValueAtTime(start, when);
   oscillator.frequency.exponentialRampToValueAtTime(Math.max(1, end), when + duration);
   envelope.gain.setValueAtTime(0.0001, when);
-  envelope.gain.exponentialRampToValueAtTime(gain, when + 0.012);
+  envelope.gain.exponentialRampToValueAtTime(gain * (loadSettings().sfx / 100), when + 0.012);
   envelope.gain.exponentialRampToValueAtTime(0.0001, when + duration);
   oscillator.connect(envelope).connect(master);
   oscillator.start(when);

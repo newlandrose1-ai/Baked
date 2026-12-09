@@ -33,9 +33,10 @@ import { asset } from "@/lib/asset";
 import { setBakeryName } from "@/game/engine";
 import { store } from "@/game/store";
 import {
-  DEFAULT_SETTINGS,
   exportSaveFile,
+  loadSettings,
   parseSaveFile,
+  saveSettings,
   type MenuId,
   type SaveFile,
   type Settings,
@@ -71,7 +72,7 @@ export default function MenuScreen() {
   const [open, setOpen] = useState<MenuId | null>(null);
   const [status, setStatus] = useState("");
   const [name, setName] = useState("My Bakery");
-  const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
+  const [settings, setSettings] = useState<Settings>(() => loadSettings());
   const [doorOpening, setDoorOpening] = useState(false);
   const [newBakeOpening, setNewBakeOpening] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -152,6 +153,11 @@ export default function MenuScreen() {
     setDoorOpening(true);
   };
 
+  const updateSettings = (next: Settings) => {
+    setSettings(next);
+    saveSettings(next);
+  };
+
   // Download the live save as a .baked.json file — the whole
   // bakery, same shape as the localStorage save.
   const downloadCurrent = () => {
@@ -169,7 +175,7 @@ export default function MenuScreen() {
         return;
       }
       // The file carries the player's sound settings too.
-      setSettings(file.data.settings);
+      updateSettings(file.data.settings);
       setSave(store.getState());
       setOpen(null);
     } catch (err) {
@@ -317,18 +323,21 @@ export default function MenuScreen() {
             {open === "settings" && (
               <>
                 <h2 className="font-display text-2xl">Settings</h2>
-                {(["music", "sfx"] as const).map((k) => (
-                  <label key={k} className="mt-4 block text-sm">{k === "music" ? "Music" : "Sound effects"}: {settings[k]}
+                {(["sfx"] as const).map((k) => (
+                  <label key={k} className="mt-4 block text-sm">Sound effects: {settings[k]}
                     {/* 9 Dec 2026 mobile-format pass: the native
                         range thumb is ~28 px — the 44 px row makes
                         it a real drag target. */}
                     <span className="mt-1 flex min-h-[44px] items-center">
-                      <input type="range" min={0} max={100} value={settings[k]} onChange={(e) => setSettings({ ...settings, [k]: Number(e.target.value) })} className="w-full accent-primary" />
+                      <input type="range" min={0} max={100} value={settings[k]} onChange={(e) => updateSettings({ ...settings, [k]: Number(e.target.value) })} className="w-full accent-primary" />
                     </span>
                   </label>
                 ))}
                 <label className="mt-4 flex min-h-[44px] items-center gap-2 text-sm">
-                  <input type="checkbox" checked={settings.flourDust} onChange={(e) => setSettings({ ...settings, flourDust: e.target.checked })} className="size-6 shrink-0 accent-primary" /> Lamp glow
+                  <input type="checkbox" checked={settings.haptics} onChange={(e) => updateSettings({ ...settings, haptics: e.target.checked })} className="size-6 shrink-0 accent-primary" /> Haptic feedback
+                </label>
+                <label className="mt-2 flex min-h-[44px] items-center gap-2 text-sm">
+                  <input type="checkbox" checked={settings.flourDust} onChange={(e) => updateSettings({ ...settings, flourDust: e.target.checked })} className="size-6 shrink-0 accent-primary" /> Flour dust and lamp glow
                 </label>
                 <div className="mt-5"><button onClick={() => setOpen(null)} className="btn-primary">Done</button></div>
               </>

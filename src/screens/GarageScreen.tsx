@@ -83,6 +83,7 @@ export default function GarageScreen() {
   const onboardingActive = step !== null;
 
   const [flash, setFlash] = useState<{ ok: boolean; text: string } | null>(null);
+  const [dayBeat, setDayBeat] = useState<{ day: number; money: number; ap: number; heat: number } | null>(null);
   const [panel, setPanel] = useState<'wholesaler' | 'oven' | 'rubbish' | 'desk' | null>(null);
   // The day summary is a collapsible "Last night" section directly
   // above End Day, so the feedback lands where the player is
@@ -116,9 +117,27 @@ export default function GarageScreen() {
     ctaRef.current?.focus({ preventScroll: true });
   }, [step]);
 
+  useEffect(() => {
+    if (!dayBeat) return;
+    const timer = window.setTimeout(() => setDayBeat(null), 2200);
+    return () => window.clearTimeout(timer);
+  }, [dayBeat]);
+
   if (!game) return null;
 
-  const advance = () => setOnboarding(advanceOnboarding(onboarding));
+  const advance = () => {
+    if (!step) return;
+    if (step.target === 'inventory') {
+      setPanel('wholesaler');
+      setOnboarding(advanceOnboarding(onboarding));
+    } else if (step.target === 'map') {
+      setOnboarding(skipOnboarding());
+      nav('/map');
+    } else {
+      setOnboarding(skipOnboarding());
+      setPanel('oven');
+    }
+  };
   const skip = () => setOnboarding(skipOnboarding());
 
   // Buying lives in the Wholesaler panel now — the panel shows the
@@ -149,8 +168,21 @@ export default function GarageScreen() {
   };
 
   const onEndDay = () => {
+    const before = game;
     const r = store.dispatch(endDay);
-    setFlash(r.ok ? { ok: true, text: r.message ?? 'Day done.' } : { ok: false, text: r.reason });
+    if (r.ok) {
+      const after = store.getState();
+      setSummaryOpen(true);
+      setDayBeat({
+        day: after.day,
+        money: after.money - before.money,
+        ap: after.ap - before.ap,
+        heat: after.heat - before.heat,
+      });
+      setFlash({ ok: true, text: r.message ?? 'Morning shift ready.' });
+    } else {
+      setFlash({ ok: false, text: r.reason });
+    }
   };
 
   // Rest (HANDOVER §11.2 / §14.2): 1 AP to cool the heat down
@@ -196,7 +228,7 @@ export default function GarageScreen() {
 
       {/* 9 Dec 2026 mobile-format pass: px-3 had no left/right
           safe-area insets (landscape / side cutouts). */}
-      <main className="relative mx-auto flex w-full max-w-md flex-1 flex-col pb-[max(1.25rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-3 lg:max-w-4xl">
+      <main className="relative mx-auto min-h-0 w-full max-w-md flex-1 overflow-y-auto pb-[max(1.25rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-3 lg:max-w-4xl">
         {/* The war-room table: the whole garage menu is one image
             with hotspots. No tabs — every destination is a feature
             on the table. */}
@@ -237,7 +269,7 @@ export default function GarageScreen() {
                     className="flex min-h-[44px] min-w-0 flex-1 items-center py-1 text-left text-sm font-semibold text-[#fbe6cc]"
                     aria-label={`${o.customerName}'s order at ${o.locationName} — show on map`}
                   >
-                    <span className="min-w-0 flex-1 truncate">{o.customerName} · {o.targetWeight} g {o.kind === 'flour' ? 'loaf' : 'salt bag'} · <span className="font-mono">${o.price}</span></span>
+                    <span className="min-w-0 flex-1 truncate">{o.customerName} · {o.targetWeight} g {o.kind === 'flour' ? 'loaf' : 'salt bag'} · <span className="font-mono">${o.price}</span> · <span className="font-mono text-[#cbb79b]">{o.regularId === 'tony' ? 2 : 1} AP</span></span>
                   </button>
                   {o.status === 'pending' ? (
                     <button
@@ -305,6 +337,19 @@ export default function GarageScreen() {
           End Day {game.day} → Day {game.day + 1}
         </button>
       </div>
+
+      {dayBeat && (
+        <section className="day-beat fixed inset-x-3 top-1/2 z-[35] mx-auto max-w-md -translate-y-1/2 rounded-2xl border border-[#e8a04a]/70 bg-[#21150d]/95 p-5 text-center shadow-2xl" role="status" aria-live="polite" data-testid="day-beat">
+          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#e8a04a]">Morning shift ready</p>
+          <h2 className="mt-1 font-serif-baked text-3xl font-bold text-[#fbe6cc]">Day {dayBeat.day}</h2>
+          <div className="mt-4 grid grid-cols-3 gap-2 text-sm text-[#d9c4a6]">
+            <span><strong className="block font-mono text-lg text-[#e3f5dd]">{dayBeat.money >= 0 ? '+' : ''}${dayBeat.money}</strong>cash</span>
+            <span><strong className="block font-mono text-lg text-[#e3f5dd]">{dayBeat.ap >= 0 ? '+' : ''}{dayBeat.ap}</strong>AP reset</span>
+            <span><strong className="block font-mono text-lg text-[#ffd9d4]">{dayBeat.heat >= 0 ? '+' : ''}{dayBeat.heat}</strong>heat</span>
+          </div>
+          <p className="mt-4 text-sm text-[#d9c4a6]">New orders are on the table. Your last-night summary is open below.</p>
+        </section>
+      )}
 
       {/* Hotspot panels — Wholesaler, Oven, Hard Rubbish, Desk.
           The sheet pattern is the map's NodeSheet; every panel

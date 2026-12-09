@@ -592,6 +592,15 @@
 .neon-text-amber { text-shadow: 0 0 12px rgba(232, 194, 122, 0.55); }
 .fade-in { animation: baked-fade-in 0.25s ease-out; }
 @keyframes baked-fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+.day-beat {
+  animation: baked-day-beat 0.34s cubic-bezier(.2,.8,.2,1) both;
+}
+
+@keyframes baked-day-beat {
+  from { opacity: 0; transform: translateY(-46%) scale(.94); }
+  to { opacity: 1; transform: translateY(-50%) scale(1); }
+}
 .onboard-focus { outline: 2px solid #e29d3e; outline-offset: 2px; }
 .cat-bob { animation: baked-cat-bob 2.4s ease-in-out infinite; }
 @keyframes baked-cat-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
@@ -747,6 +756,10 @@
   100% { transform: skewX(-18deg) translate3d(190%, 0, 0); }
 }
 @media (prefers-reduced-motion: reduce) {
+  .day-beat {
+    animation: none;
+  }
+
   .stamp-in, .sheet-up, .node-flash, .chip-pop, .hotspot-ping, .war-room-ambient-light, .war-room-ember { animation: none; }
   .dust-mote { animation: none; }
   .door-lift, .door-light, .door-atmosphere, .door-shake, .tap-hint { animation: none; }

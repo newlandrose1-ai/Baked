@@ -58,6 +58,7 @@ export default function IntroVideo({ onDone }: { onDone: () => void }) {
         muted
         playsInline
         onEnded={onDone}
+        onError={onDone}
         style={{ width: '100%', height: '100%', objectFit: 'contain' }}
       />
       <p

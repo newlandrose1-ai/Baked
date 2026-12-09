@@ -1,16 +1,11 @@
 import { useEffect, useState } from 'react';
 
 /**
- * Onboarding — STUB.
- *
- * GarageScreen.tsx arrived referencing this module, but it was NOT
- * in the uploads. The steps below are a minimal draft matching what
- * the screen actually renders (inventory, then map) and the bible's
- * division of labour (Gaz teaches the map; Cat teaches the first
- * minigame). They are not the Abacus build's onboarding copy.
- * Replace with the real steps when that module is supplied.
+ * The walkthrough is deliberately short. Each CTA performs the action it
+ * names instead of advancing a passive slideshow. Gaz points to the map and
+ * stock; the Oven becomes the handoff into the first playable order.
  */
-export type OnboardingTarget = 'inventory' | 'map';
+export type OnboardingTarget = 'inventory' | 'map' | 'oven';
 
 export interface OnboardingStep {
   id: string;
@@ -24,16 +19,23 @@ export const ONBOARDING_STEPS: OnboardingStep[] = [
   {
     id: 'welcome',
     title: 'Welcome to the garage',
-    line: "This is Gaz's garage — the war table. Stock's at the market stalls, the road out is the radio hill.",
-    cta: 'Show me the stock',
+    line: "This is Gaz's garage — the war table. Open the market stalls to check the ingredients you can buy.",
+    cta: 'Open the market',
     target: 'inventory',
   },
   {
     id: 'map',
     title: 'Head to the map',
-    line: 'Customers are out in the suburbs. Scout the map to find them.',
-    cta: 'Got it',
+    line: 'Customers are out in the suburbs. Open the radio hill when you want to scout a location.',
+    cta: 'Show me the map',
     target: 'map',
+  },
+  {
+    id: 'first-order',
+    title: 'Make the first delivery',
+    line: "The Oven holds today's orders. Pick Bake it to weigh a customer's flour or salt, then End Day when you are done.",
+    cta: 'Open the Oven',
+    target: 'oven',
   },
 ];
 

@@ -123,10 +123,16 @@ export const TankCanvas: React.FC<TankCanvasProps> = ({
 
     const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
     let rafId = 0;
+    let active = document.visibilityState === 'visible';
     let lastTime = performance.now();
     const startTime = lastTime;
 
+    const schedule = () => {
+      if (active) rafId = window.requestAnimationFrame(frame);
+    };
+
     const frame = (now: number) => {
+      if (!active) return;
       const dt = (now - lastTime) / 1000;
       lastTime = now;
       const elapsed = (now - startTime) / 1000;
@@ -147,11 +153,25 @@ export const TankCanvas: React.FC<TankCanvasProps> = ({
         ctx.restore();
       }
 
-      rafId = window.requestAnimationFrame(frame);
+      schedule();
     };
 
-    rafId = window.requestAnimationFrame(frame);
-    return () => window.cancelAnimationFrame(rafId);
+    const onVisibilityChange = () => {
+      active = document.visibilityState === 'visible';
+      window.cancelAnimationFrame(rafId);
+      if (active) {
+        lastTime = performance.now();
+        schedule();
+      }
+    };
+
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    schedule();
+    return () => {
+      active = false;
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.cancelAnimationFrame(rafId);
+    };
   }, [size.width, size.height]);
 
   const disturbWaterAtPointer = (
