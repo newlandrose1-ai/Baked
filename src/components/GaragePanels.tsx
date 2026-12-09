@@ -17,6 +17,17 @@ import type { GameState, Order } from '../game/store.ts';
 
 type BuyResult = { ok: boolean; text: string };
 
+function ledgerReference(entry: GameState['ledger'][number]): string | null {
+  const references: string[] = [];
+  if (entry.orderId) references.push(`order ${entry.orderId}`);
+  if (entry.locationId) {
+    const location = C.LOCATIONS.find((candidate) => candidate.id === entry.locationId);
+    references.push(location?.name ?? entry.locationId);
+  }
+  if (entry.workerId !== undefined) references.push(`worker #${entry.workerId}`);
+  return references.length > 0 ? references.join(' · ') : null;
+}
+
 function PanelFlash({ flash }: { flash: BuyResult | null }) {
   if (!flash) return null;
   return (
@@ -199,6 +210,7 @@ export function DeskPanel({
         <ul className="mt-1 max-h-44 space-y-1 overflow-y-auto text-sm text-[#d9c4a6]" data-testid="garage-ledger">
           {[...game.ledger].slice(-8).reverse().map((e) => {
             const cash = e.moneyAfter - e.moneyBefore;
+            const reference = ledgerReference(e);
             return (
               <li key={e.id} className="rounded border border-[#4c3420] bg-black/35 px-2 py-1">
                 <span className="text-xs text-[#cbb79b]">Day {e.day} · {e.type}</span>{' '}
@@ -206,6 +218,11 @@ export function DeskPanel({
                 {cash !== 0 && (
                   <span className={`font-mono ${cash > 0 ? 'text-[#bfe8b8]' : 'text-[#ff9aa6]'}`}>
                     {' '}({cash > 0 ? `+$${cash}` : `−$${-cash}`})
+                  </span>
+                )}
+                {reference && (
+                  <span className="mt-0.5 block truncate text-[11px] text-[#e8a33d]" title={reference}>
+                    {reference}
                   </span>
                 )}
               </li>

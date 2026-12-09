@@ -645,3 +645,12 @@ Verification passed: `node --import tsx --test src/game/engine.test.ts` **62/62*
 - `npm test` — **112 / 112 tests pass**.
 - `npm run build` — **passes** (`vite build`, 1729 modules). The existing Vite warning remains for a minified chunk over 500 kB.
 - `git diff --check` — **passes**.
+
+## Desk ledger metadata polish — verified 9 Dec 2026
+
+- The Desk ledger now shows compact references for metadata-bearing entries: order ID, resolved location name, and worker ID. Legacy entries without metadata keep the original single-line presentation.
+- References are derived from `LedgerEntry` and the shared `LOCATIONS` config; no duplicate gameplay state or new rules were introduced. The narrow-screen layout uses a truncated secondary line with the full reference available as a title.
+- `npm run lint` — **passes** (`tsc --noEmit`).
+- `npm test` — **112 / 112 tests pass**.
+- `npm run build` — **passes** (`vite build`, 1729 modules). The existing Vite warning remains for a minified chunk over 500 kB.
+- `git diff --check` — **passes**.
