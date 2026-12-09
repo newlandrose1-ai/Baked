@@ -103,34 +103,79 @@ export interface LedgerDeltas {
   heat?: number;
 }
 
-export function ledgerEntry(
-  game: GameState,
-  type: LedgerEventType,
-  deltas: LedgerDeltas,
-  opts: { customerId?: string; outcome?: string; note: string },
-): LedgerEntry {
-  const loyaltyBefore = opts.customerId ? (game.loyalty[opts.customerId] ?? 0) : 0;
+interface LedgerValues {
+  money: number;
+  flour: number;
+  salt: number;
+  ap: number;
+  loyalty: number;
+  heat: number;
+}
+
+interface LedgerOptions {
+  customerId?: string;
+  outcome?: string;
+  note: string;
+}
+
+function ledgerValues(game: GameState, customerId?: string): LedgerValues {
   return {
-    id: `d${game.day}-${game.ledger.length + 1}`,
+    money: game.money,
+    flour: game.flourGrams,
+    salt: game.salt,
+    ap: game.ap,
+    loyalty: customerId ? (game.loyalty[customerId] ?? 0) : 0,
+    heat: game.heat,
+  };
+}
+
+function ledgerEntryFromValues(
+  game: GameState,
+  entryIndex: number,
+  type: LedgerEventType,
+  before: LedgerValues,
+  after: LedgerValues,
+  opts: LedgerOptions,
+): LedgerEntry {
+  return {
+    id: `d${game.day}-${entryIndex}`,
     day: game.day,
-    seq: game.ledger.length + 1,
+    seq: entryIndex,
     type,
     ...(opts.customerId ? { customerId: opts.customerId } : {}),
     ...(opts.outcome ? { outcome: opts.outcome } : {}),
     note: opts.note,
-    moneyBefore: game.money,
-    moneyAfter: game.money + (deltas.money ?? 0),
-    flourBefore: game.flourGrams,
-    flourAfter: game.flourGrams + (deltas.flour ?? 0),
-    saltBefore: game.salt,
-    saltAfter: game.salt + (deltas.salt ?? 0),
-    apBefore: game.ap,
-    apAfter: game.ap + (deltas.ap ?? 0),
-    loyaltyBefore,
-    loyaltyAfter: loyaltyBefore + (deltas.loyalty ?? 0),
-    heatBefore: game.heat,
-    heatAfter: game.heat + (deltas.heat ?? 0),
+    moneyBefore: before.money,
+    moneyAfter: after.money,
+    flourBefore: before.flour,
+    flourAfter: after.flour,
+    saltBefore: before.salt,
+    saltAfter: after.salt,
+    apBefore: before.ap,
+    apAfter: after.ap,
+    loyaltyBefore: before.loyalty,
+    loyaltyAfter: after.loyalty,
+    heatBefore: before.heat,
+    heatAfter: after.heat,
   };
+}
+
+export function ledgerEntry(
+  game: GameState,
+  type: LedgerEventType,
+  deltas: LedgerDeltas,
+  opts: LedgerOptions,
+): LedgerEntry {
+  const before = ledgerValues(game, opts.customerId);
+  const after = {
+    money: before.money + (deltas.money ?? 0),
+    flour: before.flour + (deltas.flour ?? 0),
+    salt: before.salt + (deltas.salt ?? 0),
+    ap: before.ap + (deltas.ap ?? 0),
+    loyalty: before.loyalty + (deltas.loyalty ?? 0),
+    heat: before.heat + (deltas.heat ?? 0),
+  };
+  return ledgerEntryFromValues(game, game.ledger.length + 1, type, before, after, opts);
 }
 
 /** Ingredient cost of a delivered amount, from the pack prices
@@ -808,26 +853,33 @@ export function endDay(game: GameState, rng: () => number = Math.random): Action
         ? `${o.customerName} went unserved — Nigel shrugs it off, but heat +${HEAT_MISSED_REGULAR}.`
         : `${o.customerName} went unserved — loyalty ${loyaltyBefore} → ${loyaltyAfter}, heat +${HEAT_MISSED_REGULAR}.`,
     );
-    entries.push({
-      id: `d${game.day}-${game.ledger.length + entries.length + 1}`,
-      day: game.day,
-      seq: game.ledger.length + entries.length + 1,
-      type: 'missed-regular',
-      customerId: o.regularId,
-      note: `${o.customerName} went unserved — loyalty ${loyaltyBefore} → ${loyaltyAfter}, heat +${HEAT_MISSED_REGULAR}.`,
-      moneyBefore: game.money,
-      moneyAfter: game.money,
-      flourBefore: game.flourGrams,
-      flourAfter: game.flourGrams,
-      saltBefore: game.salt,
-      saltAfter: game.salt,
-      apBefore: game.ap,
-      apAfter: game.ap,
-      loyaltyBefore,
-      loyaltyAfter,
-      heatBefore: heat - HEAT_MISSED_REGULAR,
-      heatAfter: heat,
-    });
+    entries.push(
+      ledgerEntryFromValues(
+        game,
+        game.ledger.length + entries.length + 1,
+        'missed-regular',
+        {
+          money: game.money,
+          flour: game.flourGrams,
+          salt: game.salt,
+          ap: game.ap,
+          loyalty: loyaltyBefore,
+          heat: heat - HEAT_MISSED_REGULAR,
+        },
+        {
+          money: game.money,
+          flour: game.flourGrams,
+          salt: game.salt,
+          ap: game.ap,
+          loyalty: loyaltyAfter,
+          heat,
+        },
+        {
+          customerId: o.regularId,
+          note: `${o.customerName} went unserved — loyalty ${loyaltyBefore} → ${loyaltyAfter}, heat +${HEAT_MISSED_REGULAR}.`,
+        },
+      ),
+    );
   }
   if (missed.length > 0) {
     lines.push(
@@ -853,27 +905,30 @@ export function endDay(game: GameState, rng: () => number = Math.random): Action
       lines.push(
         `Inspection! The Bread Police came calling at ${heatBeforeInspection} heat — $${fine} fine, heat back to 0.`,
       );
-      entries.push({
-        id: `d${game.day}-${game.ledger.length + entries.length + 1}`,
-        day: game.day,
-        seq: game.ledger.length + entries.length + 1,
-        type: 'inspection',
-        note: `Inspection at ${heatBeforeInspection} heat — $${fine} fine, heat reset to 0.`,
-        // This entry starts from the last committed ledger value. The
-        // local value before the fine may already include daily income.
-        moneyBefore: game.money,
-        moneyAfter: money,
-        flourBefore: game.flourGrams,
-        flourAfter: game.flourGrams,
-        saltBefore: game.salt,
-        saltAfter: game.salt,
-        apBefore: game.ap,
-        apAfter: game.ap,
-        loyaltyBefore: 0,
-        loyaltyAfter: 0,
-        heatBefore: heatBeforeInspection,
-        heatAfter: 0,
-      });
+      entries.push(
+        ledgerEntryFromValues(
+          game,
+          game.ledger.length + entries.length + 1,
+          'inspection',
+          {
+            money: game.money,
+            flour: game.flourGrams,
+            salt: game.salt,
+            ap: game.ap,
+            loyalty: 0,
+            heat: heatBeforeInspection,
+          },
+          {
+            money,
+            flour: game.flourGrams,
+            salt: game.salt,
+            ap: game.ap,
+            loyalty: 0,
+            heat: 0,
+          },
+          { note: `Inspection at ${heatBeforeInspection} heat — $${fine} fine, heat reset to 0.` },
+        ),
+      );
     }
   }
 
@@ -912,25 +967,30 @@ export function endDay(game: GameState, rng: () => number = Math.random): Action
   // the heat decay — the per-customer penalties and the inspection
   // itself have their own entries above.
   const dayEndMoneyBefore = inspected ? money : game.money;
-  entries.push({
-    id: `d${game.day}-${game.ledger.length + entries.length + 1}`,
-    day: game.day,
-    seq: game.ledger.length + entries.length + 1,
-    type: 'day-end',
-    note: `Day ${game.day} ends — money $${dayEndMoneyBefore} → $${money}, AP ${game.ap} → ${MAX_AP}, heat ${heatBeforeDecay} → ${heat}.`,
-    moneyBefore: dayEndMoneyBefore,
-    moneyAfter: money,
-    flourBefore: game.flourGrams,
-    flourAfter: game.flourGrams,
-    saltBefore: game.salt,
-    saltAfter: game.salt,
-    apBefore: game.ap,
-    apAfter: MAX_AP,
-    loyaltyBefore: 0,
-    loyaltyAfter: 0,
-    heatBefore: heatBeforeDecay,
-    heatAfter: heat,
-  });
+  entries.push(
+    ledgerEntryFromValues(
+      game,
+      game.ledger.length + entries.length + 1,
+      'day-end',
+      {
+        money: dayEndMoneyBefore,
+        flour: game.flourGrams,
+        salt: game.salt,
+        ap: game.ap,
+        loyalty: 0,
+        heat: heatBeforeDecay,
+      },
+      {
+        money,
+        flour: game.flourGrams,
+        salt: game.salt,
+        ap: MAX_AP,
+        loyalty: 0,
+        heat,
+      },
+      { note: `Day ${game.day} ends — money $${dayEndMoneyBefore} → $${money}, AP ${game.ap} → ${MAX_AP}, heat ${heatBeforeDecay} → ${heat}.` },
+    ),
+  );
 
   return {
     ok: true,

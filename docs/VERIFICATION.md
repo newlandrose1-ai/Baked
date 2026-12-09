@@ -628,3 +628,9 @@ Added deterministic Day 3 → Day 4 integration coverage in `src/game/engine.tes
 The new chain assertion exposed an existing inspection bookkeeping defect: after an inspection fine, the `day-end` entry used the pre-inspection cash as its `moneyBefore`, breaking the cash chain. The engine now records the inspection from the last committed ledger cash value and starts `day-end` from the post-inspection value. Gameplay outcomes are unchanged; only the ledger before/after values were corrected.
 
 Verification passed: `node --import tsx --test src/game/engine.test.ts` **62/62**, `npm test` **111/111**, `npm run lint`, and `npm run build`. The build retains the existing Vite warning about a minified chunk over 500 kB.
+
+## Day 4 Phase 2 implementation — 9 Dec 2026
+
+Refactored ledger construction around a shared snapshot-based builder. Standard actions retain the existing delta API, while missed regulars, inspection, and day-end now provide explicit local before/after values through the same builder. Event boundaries, ledger fields, customer-scoped loyalty, and save shape are unchanged.
+
+Verification passed: `node --import tsx --test src/game/engine.test.ts` **62/62**, `npm test` **111/111**, `npm run lint`, and `npm run build`. The build retains the existing Vite warning about a minified chunk over 500 kB.
