@@ -188,7 +188,7 @@ export function NodeSheet({
               ) : (
                 <div className="flex flex-wrap gap-2">
                   {regularsHere.map((id) => {
-                    const def = { wesley: { name: 'Wesley', epithet: 'The Third Eye' }, tony: { name: 'Tony', epithet: 'The Tapemeasure' }, nigel: { name: 'Nigel', epithet: 'Plays the Game' } }[id];
+                    const def = { wesley: { name: 'Wesley', epithet: 'The Third Eye' }, tony: { name: 'Tony', epithet: 'The Tapemeasurer' }, nigel: { name: 'Nigel', epithet: 'The Crackhead' } }[id];
                     if (!def) return null;
                     return (
                       <RegularChip

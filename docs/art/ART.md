@@ -219,9 +219,9 @@ Hamish supplied both sheets 9 Dec 2026 (see `docs/OPEN-QUESTIONS.md` #8).
 
 **Nigel** — `characters/nigel.webp` (1536×1024, same layout as Gaz's sheet). Full sheet: "Nigel — The Crackhead", "Feral frontman energy. Unblinking stare. One spark away from igniting.", "Don't touch the proving drawer.", overworld sprites (4 directions × 6 frames), 5 portraits (Default / Manic / Paranoid / Snarl / Zoned Out), palette, silhouette. The **Default** portrait was cropped (12, 536)–(312, 836), 300×300, checked visually, as `characters/nigel-default.webp` — the map pin portrait.
 
-Epithet note: the sheets title Tony "THE TAPEMEASURER" and Nigel "The Crackhead", while the handover (§13.2/§13.3) and `config.ts` say "The Tapemeasure" / "Plays the Game". The portraits are wired regardless; the epithets in code are unchanged until Hamish confirms which titles are canon.
+Epithet note: the sheets title Tony "THE TAPEMEASURER" and Nigel "The Crackhead" — Hamish confirmed 9 Dec 2026 that the sheet titles are canon, so `config.ts` and `NodeSheet.tsx` use those, not the handover's "The Tapemeasure" / "Plays the Game".
 
-**Gaz full-body (supplied the same day, no home yet):** `docs/incoming/art/gaz-fullbody.jpg` (1365×2048) — Gaz standing full-body on the same hot-pink background as the stings (Nirvana tee, apron, leopard-print pants, boots). Stored only; nothing references it. Needs Hamish to say where it belongs (menu, garage, a sting, or spare).
+**Gaz full-body (supplied the same day, spare):** `docs/incoming/art/gaz-fullbody.jpg` (1365×2048) — Gaz standing full-body on the same hot-pink background as the stings (Nirvana tee, apron, leopard-print pants, boots). Stored only; nothing references it. Hamish's call 9 Dec 2026: spare for now.
 
 ---
 

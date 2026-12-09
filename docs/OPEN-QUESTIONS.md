@@ -171,11 +171,13 @@ tests, lint and build pass.
    source zips in `~/workspace/user/files/` if any of them turns
    out to be usable. Tony's and Nigel's character sheets arrived
    9 Dec 2026 and their DEFAULT portraits are wired into the map
-   (`src/lib/map/portraits.ts`) — see `docs/art/ART.md`. Still
-   open: the sheets title Tony "THE TAPEMEASURER" and Nigel "The
-   Crackhead", while the handover/config say "The Tapemeasure" /
-   "Plays the Game" — which titles are canon? And the Gaz
-   full-body render supplied the same day has no home yet.
+   (`src/lib/map/portraits.ts`) — see `docs/art/ART.md`.
+   **RESOLVED 9 Dec 2026:** Hamish confirmed the sheet titles are
+   canon — Tony "The Tapemeasurer", Nigel "The Crackhead" — so
+   `config.ts` and `NodeSheet.tsx` use those, not the handover's
+   "The Tapemeasure" / "Plays the Game". The Gaz full-body render
+   supplied the same day stays a spare (Hamish's call, 9 Dec) —
+   stored in `docs/incoming/art/` only, nothing references it.
 
 9. **Settlement owner — RESOLVED 8 Dec 2026 (audit).** The single
    settlement owner is `engine.settleOrder` in `src/game/engine.ts`.

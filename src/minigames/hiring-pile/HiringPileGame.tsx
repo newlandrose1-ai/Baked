@@ -16,6 +16,7 @@ import { SHIFT_AP_COST, SHIFT_DURATION_MS, SHIFTS_PER_DAY } from '../../game/con
 import { canStartShift, startShift } from '../../game/engine.ts';
 import { store, useStore } from '../../game/store.ts';
 import { Hud } from '../../components/Hud.tsx';
+import { asset } from '../../lib/asset.ts';
 import './hiring-pile.css';
 
 /**
@@ -272,8 +273,19 @@ export default function HiringPileGame({
   return (
     <div className="hp-scene">
       <Hud game={game} />
-      {/* Upper garage room visible over the back edge of the desk */}
-      <div className="hp-room-backdrop" aria-hidden="true" />
+      {/* Upper garage room visible over the back edge of the desk.
+          The backdrop image is set here (not in hiring-pile.css) so
+          asset() can prefix the served base path — a root-absolute
+          url() in CSS 404s under the /Baked/ subpath on GitHub Pages.
+          The dark gradient layer lives in the stylesheet; both layers
+          are combined here. */}
+      <div
+        className="hp-room-backdrop"
+        aria-hidden="true"
+        style={{
+          backgroundImage: `linear-gradient(180deg, rgba(19, 15, 16, 0.12) 0%, rgba(19, 15, 16, 0.28) 34%, rgba(19, 15, 16, 0.72) 100%), url(${asset('/art/garage-interior-2.webp')})`,
+        }}
+      />
       <div className="hp-ambient-glow" aria-hidden="true" />
 
       {/* Full-bleed workbench tabletop right in front of the seated player */}

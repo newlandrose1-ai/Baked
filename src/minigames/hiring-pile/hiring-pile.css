@@ -1099,15 +1099,18 @@
    The desk surface is fixed, so its top is pushed down by the
    Hud's height (~48 px) to keep the same room visible above it. */
 
-/* Upper garage interior visible across the back of the workbench */
+/* Upper garage interior visible across the back of the workbench.
+   The image layer is set inline on the element in HiringPileGame.tsx
+   via asset() — a root-absolute url() here 404s under the /Baked/
+   subpath on GitHub Pages (fixed 9 Dec 2026). Only the dark gradient
+   lives here; background-size/position below still apply to it. */
 .hp-room-backdrop {
   position: fixed;
   inset: 0;
   z-index: 0;
   background-color: #191516;
   background-image:
-    linear-gradient(180deg, rgba(19, 15, 16, 0.12) 0%, rgba(19, 15, 16, 0.28) 34%, rgba(19, 15, 16, 0.72) 100%),
-    url('/art/garage-interior-2.webp');
+    linear-gradient(180deg, rgba(19, 15, 16, 0.12) 0%, rgba(19, 15, 16, 0.28) 34%, rgba(19, 15, 16, 0.72) 100%);
   background-size: cover;
   background-position: center 22%;
   pointer-events: none;

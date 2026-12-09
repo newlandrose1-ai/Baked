@@ -27,10 +27,10 @@
  *   Stored as `characters/nigel.webp`. DEFAULT portrait cropped
  *   (12, 536)–(312, 836), 300×300, verified clean by eye.
  * Epithet note: the sheets title Tony "THE TAPEMEASURER" and
- * Nigel "The Crackhead", while the handover/config say "The
- * Tapemeasure" / "Plays the Game". The portraits are wired
- * regardless — do not rename epithets until Hamish confirms
- * which titles are canon (docs/OPEN-QUESTIONS.md #8).
+ * Nigel "The Crackhead" — Hamish confirmed 9 Dec 2026 that the
+ * sheet titles are canon, so config.ts and NodeSheet.tsx use
+ * those (not the handover's "The Tapemeasure" / "Plays the
+ * Game").
  */
 // Portrait paths go through src/lib/asset.ts so they work from any
 // served base (domain root, /Baked/ on GitHub Pages).

@@ -314,8 +314,8 @@ export interface RegularDef {
 
 export const REGULARS: RegularDef[] = [
   { id: 'wesley', name: 'Wesley', epithet: 'The Third Eye', kind: 'flour', serveAp: SERVE_AP, homeLocationId: 'leopolds-bakery' },
-  { id: 'tony', name: 'Tony', epithet: 'The Tapemeasure', kind: 'flour', serveAp: TONY_SERVE_AP, homeLocationId: 'hard-rubbish-01' },
-  { id: 'nigel', name: 'Nigel', epithet: 'Plays the Game', kind: 'salt', serveAp: SERVE_AP, homeLocationId: 'auto-farm' },
+  { id: 'tony', name: 'Tony', epithet: 'The Tapemeasurer', kind: 'flour', serveAp: TONY_SERVE_AP, homeLocationId: 'hard-rubbish-01' },
+  { id: 'nigel', name: 'Nigel', epithet: 'The Crackhead', kind: 'salt', serveAp: SERVE_AP, homeLocationId: 'auto-farm' },
 ];
 
 export function regularById(id: string): RegularDef | undefined {
