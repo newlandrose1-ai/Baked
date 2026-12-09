@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { HashRouter, Link, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import LaunchSequence from './components/LaunchSequence.tsx';
 import StingOverlay from './components/StingOverlay.tsx';
@@ -6,13 +6,25 @@ import { STING_DURATION_MS, stingForRoute, type RouteSting } from './game/config
 import { settleShift } from './game/engine.ts';
 import { hasProgress, store } from './game/store.ts';
 import { asset } from './lib/asset.ts';
-import GarageScreen from './screens/GarageScreen.tsx';
-import MenuScreen from './screens/Menu.tsx';
-import WorldMapScreen from './screens/WorldMap.tsx';
-import AquariumScreen from './screens/AquariumScreen.tsx';
-import FlourPouringGame from './minigames/flour-pouring/FlourPouringGame.tsx';
-import SaltBaggingGame from './minigames/salt-bagging/SaltBaggingGame.tsx';
-import HiringPileGame from './minigames/hiring-pile/HiringPileGame.tsx';
+
+// Route-level code splitting keeps the launch shell small. The minigames are
+// only downloaded when the player enters one, which also avoids loading three
+// separate interaction engines for a player who is still in the Garage.
+const GarageScreen = lazy(() => import('./screens/GarageScreen.tsx'));
+const MenuScreen = lazy(() => import('./screens/Menu.tsx'));
+const WorldMapScreen = lazy(() => import('./screens/WorldMap.tsx'));
+const AquariumScreen = lazy(() => import('./screens/AquariumScreen.tsx'));
+const FlourPouringGame = lazy(() => import('./minigames/flour-pouring/FlourPouringGame.tsx'));
+const SaltBaggingGame = lazy(() => import('./minigames/salt-bagging/SaltBaggingGame.tsx'));
+const HiringPileGame = lazy(() => import('./minigames/hiring-pile/HiringPileGame.tsx'));
+
+function RouteLoading() {
+  return (
+    <main className="flex min-h-[50vh] items-center justify-center px-6 text-center text-[#d9c4a6]">
+      <p role="status">Loading the next room…</p>
+    </main>
+  );
+}
 
 /**
  * App shell — one router for the whole game.
@@ -90,7 +102,7 @@ function AppShell() {
     );
   }
   return (
-    <>
+    <Suspense fallback={<RouteLoading />}>
       {sting !== null && (
         <StingOverlay
           image={asset(sting.image)}
@@ -133,6 +145,6 @@ function AppShell() {
           }
         />
       </Routes>
-    </>
+    </Suspense>
   );
 }

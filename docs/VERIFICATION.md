@@ -654,3 +654,13 @@ Verification passed: `node --import tsx --test src/game/engine.test.ts` **62/62*
 - `npm test` — **112 / 112 tests pass**.
 - `npm run build` — **passes** (`vite build`, 1729 modules). The existing Vite warning remains for a minified chunk over 500 kB.
 - `git diff --check` — **passes**.
+
+## Vite bundle split — verified 9 Dec 2026
+
+- The previous production build emitted a single ~524 kB JavaScript entry chunk, triggering Vite's 500 kB warning. The cause was eager imports in `App.tsx` for every screen and all three minigames.
+- `App.tsx` now lazy-loads route-level screens and minigames with React `lazy()` and wraps the route tree in `Suspense`. The initial entry is now ~289 kB; the largest deferred route chunk is the Salt Bagging game at ~62 kB.
+- This is real code splitting rather than raising `chunkSizeWarningLimit`; Vite no longer emits the chunk-size warning.
+- `npm run lint` — **passes** (`tsc --noEmit`).
+- `npm test` — **112 / 112 tests pass**.
+- `npm run build` — **passes** (`vite build`, 1730 modules) with no chunk-size warning.
+- `git diff --check` — **passes**.
