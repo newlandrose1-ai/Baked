@@ -77,6 +77,21 @@ import { asset } from '../lib/asset.ts';
 // Hold time before a press counts as a hold (highlight + pulse).
 const HOLD_MS = 250;
 
+const WAR_ROOM_EMBERS = [
+  { x: 17, y: 64, delay: '0s', duration: '4.8s', size: 2 },
+  { x: 24, y: 72, delay: '1.4s', duration: '5.6s', size: 3 },
+  { x: 31, y: 55, delay: '2.1s', duration: '4.2s', size: 2 },
+  { x: 40, y: 78, delay: '0.8s', duration: '6.2s', size: 2 },
+  { x: 48, y: 67, delay: '3.2s', duration: '5.2s', size: 3 },
+  { x: 57, y: 58, delay: '1.8s', duration: '4.7s', size: 2 },
+  { x: 64, y: 76, delay: '3.8s', duration: '5.9s', size: 2 },
+  { x: 73, y: 62, delay: '0.4s', duration: '4.5s', size: 3 },
+  { x: 80, y: 47, delay: '2.7s', duration: '5.4s', size: 2 },
+  { x: 87, y: 69, delay: '1.1s', duration: '6.4s', size: 2 },
+  { x: 92, y: 34, delay: '4.1s', duration: '5.1s', size: 2 },
+  { x: 13, y: 39, delay: '2.4s', duration: '5.8s', size: 2 },
+] as const;
+
 // Small stroke icons in the NodeGlyph style (currentColor, stroke
 // only, readable at 16 px) — one per hotspot.
 function HotspotGlyph({ glyph, className }: { glyph: WarRoomHotspotId; className?: string }) {
@@ -391,6 +406,23 @@ export default function WarRoomGarage({
         />
         <div className="war-room-vignette pointer-events-none absolute inset-0" aria-hidden="true" />
         <div className="war-room-grid pointer-events-none absolute inset-0" aria-hidden="true" />
+        <div className="war-room-ambient-light pointer-events-none absolute inset-0" aria-hidden="true" />
+        <div className="war-room-embers pointer-events-none absolute inset-0" aria-hidden="true">
+          {WAR_ROOM_EMBERS.map((ember, index) => (
+            <span
+              key={index}
+              className="war-room-ember"
+              style={{
+                left: `${ember.x}%`,
+                top: `${ember.y}%`,
+                width: `${ember.size}px`,
+                height: `${ember.size}px`,
+                animationDelay: ember.delay,
+                animationDuration: ember.duration,
+              }}
+            />
+          ))}
+        </div>
         {hotspotIds.map((id) => {
           const hot = WAR_ROOM_HOTSPOTS[id];
           const style: React.CSSProperties = {

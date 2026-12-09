@@ -491,6 +491,41 @@
   background-size: 9% 14%;
   mask-image: linear-gradient(to bottom, transparent, black 18%, black 82%, transparent);
 }
+.war-room-ambient-light {
+  z-index: 2;
+  background:
+    radial-gradient(ellipse 24% 30% at 27% 42%, rgba(232, 128, 48, 0.24), transparent 72%),
+    radial-gradient(ellipse 28% 34% at 38% 75%, rgba(196, 92, 38, 0.16), transparent 72%),
+    radial-gradient(ellipse 24% 32% at 64% 54%, rgba(64, 161, 150, 0.14), transparent 72%),
+    radial-gradient(ellipse 36% 25% at 78% 84%, rgba(144, 65, 34, 0.14), transparent 72%);
+  mix-blend-mode: screen;
+  animation: war-room-light-pulse 6s ease-in-out infinite alternate;
+}
+@keyframes war-room-light-pulse {
+  0% { opacity: 0.62; transform: scale(0.99); }
+  50% { opacity: 0.84; transform: scale(1.01); }
+  100% { opacity: 0.68; transform: scale(1); }
+}
+.war-room-embers {
+  z-index: 3;
+  overflow: hidden;
+}
+.war-room-ember {
+  position: absolute;
+  display: block;
+  border-radius: 999px;
+  background: #ffd38a;
+  box-shadow: 0 0 4px 1px rgba(239, 129, 49, 0.8), 0 0 10px 2px rgba(190, 73, 28, 0.34);
+  opacity: 0;
+  animation: war-room-ember-rise linear infinite;
+}
+@keyframes war-room-ember-rise {
+  0% { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.65); }
+  16% { opacity: 0.75; }
+  55% { opacity: 0.42; transform: translate3d(-5px, -16px, 0) scale(1); }
+  82% { opacity: 0.2; }
+  100% { opacity: 0; transform: translate3d(7px, -38px, 0) scale(0.35); }
+}
 .war-section-label {
   min-width: 86px;
   max-width: 132px;
@@ -521,7 +556,7 @@
   white-space: nowrap;
 }
 @media (prefers-reduced-motion: reduce) {
-  .stamp-in, .sheet-up, .node-flash, .chip-pop, .hotspot-ping { animation: none; }
+  .stamp-in, .sheet-up, .node-flash, .chip-pop, .hotspot-ping, .war-room-ambient-light, .war-room-ember { animation: none; }
   .dust-mote { animation: none; }
   .door-lift, .door-light, .door-atmosphere, .door-shake, .tap-hint { animation: none; }
 }
