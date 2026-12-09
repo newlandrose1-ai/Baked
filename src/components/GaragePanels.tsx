@@ -16,6 +16,44 @@ import type { GameState, Order } from '../game/store.ts';
 
 type BuyResult = { ok: boolean; text: string };
 
+function RegularDossier({ regular, game }: { regular: C.RegularDef; game: GameState }) {
+  const stats = C.REGULAR_STAT_META.map(({ key, label, shortLabel }) => ({
+    key,
+    label,
+    shortLabel,
+    value: regular.stats[key],
+  }));
+  return (
+    <li className="rounded border border-[#4c3420] bg-black/35 px-2 py-2 text-xs text-[#d9c4a6]">
+      <div className="flex items-baseline justify-between gap-2">
+        <strong className="text-sm text-[#fbe6cc]">{regular.name}</strong>
+        <span className="text-[#e8a33d]">{loyaltyStatus(game.loyalty[regular.id] ?? 0)}</span>
+      </div>
+      <p className="mt-0.5 text-[11px] text-[#cbb79b]">{regular.epithet} · {regular.kind === 'flour' ? 'flour' : 'salt'} · {regular.serveAp} AP</p>
+      <p className="mt-1 leading-snug text-[#f0dcc0]">{regular.profile}</p>
+      <div className="mt-1.5 grid grid-cols-5 gap-1" aria-label={`${regular.name} profile stats`}>
+        {stats.map((stat) => (
+          <div key={stat.key} title={`${stat.label}: ${stat.value}/5`} className="text-center">
+            <span className="block text-[9px] text-[#a99479]">{stat.shortLabel}</span>
+            <span className="mt-0.5 flex h-1.5 gap-px" aria-hidden="true">
+              {Array.from({ length: 5 }, (_, index) => (
+                <span key={index} className={`min-w-0 flex-1 rounded-sm ${index < stat.value ? 'bg-[#e8a33d]' : 'bg-[#4c3420]'}`} />
+              ))}
+            </span>
+            <span className="mt-0.5 block font-mono text-[10px] text-[#f6ead5]">{stat.value}</span>
+          </div>
+        ))}
+      </div>
+      <p className="mt-1 text-[11px] italic text-[#d9c4a6]">Signature: {regular.signature}</p>
+      <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5">
+        <span>Loyalty <span className="font-mono">{game.loyalty[regular.id] ?? 0}/100</span></span>
+        <span>Services <span className="font-mono">{game.services[regular.id] ?? 0}</span></span>
+        <span>Tells <span className="font-mono">{game.tells[regular.id] ?? 0}/3</span></span>
+      </div>
+    </li>
+  );
+}
+
 function ledgerReference(entry: GameState['ledger'][number]): string | null {
   const references: string[] = [];
   if (entry.orderId) references.push(`order ${entry.orderId}`);
@@ -275,17 +313,7 @@ export function DeskPanel({
         </div>
         <ul className="mt-2 space-y-1.5" data-testid="garage-customer-profile">
           {C.REGULARS.map((regular) => (
-            <li key={regular.id} className="rounded border border-[#4c3420] bg-black/35 px-2 py-1.5 text-xs text-[#d9c4a6]">
-              <div className="flex items-baseline justify-between gap-2">
-                <strong className="text-sm text-[#fbe6cc]">{regular.name}</strong>
-                <span className="text-[#e8a33d]">{loyaltyStatus(game.loyalty[regular.id] ?? 0)}</span>
-              </div>
-              <div className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5">
-                <span>Loyalty <span className="font-mono">{game.loyalty[regular.id] ?? 0}/100</span></span>
-                <span>Services <span className="font-mono">{game.services[regular.id] ?? 0}</span></span>
-                <span>Tells <span className="font-mono">{game.tells[regular.id] ?? 0}/3</span></span>
-              </div>
-            </li>
+            <RegularDossier key={regular.id} regular={regular} game={game} />
           ))}
         </ul>
       </section>

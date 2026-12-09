@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { HOME_BASE_MAP, LOCATIONS, PILE_DAILY_MAX, PILE_DAILY_MIN, PILE_START, REGULARS, SHIFT_AP_COST, SHIFTS_PER_DAY } from './config.ts';
+import { HOME_BASE_MAP, LOCATIONS, PILE_DAILY_MAX, PILE_DAILY_MIN, PILE_START, REGULARS, REGULAR_STAT_META, SHIFT_AP_COST, SHIFTS_PER_DAY } from './config.ts';
 import { heatLabel, loyaltyStatus } from './rules.ts';
 import {
   buyFlour,
@@ -25,6 +25,18 @@ import type { KeptRecruit, Resume, ShiftReport } from '../minigames/hiring-pile/
 
 // The engine is pure over GameState: actions take a state and return
 // a patch. These tests drive it without the store or a browser.
+
+test('every regular has a complete selection dossier', () => {
+  assert.equal(REGULARS.length, 3);
+  for (const regular of REGULARS) {
+    assert.ok(regular.profile.length > 20);
+    assert.ok(regular.signature.length > 20);
+    for (const { key } of REGULAR_STAT_META) {
+      assert.ok(Number.isInteger(regular.stats[key]));
+      assert.ok(regular.stats[key] >= 1 && regular.stats[key] <= 5);
+    }
+  }
+});
 
 function fresh(): GameState {
   return {

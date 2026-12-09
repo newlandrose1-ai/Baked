@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { LEOPOLD_DAILY_SUPPLY, LOCATION_CATEGORY_META, SHIFT_AP_COST, SHIFTS_PER_DAY, SPEAKER_DAILY_BONUS, type LocationDef } from '../../game/config.ts';
+import { LEOPOLD_DAILY_SUPPLY, LOCATION_CATEGORY_META, REGULAR_STAT_META, regularById, SHIFT_AP_COST, SHIFTS_PER_DAY, SPEAKER_DAILY_BONUS, type LocationDef, type RegularDef } from '../../game/config.ts';
 import { canStartShift, scoutLocation, stationWorker } from '../../game/engine.ts';
 import { loyaltyStatus } from '../../game/rules.ts';
 import { store, type GameState } from '../../game/store.ts';
@@ -24,16 +24,18 @@ import { RubbishRummage } from './RubbishRummage.tsx';
  * after an action so the state change is visible in place.
  */
 
-function RegularChip({ id, name, epithet, loyalty, tells }: {
+function RegularChip({ id, name, epithet, loyalty, tells, stats }: {
   id: string;
   name: string;
   epithet: string;
   loyalty: number;
   tells: number;
+  stats: RegularDef['stats'];
 }) {
   const portrait = portraitUrls[id];
+  const statSummary = REGULAR_STAT_META.map(({ key, shortLabel }) => `${shortLabel} ${stats[key]}`).join(' · ');
   return (
-    <span className="chip-pop inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#4c3420] bg-black/40 py-1 pl-1 pr-3 text-sm">
+    <span title={`${name} profile stats: ${statSummary}`} aria-label={`${name}, ${epithet}, loyalty ${loyalty}, ${loyaltyStatus(loyalty)}, tells ${tells} of 3, profile stats ${statSummary}`} className="chip-pop inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#4c3420] bg-black/40 py-1 pl-1 pr-3 text-sm">
       {portrait ? (
         <img src={portrait} alt="" className="h-8 w-8 rounded-full object-cover" />
       ) : (
@@ -44,6 +46,7 @@ function RegularChip({ id, name, epithet, loyalty, tells }: {
       <span>
         <strong>{name}</strong> <span className="text-[#cbb79b]">· {epithet}</span>
         <span className="block text-[13px] text-[#cbb79b]">loyalty {loyalty} · {loyaltyStatus(loyalty)} · tells {tells}/3</span>
+        <span className="block text-[10px] text-[#a99479]">{statSummary}</span>
       </span>
     </span>
   );
@@ -262,7 +265,7 @@ export function NodeSheet({
                 {regularsHere.length > 0 && (
                   <div className="flex flex-wrap gap-2">
                     {regularsHere.map((id) => {
-                      const def = { wesley: { name: 'Wesley', epithet: 'The Third Eye' }, tony: { name: 'Tony', epithet: 'The Tapemeasurer' }, nigel: { name: 'Nigel', epithet: 'The Crackhead' } }[id];
+                      const def = regularById(id);
                       if (!def) return null;
                       return (
                         <RegularChip
@@ -272,6 +275,7 @@ export function NodeSheet({
                           epithet={def.epithet}
                           loyalty={game.loyalty[id] ?? 0}
                           tells={game.tells[id] ?? 0}
+                          stats={def.stats}
                         />
                       );
                     })}

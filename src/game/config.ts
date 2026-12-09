@@ -343,12 +343,52 @@ export interface RegularDef {
   kind: 'flour' | 'salt'; // which minigame fulfils their orders
   serveAp: number;
   homeLocationId: string;
+  /**
+   * The selection-facing dossier. These are deliberately separate from
+   * loyalty/tells in GameState: they describe the customer before the
+   * player commits to building the relationship.
+   */
+  stats: {
+    patience: number; // how forgiving they are when a delivery is short
+    precision: number; // how much they care about hitting the ask exactly
+    spending: number; // how much upside they bring to a good relationship
+    loyalty: number; // how strongly service quality moves the relationship
+    influence: number; // how much their tells open the wider game
+  };
+  profile: string;
+  signature: string;
 }
 
+export const REGULAR_STAT_META = [
+  { key: 'patience', label: 'Patience', shortLabel: 'PAT' },
+  { key: 'precision', label: 'Precision', shortLabel: 'PRE' },
+  { key: 'spending', label: 'Spending', shortLabel: 'SPN' },
+  { key: 'loyalty', label: 'Loyalty', shortLabel: 'LOY' },
+  { key: 'influence', label: 'Influence', shortLabel: 'INF' },
+] as const;
+
 export const REGULARS: RegularDef[] = [
-  { id: 'wesley', name: 'Wesley', epithet: 'The Third Eye', kind: 'flour', serveAp: SERVE_AP, homeLocationId: 'leopolds-bakery' },
-  { id: 'tony', name: 'Tony', epithet: 'The Tapemeasurer', kind: 'flour', serveAp: TONY_SERVE_AP, homeLocationId: 'hard-rubbish-01' },
-  { id: 'nigel', name: 'Nigel', epithet: 'The Crackhead', kind: 'salt', serveAp: SERVE_AP, homeLocationId: 'auto-farm' },
+  {
+    id: 'wesley', name: 'Wesley', epithet: 'The Third Eye', kind: 'flour', serveAp: SERVE_AP,
+    homeLocationId: 'leopolds-bakery',
+    stats: { patience: 2, precision: 5, spending: 3, loyalty: 5, influence: 5 },
+    profile: 'A watchful flour customer who rewards a clean, exact bake with fast-growing loyalty.',
+    signature: 'Perfect pours can open a second service without spending more AP.',
+  },
+  {
+    id: 'tony', name: 'Tony', epithet: 'The Tapemeasurer', kind: 'flour', serveAp: TONY_SERVE_AP,
+    homeLocationId: 'hard-rubbish-01',
+    stats: { patience: 3, precision: 5, spending: 5, loyalty: 3, influence: 4 },
+    profile: 'A demanding flour customer who turns accuracy into cash, but costs time and attention.',
+    signature: 'Close measurements unlock payout bonuses; a mature relationship can waive his AP cost.',
+  },
+  {
+    id: 'nigel', name: 'Nigel', epithet: 'The Crackhead', kind: 'salt', serveAp: SERVE_AP,
+    homeLocationId: 'auto-farm',
+    stats: { patience: 5, precision: 2, spending: 1, loyalty: 4, influence: 3 },
+    profile: 'A chaotic salt customer who shrugs off missed days, but bargains hard on loose work.',
+    signature: 'He tolerates rough patches and eventually reveals an unscouted location.',
+  },
 ];
 
 export function regularById(id: string): RegularDef | undefined {
