@@ -97,6 +97,7 @@ export default function GarageScreen() {
   const shopHotspotRef = useRef<HTMLButtonElement>(null);
   const mapHotspotRef = useRef<HTMLButtonElement>(null);
   const ctaRef = useRef<HTMLButtonElement>(null);
+  const onboardingRef = useRef<HTMLElement>(null);
 
   // New Bake hands the player through the door and directly to the first
   // actionable station. The one-shot history state avoids changing normal
@@ -114,7 +115,30 @@ export default function GarageScreen() {
   // focus the CTA.
   useEffect(() => {
     if (!step) return;
+    const dialog = onboardingRef.current;
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     ctaRef.current?.focus({ preventScroll: true });
+    if (!dialog) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Tab') return;
+      const focusable = [...dialog.querySelectorAll<HTMLElement>('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')]
+        .filter((element) => !element.hasAttribute('disabled') && element.getAttribute('aria-hidden') !== 'true');
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    dialog.addEventListener('keydown', onKeyDown);
+    return () => {
+      dialog.removeEventListener('keydown', onKeyDown);
+      previous?.focus({ preventScroll: true });
+    };
   }, [step]);
 
   useEffect(() => {
@@ -389,7 +413,9 @@ export default function GarageScreen() {
         <>
           <div className="fade-in fixed inset-0 z-[45] bg-black/65" onClick={advance} data-testid="onboarding-scrim" aria-hidden="true" />
           <section
+            ref={onboardingRef}
             role="dialog"
+            aria-modal="true"
             aria-label={`Gaz: ${step.title}`}
             onClick={advance}
             className="fade-in fixed inset-x-0 bottom-0 z-[55] mx-auto w-full max-w-md cursor-pointer px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:max-w-xl"

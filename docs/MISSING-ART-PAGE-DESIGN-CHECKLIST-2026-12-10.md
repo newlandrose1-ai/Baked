@@ -10,7 +10,7 @@ Created 10 December 2026 from the current repository inventory, the existing vis
 
 ## Priority order
 
-- [ ] **P0 — Mobile screen contract:** verify every route at 320×568, 360×800, 390×844, and 412×915. Record viewport height, body scroll, sheet overflow, clipped controls, and minimum tap targets. Browser inspection has been desktop-sized; this is not physical-device testing.
+- [x] **P0 — Mobile screen contract (Garage/map scope):** `/garage` and `/map` were verified at 320×568, 360×800, 390×844, and 412×915. Measurements and remaining device-level gaps are recorded in `docs/AUDIT-MOBILE-GARAGE-MAP-2026-12-10.md`. Other routes and physical-device behavior remain outstanding.
 - [ ] **P0 — First-session flow:** make the launch intro and garage-door sequence name Baked consistently. The supplied Grey.Filter video still says “The New Baseline Velocity”; it is currently used by direction, but needs a corrected Baked intro if one is supplied.
 - [ ] **P1 — Aquarium / Glass Palace:** decide whether this slice keeps the aquarium diversion. The screen has a shell but no authored fish or collection content. Either supply the missing aquarium art and progression content or label the zone as a deliberate locked preview.
 - [ ] **P1 — Cat the Analyst:** wire the supplied `public/art/cat-character.webp` into one purposeful first-session teaching beat, or explicitly defer the character to the next slice. Avoid reintroducing the removed pet-cat widget.
@@ -36,14 +36,14 @@ Created 10 December 2026 from the current repository inventory, the existing vis
 
 - [x] Seven hotspots have labels and route destinations.
 - [x] Day 1 onboarding advances market → map → oven.
-- [ ] Check that every hotspot sheet fits without whole-screen scrolling at 320–412 px widths.
+- [x] Check Garage viewport ownership, hotspot surface containment, destination rail, onboarding fit, and minimum controls at 320–412 px widths; see the mobile audit report. Individual sheets remain a separate follow-up.
 - [ ] Add stronger ready/blocked/completed visual states without increasing UI density.
 - [ ] Decide where Cat appears in the first-session teaching beat.
 
 ### `/map` — Patch and node sheets
 
 - [x] Whole-patch view, neighbourhood expansion, node cards, and screen-reader location register exist.
-- [ ] Test the initial map framing and node-sheet footer at narrow portrait heights.
+- [x] Test initial map framing and the narrow-height location-register path at 320–412 px widths; see the mobile audit report. Physical touch-device behavior remains unverified.
 - [ ] Supply or classify art for the seven locations without authored images.
 - [ ] Make scouting, harvest, customer service, rummage, and hiring node states visually distinct with one shared category language.
 - [ ] Recheck that map zoom and sheet opening do not leave stale focus or hidden scroll position.
@@ -90,6 +90,6 @@ Created 10 December 2026 from the current repository inventory, the existing vis
 - [x] Seeded simulation batch completed 300 runs with no invariant failures.
 - [x] Worker sample batch completed 700 samples; 366 were negative net and 313 positive net under the current authored resume distribution.
 - [x] Browser play verified market → map → Garage → oven → flour pour → clean serve → Desk hire block.
-- [ ] Run the parallel screen audit and attach its findings to the next implementation stage.
-- [ ] Complete a true narrow-viewport browser pass after the next UI changes.
+- [x] Run the Garage/map narrow-viewport audit and attach its findings in `docs/AUDIT-MOBILE-GARAGE-MAP-2026-12-10.md`.
+- [x] Complete a true narrow-viewport browser pass for the Garage/map scope after the latest UI changes.
 - [ ] Do not mark physical-device testing complete until it happens on a real touch device.
