@@ -114,6 +114,9 @@ interface LedgerValues {
 
 interface LedgerOptions {
   customerId?: string;
+  orderId?: string;
+  locationId?: string;
+  workerId?: number;
   outcome?: string;
   note: string;
 }
@@ -143,6 +146,9 @@ function ledgerEntryFromValues(
     seq: entryIndex,
     type,
     ...(opts.customerId ? { customerId: opts.customerId } : {}),
+    ...(opts.orderId ? { orderId: opts.orderId } : {}),
+    ...(opts.locationId ? { locationId: opts.locationId } : {}),
+    ...(opts.workerId !== undefined ? { workerId: opts.workerId } : {}),
     ...(opts.outcome ? { outcome: opts.outcome } : {}),
     note: opts.note,
     moneyBefore: before.money,
@@ -266,7 +272,7 @@ export function scoutLocation(game: GameState, locationId: string): ActionResult
           game,
           'scout',
           { ap: -loc.scoutAp, heat: HEAT_PER_SCOUT },
-          { note: message },
+          { locationId: loc.id, note: message },
         ),
       ],
     },
@@ -600,6 +606,8 @@ export function settleOrder(
           },
           {
             customerId: order.regularId,
+            orderId: order.id,
+            locationId: order.locationId,
             outcome,
             note: parts.join(' '),
           },
@@ -707,7 +715,7 @@ export function hireWorker(game: GameState, resumeId: number): ActionResult {
       keptResumes: game.keptResumes.filter((r) => r.id !== resumeId),
       ledger: [
         ...game.ledger,
-        ledgerEntry(game, 'hire', { money: -resume.rate }, { note }),
+        ledgerEntry(game, 'hire', { money: -resume.rate }, { workerId: resume.id, note }),
       ],
     },
   };
@@ -876,6 +884,8 @@ export function endDay(game: GameState, rng: () => number = Math.random): Action
         },
         {
           customerId: o.regularId,
+          orderId: o.id,
+          locationId: o.locationId,
           note: `${o.customerName} went unserved — loyalty ${loyaltyBefore} → ${loyaltyAfter}, heat +${HEAT_MISSED_REGULAR}.`,
         },
       ),

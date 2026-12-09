@@ -649,6 +649,18 @@ test('parseStoredSave round-trips a valid save and returns null for corrupt ones
   assert.equal(parseStoredSave(JSON.stringify({ app: 'baked' })), null);
 });
 
+test('old saves without optional ledger metadata still load', () => {
+  const legacy = {
+    ...fresh(),
+    ledger: fresh().ledger.map(({ orderId: _orderId, locationId: _locationId, workerId: _workerId, ...entry }) => entry),
+  };
+  const loaded = parseStoredSave(JSON.stringify(legacy));
+  assert.ok(loaded);
+  assert.equal(loaded.ledger[0].orderId, undefined);
+  assert.equal(loaded.ledger[0].locationId, undefined);
+  assert.equal(loaded.ledger[0].workerId, undefined);
+});
+
 test('hasProgress is false on a fresh bake and true once anything happens', () => {
   assert.equal(hasProgress(fresh()), false);
   assert.equal(hasProgress(apply(fresh(), buySalt(fresh()))), true);
@@ -902,6 +914,8 @@ test('the ledger records every economic change with before/after pairs', () => {
   const settle = settled.ledger[settled.ledger.length - 1];
   assert.equal(settle.type, 'settle');
   assert.equal(settle.customerId, 'wesley');
+  assert.equal(settle.orderId, order.id);
+  assert.equal(settle.locationId, order.locationId);
   assert.equal(settle.outcome, 'perfect');
   assert.equal(settle.moneyBefore, 45);
   assert.equal(settle.moneyAfter, 63);
@@ -916,11 +930,19 @@ test('the ledger records every economic change with before/after pairs', () => {
 
   // A scout and a day-end land entries too.
   const scouted = apply(settled, scoutLocation(settled, 'leopolds-bakery'));
-  assert.equal(scouted.ledger[scouted.ledger.length - 1].type, 'scout');
+  const scout = scouted.ledger[scouted.ledger.length - 1];
+  assert.equal(scout.type, 'scout');
+  assert.equal(scout.locationId, 'leopolds-bakery');
   const next = apply(scouted, endDay(scouted, () => 0));
   const types = next.ledger.map((e) => e.type);
   assert.ok(types.includes('day-end'));
   assert.ok(types.includes('missed-regular')); // Tony and Nigel went unserved
+  const missed = next.ledger.filter((entry) => entry.type === 'missed-regular');
+  assert.equal(missed.length, 2);
+  for (const entry of missed) {
+    assert.ok(entry.orderId);
+    assert.ok(entry.locationId);
+  }
   // Every entry carries the required fields.
   for (const e of next.ledger) {
     assert.equal(typeof e.id, 'string');
@@ -944,6 +966,7 @@ test('a hiring shift and a hire land ledger entries', () => {
   game = apply(game, hireWorker(game, 301));
   const hire = game.ledger[game.ledger.length - 1];
   assert.equal(hire.type, 'hire');
+  assert.equal(hire.workerId, 301);
   assert.equal(hire.moneyBefore, 50);
   assert.equal(hire.moneyAfter, 20);
 });

@@ -634,3 +634,14 @@ Verification passed: `node --import tsx --test src/game/engine.test.ts` **62/62*
 Refactored ledger construction around a shared snapshot-based builder. Standard actions retain the existing delta API, while missed regulars, inspection, and day-end now provide explicit local before/after values through the same builder. Event boundaries, ledger fields, customer-scoped loyalty, and save shape are unchanged.
 
 Verification passed: `node --import tsx --test src/game/engine.test.ts` **62/62**, `npm test` **111/111**, `npm run lint`, and `npm run build`. The build retains the existing Vite warning about a minified chunk over 500 kB.
+
+## Ledger metadata — verified 9 Dec 2026
+
+- `LedgerEntry` now accepts optional `orderId`, `locationId`, and `workerId` fields; older saves remain valid because the fields are additive and omitted when unavailable.
+- Settlement and missed-order entries carry the source order ID and location ID; scouting entries carry the scouted location ID; hire entries carry the hired worker ID. No gameplay rules or event boundaries changed.
+- Added focused engine coverage for all four metadata-producing paths and for loading a legacy ledger without the optional fields.
+- `node --import tsx --test src/game/engine.test.ts` — **63 / 63 tests pass**.
+- `npm run lint` — **passes** (`tsc --noEmit`).
+- `npm test` — **112 / 112 tests pass**.
+- `npm run build` — **passes** (`vite build`, 1729 modules). The existing Vite warning remains for a minified chunk over 500 kB.
+- `git diff --check` — **passes**.

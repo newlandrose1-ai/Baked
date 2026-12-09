@@ -98,6 +98,9 @@ export interface LedgerEntry {
   seq: number;
   type: LedgerEventType;
   customerId?: string;
+  orderId?: string;
+  locationId?: string;
+  workerId?: number;
   outcome?: string;
   note: string;
   moneyBefore: number;
