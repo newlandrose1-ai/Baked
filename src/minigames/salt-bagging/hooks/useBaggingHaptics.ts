@@ -32,6 +32,12 @@ export function triggerNavigatorVibrate(
   if (!enabled || !nav || typeof nav.vibrate !== 'function') {
     return false;
   }
+  if (
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  ) {
+    return false;
+  }
   try {
     return Boolean(nav.vibrate(pattern));
   } catch {

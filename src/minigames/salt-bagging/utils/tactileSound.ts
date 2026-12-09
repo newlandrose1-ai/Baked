@@ -113,7 +113,10 @@ export type HapticKind =
   | 'error';
 
 export function triggerTactileHaptic(kind: HapticKind, enabled = true): void {
-  if (!enabled || typeof navigator === 'undefined') {
+  if (!enabled || typeof window === 'undefined' || typeof navigator === 'undefined') {
+    return;
+  }
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
     return;
   }
   const vibrate = navigator.vibrate?.bind(navigator);

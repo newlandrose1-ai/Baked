@@ -8,6 +8,29 @@ class SoundEngine {
   private isPourSoundActive = false;
   public muted = false;
 
+  public triggerHaptic(
+    kind: 'pourStart' | 'pourStop' | 'perfect' | 'success' | 'warning' | 'error',
+  ): void {
+    if (typeof window === 'undefined' || typeof navigator === 'undefined') return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    if (typeof navigator.vibrate !== 'function') return;
+
+    const patterns: Record<typeof kind, VibratePattern> = {
+      pourStart: 8,
+      pourStop: 6,
+      perfect: [12, 22, 16, 24, 22],
+      success: [12, 20, 16],
+      warning: [18, 18, 18],
+      error: [24, 20, 24],
+    };
+
+    try {
+      navigator.vibrate(patterns[kind]);
+    } catch {
+      // Haptics are optional and must never block a pour or submit.
+    }
+  }
+
   private ensureContext(): AudioContext | null {
     if (this.muted) return null;
     if (typeof window === 'undefined') return null;
@@ -113,6 +136,15 @@ class SoundEngine {
 
   public playSubmitOutcome(outcome: 'perfect' | 'inBand' | 'overfill' | 'underfill'): void {
     this.stopPourSound();
+    this.triggerHaptic(
+      outcome === 'perfect'
+        ? 'perfect'
+        : outcome === 'inBand'
+          ? 'success'
+          : outcome === 'overfill'
+            ? 'warning'
+            : 'error',
+    );
     const ctx = this.ensureContext();
     if (!ctx) return;
     const now = ctx.currentTime;

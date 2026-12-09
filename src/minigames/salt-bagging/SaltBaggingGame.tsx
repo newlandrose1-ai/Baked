@@ -649,6 +649,7 @@ export default function SaltBaggingGame() {
       const isAlreadyInspected =
         inspectedTarget?.zone === 'bag' && inspectedTarget.pieceId === pieceId;
       if (!isAlreadyInspected) {
+        playTactileTone('select', soundEnabled);
         showBagTooltip(e.currentTarget, pieceId);
         return;
       }

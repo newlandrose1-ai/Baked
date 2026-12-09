@@ -245,17 +245,19 @@ export default function FlourPouringGame() {
   };
 
   const handlePourStart = useCallback(() => {
-    if (submittedResult) return;
+    if (submittedResult || isPouring) return;
     engineRef.current.startPour();
     setIsPouring(true);
     setHasPoured(true);
+    soundEngine.triggerHaptic('pourStart');
     soundEngine.startPourSound();
-  }, [submittedResult]);
+  }, [isPouring, submittedResult]);
 
   const handlePourStop = useCallback(() => {
     if (!engineRef.current.isPouring()) return;
     engineRef.current.stopPour();
     setIsPouring(false);
+    soundEngine.triggerHaptic('pourStop');
     soundEngine.stopPourSound();
   }, []);
 
