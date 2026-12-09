@@ -9,6 +9,8 @@ import { MODIFIER_CATALOG, ModifierId } from '../saltBagging/Modifiers';
 
 interface BenchDrawerProps {
   open: boolean;
+  orderMode: boolean;
+  availableSalt: number;
   onClose: () => void;
   orders: ReadonlyArray<CustomerOrder>;
   activeOrderId: string | null;
@@ -40,6 +42,8 @@ function goodLabel(goodId: string): string {
 
 export function BenchDrawer({
   open,
+  orderMode,
+  availableSalt,
   onClose,
   orders,
   activeOrderId,
@@ -107,6 +111,22 @@ export function BenchDrawer({
           </button>
         </div>
 
+        {orderMode && (
+          <section className="baked-plaque-active rounded-lg p-3.5 space-y-1.5 text-sm">
+            <div className="flex items-center justify-between gap-3">
+              <span className="font-serif-baked font-semibold text-[#fae6c3]">
+                Today&apos;s salt order
+              </span>
+              <span className="font-mono tabular-nums text-[#fae6c3]">
+                {availableSalt} g in pantry
+              </span>
+            </div>
+            <p className="text-xs leading-snug text-[#e8d5b5]">
+              Submit the bag to update cash, salt, loyalty, and AP in the day loop.
+            </p>
+          </section>
+        )}
+
         {/* Customer Orders */}
         <section className="space-y-2">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-[#dfbd82]">
@@ -148,8 +168,8 @@ export function BenchDrawer({
           </div>
         </section>
 
-        {/* Modifiers */}
-        <section className="space-y-2">
+        {/* Practice-only modifiers */}
+        {!orderMode && <section className="space-y-2">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-[#dfbd82]">
             Modifiers
           </h3>
@@ -183,10 +203,10 @@ export function BenchDrawer({
               );
             })}
           </div>
-        </section>
+        </section>}
 
-        {/* Fulfillment Ledger */}
-        <section className="baked-plaque rounded-lg p-3.5 space-y-2 text-xs">
+        {/* Demo fulfillment ledger */}
+        {!orderMode && <section className="baked-plaque rounded-lg p-3.5 space-y-2 text-xs">
           <div className="flex items-center justify-between gap-2">
             <span className="font-serif-baked text-sm font-semibold text-[#f6ead5]">
               Fulfillment Ledger
@@ -228,7 +248,7 @@ export function BenchDrawer({
             <RotateCcw className="w-4 h-4" />
             <span>Restock Pantry</span>
           </button>
-        </section>
+        </section>}
 
       </div>
     </div>

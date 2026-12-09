@@ -94,12 +94,6 @@ function OrderTicket({
               ${order.fixedSalePrice}
             </dd>
           </div>
-          <div className="flex justify-between">
-            <dt className="text-[#57534E]">Ingredient Ratio</dt>
-            <dd className="font-mono text-[#1C1917] tabular-nums">
-              {order.ingredientPerGram.toFixed(2)} / g poured
-            </dd>
-          </div>
         </dl>
       </div>
 
@@ -109,7 +103,7 @@ function OrderTicket({
         </p>
         <p>No auto-success — press Submit when ready.</p>
         <p>
-          <strong className="text-[#1C1917]">Feather it:</strong> Pour speeds up the longer you hold — tap in short bursts.
+          <strong className="text-[#1C1917]">Feather it:</strong> the stream speeds up while held — use short taps to walk up to the line.
         </p>
         {modifiers.length > 0 && (
           <div className="pt-2 border-t border-[#E5DEC9] space-y-1.5">
@@ -335,6 +329,15 @@ export default function FlourPouringGame() {
   const bandMaxPct = pct(band.maxWeight);
   const targetPct = pct(band.targetWeight);
 
+  const liveRate = snapshotRef.current.instantRate;
+  const rateLabel = !isPouring
+    ? 'Ready'
+    : liveRate < 120
+      ? 'Feathering'
+      : liveRate < 300
+        ? 'Building speed'
+        : 'Rushing';
+
   const displayOver = displayedWeight > band.maxWeight;
   const displayInBand =
     displayedWeight >= band.minWeight && displayedWeight <= band.maxWeight;
@@ -483,10 +486,18 @@ export default function FlourPouringGame() {
                   {hasCheapScale && (
                     <div className="text-xs text-[#a89a80]">10 g steps · lagged</div>
                   )}
-                  <div className="text-4xl font-mono font-semibold text-[#fbf0db] tabular-nums mt-0.5">
-                    {hasCheapScale
-                      ? `${displayedWeight.toFixed(0)} g`
-                      : `${displayedWeight.toFixed(1)} g`}
+                  <div className="flex items-end gap-3">
+                    <div className="text-4xl font-mono font-semibold text-[#fbf0db] tabular-nums mt-0.5">
+                      {hasCheapScale
+                        ? `${displayedWeight.toFixed(0)} g`
+                        : `${displayedWeight.toFixed(1)} g`}
+                    </div>
+                    <div className="pb-1 text-xs text-[#a89a80]" aria-live="polite">
+                      <div className="font-semibold text-[#e8a33d]">{rateLabel}</div>
+                      <div className="font-mono tabular-nums">
+                        {isPouring ? `${Math.round(liveRate)} g/s` : '0 g/s'}
+                      </div>
+                    </div>
                   </div>
                 </div>
 
@@ -565,7 +576,7 @@ export default function FlourPouringGame() {
                       : 'bg-[#e8a33d] hover:bg-[#d18f2e] text-[#241914] border border-[#e8a33d]'
                   }`}
                 >
-                  {isPouring ? 'Pouring… Release to Stop' : 'Hold to Pour (Space)'}
+                  {isPouring ? 'Pouring… release to stop' : 'Hold to pour'}
                 </button>
 
                 <button

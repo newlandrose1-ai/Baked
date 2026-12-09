@@ -1110,6 +1110,8 @@ export default function SaltBaggingGame() {
       {/* Collapsible Bottom Sheet / Drawer for Orders, Modifiers, Ledger, and Restock */}
       <BenchDrawer
         open={drawerOpen}
+        orderMode={orderMode}
+        availableSalt={game.salt}
         onClose={() => setDrawerOpen(false)}
         orders={SAMPLE_ORDERS}
         activeOrderId={snapshot.order?.id ?? null}

@@ -113,12 +113,6 @@ export const ResultPanel: React.FC<ResultPanelProps> = ({
               {deltaSign}{delta.toFixed(1)} g
             </dd>
           </div>
-          <div className="flex justify-between pt-2 border-t border-[#E5DEC9]">
-            <dt className="text-[#57534E]">Flour used</dt>
-            <dd className="font-mono font-semibold text-[#1C1917] tabular-nums">
-              {result.finalWeight.toFixed(1)} g
-            </dd>
-          </div>
           {wasteGrams > 0 && (
             <div className="flex justify-between">
               <dt className="text-[#57534E]">Wasted overfill</dt>
