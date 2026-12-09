@@ -469,7 +469,7 @@ export function PhysicalSaltTray({
                   body.y - hitRadius
                 ).toFixed(1)}px, 0) rotate(${body.angle.toFixed(1)}deg)`,
               }}
-              className={`absolute top-0 left-0 rounded-full flex items-center justify-center transition-[filter,opacity] duration-150 focus-visible:outline-none cursor-grab active:cursor-grabbing disabled:opacity-45 disabled:cursor-not-allowed ${
+              className={`absolute top-0 left-0 rounded-full flex items-center justify-center transition-[filter,opacity] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e8a33d] cursor-grab active:cursor-grabbing disabled:opacity-45 disabled:cursor-not-allowed ${
                 isDraggingThis ? 'opacity-30' : 'opacity-100'
               } ${
                 isInspected

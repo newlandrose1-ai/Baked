@@ -252,6 +252,24 @@
 }
 .ticket-paper { background-color: #f4efe6; color: #1c1917; }
 
+/* Shared mobile action dock for the tactile minigames. It keeps the
+   decisive action in the thumb zone without covering the work surface,
+   while becoming a normal inline action row on wider screens. */
+.minigame-dock {
+  background: linear-gradient(
+    to top,
+    rgba(27, 15, 8, 0.98) 0%,
+    rgba(27, 15, 8, 0.94) 62%,
+    rgba(27, 15, 8, 0) 100%
+  );
+}
+
+@media (min-width: 640px) {
+  .minigame-dock {
+    background: transparent;
+  }
+}
+
 /* Placeholder button / card styles used by GarageScreen and Menu.
    FIXED 8 Dec 2026 (mobile audit): both buttons were ~36 px tall
    (0.5rem padding, no min-height) — under the 44 px touch target

@@ -957,7 +957,7 @@ export default function SaltBaggingGame() {
                               width: `${hitSize}px`,
                               height: `${hitSize}px`,
                             }}
-                            className={`rounded-full flex items-center justify-center transition-transform duration-150 hover:scale-105 focus-visible:outline-none cursor-pointer disabled:cursor-not-allowed ${
+                            className={`rounded-full flex items-center justify-center transition-transform duration-150 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e8a33d] cursor-pointer disabled:cursor-not-allowed ${
                               isInspected || isFresh
                                 ? 'drop-shadow-[0_0_8px_rgba(246,223,168,0.5)]'
                                 : 'drop-shadow-[0_3px_4px_rgba(0,0,0,0.6)]'
@@ -1067,7 +1067,7 @@ export default function SaltBaggingGame() {
         </section>
 
         {/* Mobile Sticky Thumb-Zone Controls (48-54px touch targets + button fallback) */}
-        <div className="sm:hidden sticky bottom-0 z-30 pt-1.5 pb-[max(0.35rem,env(safe-area-inset-bottom))] bg-gradient-to-t from-[#1b0f08] via-[#1b0f08]/95 to-transparent shrink-0">
+        <div className="minigame-dock sm:hidden sticky bottom-0 z-30 -mx-3 px-3 pt-2 pb-[max(0.35rem,env(safe-area-inset-bottom))] shrink-0">
           <div className="flex items-center gap-2.5">
             {inspectedTrayPiece && !interactionDisabled ? (
               <button

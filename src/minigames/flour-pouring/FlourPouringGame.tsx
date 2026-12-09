@@ -52,7 +52,7 @@ function OrderTicket({
   modifiers: ModifierId[];
 }) {
   return (
-    <div className="ticket-paper rounded-xl p-6 border border-[#D6CFC2] flex flex-col justify-between">
+    <div className="ticket-paper rounded-xl p-4 sm:p-6 border border-[#D6CFC2] flex flex-col justify-between">
       <div>
         <div className="flex items-center justify-between text-xs text-[#78716C] pb-3 border-b border-[#D6CFC2]">
           <span className="font-semibold uppercase tracking-wide">Customer order</span>
@@ -583,13 +583,15 @@ export default function FlourPouringGame() {
               </div>
 
               {/* Hold to Pour + Manual Submit Controls */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <div className="minigame-dock sticky bottom-0 z-20 -mx-4 px-4 pb-[max(0.35rem,env(safe-area-inset-bottom))] pt-2 sm:static sm:mx-0 sm:px-0 sm:pb-0 sm:pt-1">
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3">
                 <button
                   type="button"
                   {...pointerHandlers}
+                  aria-label={isPouring ? 'Release to stop pouring flour' : 'Hold to pour flour'}
                   className={`min-h-[52px] px-6 py-3 rounded-lg font-semibold text-base select-none transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e8a33d] cursor-pointer touch-none ${
                     isPouring
-                      ? 'bg-[#b45309] text-[#fffbeb] border border-[#e8a33d]'
+                      ? 'baked-plaque-active text-[#fffbeb] border-[#e8a33d]'
                       : 'bg-[#e8a33d] hover:bg-[#d18f2e] text-[#241914] border border-[#e8a33d]'
                   }`}
                 >
@@ -600,15 +602,17 @@ export default function FlourPouringGame() {
                   type="button"
                   disabled={!hasPoured}
                   onClick={handleManualSubmit}
+                  aria-label="Submit flour pour"
                   className={`min-h-[52px] px-6 py-3 rounded-lg font-semibold text-base inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8fd18b] ${
                     hasPoured
-                      ? 'bg-[#f6ead5] hover:bg-[#e7ddc8] text-[#241914] cursor-pointer'
+                      ? 'baked-plaque text-[#f6ead5] cursor-pointer hover:brightness-110'
                       : 'bg-[#2a2018] text-[#78716c] cursor-not-allowed border border-[#4c3420]'
                   }`}
                 >
                   <Check className="w-4 h-4" />
                   <span>Submit (Enter)</span>
                 </button>
+                </div>
               </div>
             </div>
 

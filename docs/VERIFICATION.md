@@ -664,3 +664,14 @@ Verification passed: `node --import tsx --test src/game/engine.test.ts` **62/62*
 - `npm test` — **112 / 112 tests pass**.
 - `npm run build` — **passes** (`vite build`, 1730 modules) with no chunk-size warning.
 - `git diff --check` — **passes**.
+
+## Flour and salt minigame mobile polish — verified 9 Dec 2026
+
+- Added a shared `minigame-dock` visual treatment so decisive actions stay readable in the mobile thumb zone and transition back to normal inline controls at wider breakpoints.
+- Flour Pouring now uses the shared dock for its hold-to-pour and submit actions, preserves safe-area padding, reduces ticket padding on phones, adds explicit accessible action labels, and uses the same plaque hierarchy as the rest of the game.
+- Salt Bagging keeps its existing two-tap inspection and bagging behavior, but its mobile dock now uses the shared treatment and both physical tray and bag pieces have visible keyboard focus rings.
+- No settlement, tolerance, input, or minigame rules changed.
+- `npm run lint` — **passes** (`tsc --noEmit`).
+- `npm test` — **112 / 112 tests pass**.
+- `npm run build` — **passes** (`vite build`, 1730 modules) with no chunk-size warning.
+- `git diff --check` — **passes**.
