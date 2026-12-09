@@ -475,20 +475,44 @@
 @media (prefers-reduced-motion: reduce) {
   .stamp-in, .sheet-up, .node-flash, .chip-pop, .hotspot-ping { animation: none; }
   .dust-mote { animation: none; }
-  .door-lift, .door-light, .door-shake, .tap-hint { animation: none; }
+  .door-lift, .door-light, .door-atmosphere, .door-shake, .tap-hint { animation: none; }
 }
 
-/* Garage door transition (GarageDoorTransition.tsx): the closed
-   garage door lifts away like a roller door to reveal the open
-   garage. The lift eases like a real door — a slow jolt, then it
-   runs. The interior brightens as the door rises, and the whole
-   frame shudders briefly as the door breaks free. All of it is
-   off under reduced motion (see the media query below, and the
-   component itself skips straight through). */
-.door-lift { animation: baked-door-lift 0.9s cubic-bezier(0.5, 0, 0.85, 0.36) forwards; will-change: transform; }
-@keyframes baked-door-lift { from { transform: translateY(0); } to { transform: translateY(-102%); } }
-.door-light { animation: baked-door-light 0.9s ease-out both; will-change: filter; }
-@keyframes baked-door-light { from { filter: brightness(0.62); } to { filter: brightness(1); } }
+/* Garage door transition (GarageDoorTransition.tsx): the closed door
+   lifts like a heavy roller shutter. It breaks free, pauses between
+   sections, then continues upward. The room behind it has a restrained
+   parallax, light spill, and haze instead of a harsh brightness jump. */
+.door-lift { animation: baked-door-lift 2.4s linear forwards; will-change: transform; }
+@keyframes baked-door-lift {
+  0%, 10% { transform: translateY(0); }
+  23% { transform: translateY(-14%); }
+  31%, 39% { transform: translateY(-14%); }
+  52% { transform: translateY(-42%); }
+  60%, 68% { transform: translateY(-42%); }
+  81% { transform: translateY(-72%); }
+  88%, 92% { transform: translateY(-72%); }
+  100% { transform: translateY(-102%); }
+}
+.door-light { animation: baked-door-light 2.4s cubic-bezier(0.2, 0.7, 0.2, 1) both; will-change: transform, filter; }
+@keyframes baked-door-light {
+  0% { transform: scale(1.045); filter: brightness(0.62) saturate(0.78) blur(1.5px); }
+  38% { transform: scale(1.035); filter: brightness(0.7) saturate(0.84) blur(1px); }
+  72% { transform: scale(1.02); filter: brightness(0.84) saturate(0.93) blur(0.4px); }
+  100% { transform: scale(1); filter: brightness(0.96) saturate(1) blur(0); }
+}
+.door-atmosphere {
+  position: absolute; inset: 0; pointer-events: none;
+  background:
+    linear-gradient(to bottom, rgba(16, 18, 22, 0.5), rgba(16, 18, 22, 0.06) 55%, rgba(232, 160, 74, 0.12)),
+    radial-gradient(ellipse at 50% 92%, rgba(255, 208, 140, 0.18), transparent 52%);
+  mix-blend-mode: multiply;
+  animation: baked-door-atmosphere 2.4s ease-out both;
+}
+@keyframes baked-door-atmosphere {
+  0%, 28% { opacity: 0.85; }
+  58% { opacity: 0.62; }
+  100% { opacity: 0.2; }
+}
 .door-shake { animation: baked-door-shake 0.3s linear both; }
 @keyframes baked-door-shake {
   0% { transform: translate(0, 0); }
