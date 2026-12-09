@@ -399,7 +399,7 @@ export function PhysicalSaltTray({
   };
 
   return (
-    <div className="scratched-metal-tray rounded-xl border-2 border-[#23150d] p-2.5 sm:p-4 flex flex-col justify-between min-w-0 relative">
+    <div className="scratched-metal-tray relative flex min-h-0 min-w-0 flex-col justify-between rounded-xl border-2 border-[#23150d] p-2 sm:p-4">
       {/* Corner tarnished brass rivets */}
       <span
         aria-hidden="true"
@@ -431,7 +431,7 @@ export function PhysicalSaltTray({
       <div
         ref={containerRef}
         onPointerDown={handleTrayBackgroundPointerDown}
-        className="tray-bed relative w-full h-[175px] sm:h-[305px] rounded-lg border border-[#1b1d20] overflow-hidden select-none"
+        className="tray-bed relative h-[122px] w-full overflow-hidden rounded-lg border border-[#1b1d20] select-none sm:h-[305px]"
       >
         {renderedBodies.map((body) => {
           const piece = pieceById.get(body.id);

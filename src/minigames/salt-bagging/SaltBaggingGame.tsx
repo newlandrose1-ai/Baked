@@ -695,7 +695,7 @@ export default function SaltBaggingGame() {
     : '';
 
   return (
-    <div className="screen-frame bakery-worktop text-[#e8e6e3] flex flex-col">
+    <div className="screen-frame bakery-worktop flex min-h-0 flex-col overflow-hidden text-[#e8e6e3]">
       <Hud game={game} />
       {/* Minimal Status Top Bar — the Hud above is the game's
           header (day/cash/salt/flour/AP); this row is the bench's
@@ -710,16 +710,16 @@ export default function SaltBaggingGame() {
             the Bag counter / Bench button clipped silently. It
             wraps now; the counter hides below sm (the Bench
             drawer carries the progress). */}
-        <div className="max-w-5xl mx-auto px-3 sm:px-5 min-h-12 flex flex-wrap items-center justify-between gap-2">
+        <div className="mx-auto flex min-h-11 max-w-5xl flex-nowrap items-center justify-between gap-1.5 overflow-hidden px-2.5 sm:px-5">
           <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
               onClick={() => nav('/garage')}
-              className="btn-ghost min-h-[44px] shrink-0 px-2.5 text-sm"
+              className="btn-ghost min-h-[44px] shrink-0 px-2 text-xs sm:px-2.5 sm:text-sm"
             >
               ← Garage
             </button>
-            <span className="font-serif-baked text-lg sm:text-xl font-bold tracking-tight text-[#f6ead5] whitespace-nowrap">
+            <span className="whitespace-nowrap font-serif-baked text-base font-bold tracking-tight text-[#f6ead5] sm:text-xl">
               Salt Bagging
             </span>
             <span className="hidden text-xs font-mono tabular-nums text-[#dfbd82] whitespace-nowrap sm:inline">
@@ -731,7 +731,7 @@ export default function SaltBaggingGame() {
             <button
               type="button"
               onClick={() => setSoundEnabled((prev) => !prev)}
-              className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-md baked-plaque text-[#d9c4a6] hover:text-[#f6ead5] cursor-pointer"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md baked-plaque text-[#d9c4a6] hover:text-[#f6ead5] cursor-pointer"
               aria-label={soundEnabled ? 'Mute sound effects' : 'Enable sound effects'}
             >
               {soundEnabled ? (
@@ -747,7 +747,7 @@ export default function SaltBaggingGame() {
               ref={benchButtonRef}
               aria-expanded={drawerOpen}
               aria-controls="bench-drawer"
-              className={`min-h-[44px] px-3 inline-flex items-center gap-1.5 rounded-md text-xs font-serif-baked font-semibold cursor-pointer whitespace-nowrap ${
+              className={`min-h-[44px] px-2 inline-flex items-center gap-1 rounded-md text-xs font-serif-baked font-semibold cursor-pointer whitespace-nowrap sm:gap-1.5 sm:px-3 ${
                 snapshot.activeModifiers.length > 0
                   ? 'baked-plaque-active text-[#fae6c3]'
                   : 'baked-plaque text-[#f2dec0] hover:text-white'
@@ -765,12 +765,12 @@ export default function SaltBaggingGame() {
         </div>
       </header>
 
-      <main className="max-w-5xl w-full mx-auto flex-1 flex flex-col px-3 sm:px-5 pt-2.5 sm:pt-4 pb-2 sm:pb-5 gap-2.5 sm:gap-3.5">
+      <main className="mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col gap-2 overflow-hidden px-2.5 pb-1 pt-2 sm:gap-3.5 sm:px-5 sm:pb-5 sm:pt-4">
         {/* Goal, Live Scale & Fill Progress */}
         {scaleEval && scaleStyle && (
           <section
             aria-label="Customer request and scale"
-            className="scratched-metal-tray rounded-xl border-2 border-[#261810] px-3 py-2 sm:px-4 sm:py-3 space-y-2 shrink-0"
+            className="scratched-metal-tray shrink-0 space-y-1.5 rounded-xl border-2 border-[#261810] px-2.5 py-1.5 sm:space-y-2 sm:px-4 sm:py-3"
           >
             <div className="grid grid-cols-[1fr_auto] gap-2.5 sm:gap-3 items-center">
               {/* Target Goal */}
@@ -831,7 +831,7 @@ export default function SaltBaggingGame() {
             <div
               role="status"
               aria-live="polite"
-              className="flex items-start justify-between gap-2 text-xs pt-1 border-t border-[#ffffff]/10"
+              className="flex items-start justify-between gap-2 border-t border-[#ffffff]/10 pt-0.5 text-xs"
             >
               <div className="flex items-start gap-1.5 min-w-0">
                 {feedback.kind === 'overfill' || feedback.kind === 'warn' ? (
@@ -860,11 +860,11 @@ export default function SaltBaggingGame() {
         {/* PRIMARY WORKSPACE: Portrait puts Baggie upper-middle + Salt Tray in lower reach; Desktop side-by-side */}
         <section
           aria-label="Salt tray and baggie workspace"
-          className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-4 items-stretch"
+          className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(108px,0.85fr)_minmax(132px,1.15fr)] gap-2 overflow-hidden sm:grid-cols-2 sm:grid-rows-none sm:gap-4"
         >
           {/* Transparent Zip-Top Baggie (Upper-Middle focal on portrait; Right on desktop) */}
-          <div className="order-1 sm:order-2 rounded-xl border-2 border-[#4d3420] bg-[#22150d]/85 p-2.5 sm:p-4 flex flex-col justify-between min-w-0 shadow-inner">
-            <div className="flex items-center justify-between gap-2 px-1 mb-1.5 sm:mb-2">
+          <div className="order-1 flex min-h-0 min-w-0 flex-col justify-between overflow-hidden rounded-xl border-2 border-[#4d3420] bg-[#22150d]/85 p-2 sm:order-2 sm:p-4">
+              <div className="mb-1 flex items-center justify-between gap-2 px-1 sm:mb-2">
               <div className="flex items-baseline gap-2">
                 <h2 className="font-serif-baked text-sm sm:text-base font-bold text-[#f7ebd4]">
                   Baggie
@@ -879,7 +879,7 @@ export default function SaltBaggingGame() {
                 type="button"
                 onClick={handleResetActiveOrder}
                 disabled={interactionDisabled || snapshot.bag.length === 0}
-                className="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1 text-xs font-serif-baked rounded baked-plaque text-[#e4d3b8] hover:text-white disabled:opacity-40 cursor-pointer whitespace-nowrap shrink-0"
+                className="inline-flex min-h-[44px] shrink-0 items-center gap-1 px-2 py-1 text-xs font-serif-baked rounded baked-plaque text-[#e4d3b8] hover:text-white disabled:opacity-40 cursor-pointer whitespace-nowrap sm:gap-1.5 sm:px-3"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Empty</span>
@@ -894,10 +894,10 @@ export default function SaltBaggingGame() {
                   clearBagTooltip();
                 }
               }}
-              className="relative flex-1 flex flex-col justify-center sm:mb-3"
+              className="relative min-h-0 flex-1 flex flex-col justify-center sm:mb-3"
             >
               <div
-                className={`transparent-baggie rounded-b-xl rounded-t-md overflow-hidden flex flex-col min-h-[132px] h-full sm:h-[255px] transition-shadow duration-150 ${bagStatusFrameClass}`}
+                className={`transparent-baggie min-h-0 h-full overflow-hidden rounded-b-xl rounded-t-md flex flex-col transition-shadow duration-150 ${bagStatusFrameClass}`}
               >
                 {/* Upper pouch lip + double-ridge zip-seal track */}
                 <div className="h-1.5 bg-white/10" aria-hidden="true" />
@@ -927,7 +927,7 @@ export default function SaltBaggingGame() {
                 </div>
 
                 {/* Baggie interior holding physical crystalline chunks */}
-                <div className="flex-1 p-2.5 sm:p-3 flex flex-col justify-end overflow-y-auto">
+                <div className="flex min-h-0 flex-1 flex-col justify-end overflow-hidden p-1.5 sm:p-3">
                   {snapshot.bag.length === 0 ? (
                     <div className="my-auto text-center text-xs text-[#d6c2a5]/75">
                       {isDragOverBag && 'Release to drop salt into baggie'}
@@ -1049,7 +1049,7 @@ export default function SaltBaggingGame() {
           </div>
 
           {/* Physical Salt Tray (Lower-Middle on portrait; Left on desktop) */}
-          <div className="order-2 sm:order-1 flex flex-col">
+          <div className="order-2 flex min-h-0 flex-col sm:order-1">
             <PhysicalSaltTray
               pieces={snapshot.pool}
               disabled={interactionDisabled}
@@ -1076,7 +1076,7 @@ export default function SaltBaggingGame() {
         </section>
 
         {/* Mobile Sticky Thumb-Zone Controls (48-54px touch targets + button fallback) */}
-        <div className="minigame-dock sm:hidden sticky bottom-0 z-30 -mx-3 px-3 pt-2 pb-[max(0.35rem,env(safe-area-inset-bottom))] shrink-0">
+        <div className="minigame-dock sticky bottom-0 z-30 -mx-2.5 shrink-0 px-2.5 pb-[max(0.2rem,env(safe-area-inset-bottom))] pt-1 sm:hidden">
           <div className="flex items-center gap-2.5">
             {inspectedTrayPiece && !interactionDisabled ? (
               <button
