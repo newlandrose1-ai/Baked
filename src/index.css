@@ -231,6 +231,85 @@
   transform: rotate(var(--settle-rest, 0deg));
 }
 
+.perfect-celebration {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 7.5rem;
+  min-height: 2.25rem;
+  padding: 0.35rem 0.9rem;
+  overflow: visible;
+  border: 1px solid rgba(232, 160, 74, 0.75);
+  border-radius: 999px;
+  color: #fff4d5;
+  background: linear-gradient(180deg, #765629 0%, #4a351c 100%);
+  box-shadow: 0 0 0 1px rgba(246, 213, 143, 0.2), 0 0 18px rgba(232, 160, 74, 0.28), inset 0 1px 0 rgba(255, 248, 226, 0.28);
+  animation: perfect-badge-pop 420ms cubic-bezier(0.22, 1, 0.36, 1) both, perfect-badge-glow 1.4s ease-in-out 420ms 2;
+}
+
+.perfect-celebration__label {
+  position: relative;
+  z-index: 2;
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 0.9rem;
+  letter-spacing: 0.04em;
+  text-shadow: 0 1px 0 rgba(38, 24, 12, 0.8);
+}
+
+.perfect-celebration__spark {
+  position: absolute;
+  z-index: 2;
+  top: -0.45rem;
+  right: -0.2rem;
+  color: #f6d58f;
+  font-size: 1.1rem;
+  animation: perfect-spark-pop 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.perfect-celebration__burst {
+  position: absolute;
+  inset: 50%;
+  pointer-events: none;
+}
+
+.perfect-celebration__particle {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0.32rem;
+  height: 0.55rem;
+  border-radius: 999px 999px 0.15rem 0.15rem;
+  background: var(--particle-color);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--particle-color) 65%, transparent);
+  opacity: 0;
+  transform: translate(-50%, -50%) rotate(var(--particle-rotation)) scale(0.4);
+  animation: perfect-particle-burst 720ms cubic-bezier(0.16, 0.84, 0.32, 1) var(--particle-delay) both;
+}
+
+@keyframes perfect-badge-pop {
+  0% { opacity: 0; transform: scale(0.72) translateY(5px); }
+  65% { opacity: 1; transform: scale(1.08) translateY(-1px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes perfect-badge-glow {
+  0%, 100% { box-shadow: 0 0 0 1px rgba(246, 213, 143, 0.2), 0 0 18px rgba(232, 160, 74, 0.28), inset 0 1px 0 rgba(255, 248, 226, 0.28); }
+  50% { box-shadow: 0 0 0 2px rgba(246, 213, 143, 0.36), 0 0 30px rgba(232, 160, 74, 0.5), inset 0 1px 0 rgba(255, 248, 226, 0.38); }
+}
+
+@keyframes perfect-spark-pop {
+  0% { opacity: 0; transform: scale(0.2) rotate(-35deg); }
+  55% { opacity: 1; transform: scale(1.25) rotate(12deg); }
+  100% { opacity: 0.9; transform: scale(1) rotate(0deg); }
+}
+
+@keyframes perfect-particle-burst {
+  0% { opacity: 0; transform: translate(-50%, -50%) rotate(var(--particle-rotation)) scale(0.4); }
+  18% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--particle-x), var(--particle-y)) rotate(var(--particle-rotation)) scale(1); }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .shaky-hands-target:hover {
     animation: hand-tremor 180ms ease-in-out infinite;
@@ -239,6 +318,18 @@
   .piece-settle-in {
     animation: piece-settle var(--settle-duration, 255ms)
       cubic-bezier(0.22, 1, 0.36, 1) 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .perfect-celebration,
+  .perfect-celebration__spark,
+  .perfect-celebration__particle {
+    animation: none;
+  }
+
+  .perfect-celebration__particle {
+    opacity: 0.35;
   }
 }
 

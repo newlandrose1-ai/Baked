@@ -11,6 +11,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { settleOrder } from '../../game/engine.ts';
 import { store, useStore } from '../../game/store.ts';
 import { Hud } from '../../components/Hud.tsx';
+import { PerfectCelebration } from '../../components/PerfectCelebration';
 import {
   AlertTriangle,
   ArrowRight,
@@ -670,6 +671,10 @@ export default function SaltBaggingGame() {
   );
   const interactionDisabled =
     snapshot.hasSubmitted || Boolean(snapshot.sessionBlockedReason);
+  const perfectBag =
+    snapshot.hasSubmitted &&
+    scaleEval?.status === BagWeightStatus.WithinTolerance &&
+    scaleEval.deltaFromTarget === 0;
 
   const inspectedTrayPiece =
     inspectedTarget?.zone === 'tray'
@@ -864,8 +869,13 @@ export default function SaltBaggingGame() {
           className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(108px,0.85fr)_minmax(132px,1.15fr)] gap-2 overflow-hidden sm:grid-cols-2 sm:grid-rows-none sm:gap-4"
         >
           {/* Transparent Zip-Top Baggie (Upper-Middle focal on portrait; Right on desktop) */}
-          <div className="order-1 flex min-h-0 min-w-0 flex-col justify-between overflow-hidden rounded-xl border-2 border-[#4d3420] bg-[#22150d]/85 p-2 sm:order-2 sm:p-4">
-              <div className="mb-1 flex items-center justify-between gap-2 px-1 sm:mb-2">
+          <div className="relative order-1 flex min-h-0 min-w-0 flex-col justify-between overflow-hidden rounded-xl border-2 border-[#4d3420] bg-[#22150d]/85 p-2 sm:order-2 sm:p-4">
+            {perfectBag && (
+              <div className="pointer-events-none absolute left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2">
+                <PerfectCelebration label="Perfect bag" />
+              </div>
+            )}
+            <div className="mb-1 flex items-center justify-between gap-2 px-1 sm:mb-2">
               <div className="flex items-baseline gap-2">
                 <h2 className="font-serif-baked text-sm sm:text-base font-bold text-[#f7ebd4]">
                   Baggie

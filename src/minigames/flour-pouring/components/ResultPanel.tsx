@@ -4,6 +4,7 @@ import {
   MinigameResult,
   OrderInput,
 } from '../minigame/types';
+import { PerfectCelebration } from '../../../components/PerfectCelebration';
 
 /**
  * Flour result — REBUILT 8 Dec 2026 (visual-consistency sweep).
@@ -90,7 +91,9 @@ export const ResultPanel: React.FC<ResultPanelProps> = ({
             {statusDetail && <p className="text-sm opacity-90 mt-1">{statusDetail}</p>}
           </div>
         </div>
-        {outcomeChip === 'Undercut' && (
+        {perfect ? (
+          <PerfectCelebration label="Perfect pour" />
+        ) : outcomeChip === 'Undercut' && (
           <div className="shrink-0 whitespace-nowrap rounded-full border border-current px-3 py-1 text-sm font-semibold">
             {outcomeChip}
           </div>
