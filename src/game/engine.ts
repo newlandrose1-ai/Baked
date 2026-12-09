@@ -705,9 +705,10 @@ export function hireWorker(game: GameState, resumeId: number): ActionResult {
   }
   const committedWages = game.workers.reduce((total, worker) => total + worker.rate, 0);
   if (game.money < committedWages + resume.rate) {
+    const shortfall = committedWages + resume.rate - game.money;
     return {
       ok: false,
-      reason: `Hiring ${resume.name} needs $${resume.rate} reserved for wages — $${committedWages} is already committed.`,
+      reason: `Hiring ${resume.name} needs $${resume.rate} reserved for wages. Cash $${game.money}; $${committedWages} committed; $${shortfall} short.`,
     };
   }
   const note = `Hired ${resume.name} ($${resume.rate}/day). Their first wage is settled at End Day. Station them from the Map to put them to work.`;

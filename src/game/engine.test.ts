@@ -517,7 +517,7 @@ test('hiring cannot exceed the cash reserved for the next wage boundary', () => 
   const refused = hireWorker(game, second.id);
   assert.equal(refused.ok, false);
   if (refused.ok) assert.fail('unfunded second hire should be refused');
-  assert.match(refused.reason, /already committed/);
+  assert.match(refused.reason, /\$30 committed/);
 });
 
 // --- Hiring shift economy (8 Dec 2026, Hiring Pile v2 merge) ---
@@ -1009,6 +1009,17 @@ test('a hiring shift and a hire land ledger entries', () => {
   assert.equal(hire.workerId, 301);
   assert.equal(hire.moneyBefore, 50);
   assert.equal(hire.moneyAfter, 50);
+});
+
+test('an unaffordable hire explains the exact wage reserve shortfall', () => {
+  const game = fresh();
+  const kept: KeptRecruit = { ...fakeResume(302, 5), rate: 125, verdict: 'bargain', score: 80 };
+  const shifted = apply(game, startShift(game));
+  const withResume = apply(shifted, settleShift(shifted, fakeReport([kept], [])));
+  const result = hireWorker(withResume, kept.id);
+
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, 'Hiring Test 302 needs $125 reserved for wages. Cash $50; $0 committed; $75 short.');
 });
 
 test('loyalty status bands are display-only labels (handover §12.2)', () => {
