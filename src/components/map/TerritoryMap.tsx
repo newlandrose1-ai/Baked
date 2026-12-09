@@ -3,6 +3,7 @@ import { LOCATIONS, type LocationDef } from '../../game/config.ts';
 import { checklistProgress } from '../../game/engine.ts';
 import { useStore } from '../../game/store.ts';
 import { portraitUrls } from '../../lib/map/portraits.ts';
+import { uiSfx } from '../../lib/ui-sfx.ts';
 import { ChecklistPanel } from './ChecklistPanel.tsx';
 import { DrawnMap } from './DrawnMap.tsx';
 import { NodeGlyph } from './NodeGlyph.tsx';
@@ -58,7 +59,10 @@ function NodeCard({
     <li className={justClaimed ? 'node-flash' : ''}>
       <button
         type="button"
-        onClick={() => onOpen(loc.id)}
+        onClick={() => {
+          uiSfx.select();
+          onOpen(loc.id);
+        }}
         aria-label={`${loc.name} — ${scouted ? 'claimed turf' : 'unscouted turf'}`}
         className={`relative flex min-h-[96px] w-full items-stretch gap-3 overflow-hidden rounded-xl border-2 bg-[#1d130c]/90 p-3 text-left shadow-md transition-colors ${
           scouted ? 'border-[#4c3420]' : 'border-dashed border-[#6b5236] opacity-80'

@@ -27,6 +27,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Hud } from '../components/Hud.tsx';
 import { asset } from '../lib/asset.ts';
+import { uiSfx } from '../lib/ui-sfx.ts';
 import {
   DEFAULT_GARAGE_TANKS,
   GarageAquariumWidget,
@@ -92,7 +93,10 @@ export default function AquariumScreen() {
       <main className="relative mx-auto w-full max-w-md px-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 lg:max-w-lg">
         <button
           type="button"
-          onClick={() => nav('/garage')}
+          onClick={() => {
+            uiSfx.select();
+            nav('/garage');
+          }}
           className="btn-ghost min-h-[44px] px-3"
           data-testid="aquarium-back"
         >
@@ -102,7 +106,12 @@ export default function AquariumScreen() {
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => setSoundEnabled((v) => !v)}
+            onClick={() => {
+              setSoundEnabled((v) => {
+                uiSfx.toggle(!v);
+                return !v;
+              });
+            }}
             aria-pressed={soundEnabled}
             className="btn-ghost min-h-[44px] px-3"
             data-testid="aquarium-sound"
@@ -111,7 +120,10 @@ export default function AquariumScreen() {
           </button>
           <button
             type="button"
-            onClick={() => setBackdropMode((m) => (m === 'door' ? 'inside' : 'door'))}
+            onClick={() => {
+              uiSfx.toggle(true);
+              setBackdropMode((m) => (m === 'door' ? 'inside' : 'door'));
+            }}
             className="btn-ghost min-h-[44px] px-3"
             data-testid="aquarium-backdrop"
           >
@@ -119,7 +131,10 @@ export default function AquariumScreen() {
           </button>
           <button
             type="button"
-            onClick={handleReset}
+            onClick={() => {
+              uiSfx.confirm();
+              handleReset();
+            }}
             className="btn-ghost min-h-[44px] px-3"
             data-testid="aquarium-reset"
           >

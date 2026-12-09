@@ -65,6 +65,55 @@ function sweep(context: AudioContext, when: number, start: number, end: number, 
 }
 
 export const uiSfx = {
+  /** A crisp, low-volume tick for selecting a destination or item. */
+  select(): void {
+    const context = ensureAudio();
+    if (!context) return;
+    tone(context, context.currentTime + 0.004, 440, 520, 0.07, 0.12, 'triangle');
+  },
+
+  /** A short rising cue for opening a panel or committing a valid action. */
+  open(): void {
+    const context = ensureAudio();
+    if (!context) return;
+    const when = context.currentTime + 0.004;
+    tone(context, when, 280, 420, 0.12, 0.13, 'triangle');
+  },
+
+  /** A soft falling cue for closing a panel or returning to the prior view. */
+  close(): void {
+    const context = ensureAudio();
+    if (!context) return;
+    const when = context.currentTime + 0.004;
+    tone(context, when, 420, 260, 0.12, 0.11, 'triangle');
+  },
+
+  /** A warm confirmation used after an engine action succeeds. */
+  confirm(): void {
+    const context = ensureAudio();
+    if (!context) return;
+    const when = context.currentTime + 0.004;
+    tone(context, when, 392, 392, 0.12, 0.13, 'triangle');
+    tone(context, when + 0.065, 523.25, 659.25, 0.2, 0.12, 'sine');
+  },
+
+  /** A restrained low double-pulse for an unavailable or rejected action. */
+  error(): void {
+    const context = ensureAudio();
+    if (!context) return;
+    const when = context.currentTime + 0.004;
+    tone(context, when, 180, 130, 0.1, 0.15, 'square');
+    tone(context, when + 0.09, 150, 105, 0.1, 0.11, 'square');
+  },
+
+  /** A tiny two-step cue for switches and disclosure controls. */
+  toggle(enabled: boolean): void {
+    const context = ensureAudio();
+    if (!context) return;
+    const when = context.currentTime + 0.004;
+    tone(context, when, enabled ? 460 : 300, enabled ? 680 : 220, 0.1, 0.1, 'triangle');
+  },
+
   /** A soft lens-like whoosh for camera movement between map scales. */
   mapZoom(direction: 'in' | 'out'): void {
     const context = ensureAudio();

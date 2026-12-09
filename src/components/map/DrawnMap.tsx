@@ -244,7 +244,10 @@ export function DrawnMap({
           {/* Home Base — the bakery. Tapping it heads to the Garage. */}
           <button
             type="button"
-            onClick={() => nav('/garage')}
+            onClick={() => {
+              uiSfx.select();
+              nav('/garage');
+            }}
             aria-label="Home Base — Gaz's garage"
             className="group absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-0.5"
             style={{ left: `${HOME_BASE_MAP.x}%`, top: `${HOME_BASE_MAP.y}%` }}
@@ -278,7 +281,10 @@ export function DrawnMap({
               >
                 <button
                   type="button"
-                  onClick={() => onOpen(loc.id)}
+                  onClick={() => {
+                    uiSfx.select();
+                    onOpen(loc.id);
+                  }}
                   aria-label={`${loc.name} — ${scouted ? 'claimed turf' : 'uncased turf'}`}
                   className={`relative flex h-11 w-11 items-center justify-center rounded-full border-2 shadow-lg transition-transform hover:scale-110 ${
                     selected ? 'ring-2 ring-white ring-offset-2 ring-offset-black/50' : ''

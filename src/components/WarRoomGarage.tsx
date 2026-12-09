@@ -13,6 +13,7 @@ import { canStartShift, todaysOrders } from '../game/engine.ts';
 import type { OnboardingTarget } from '../game/onboarding.ts';
 import type { GameState } from '../game/store.ts';
 import { asset } from '../lib/asset.ts';
+import { uiSfx } from '../lib/ui-sfx.ts';
 
 /**
  * The garage as Hamish's war-room table (8 Dec 2026 — replaces
@@ -293,6 +294,7 @@ export default function WarRoomGarage({
   const activate = (id: WarRoomHotspotId) => {
     if (activatedRef.current) return;
     activatedRef.current = true;
+    uiSfx.select();
     // A hold already buzzed at the 250 ms mark; a quick tap buzzes
     // here instead, so every activation pulses exactly once.
     if (!holdBuzzedRef.current) buzz(12);

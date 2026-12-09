@@ -5,6 +5,7 @@ import { canStartShift, scoutLocation, stationWorker } from '../../game/engine.t
 import { loyaltyStatus } from '../../game/rules.ts';
 import { store, type GameState } from '../../game/store.ts';
 import { portraitUrls } from '../../lib/map/portraits.ts';
+import { uiSfx } from '../../lib/ui-sfx.ts';
 import { NodeGlyph } from './NodeGlyph.tsx';
 
 /**
@@ -63,6 +64,10 @@ export function NodeSheet({
   const [stationOpen, setStationOpen] = useState(false);
   const sheetRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const closeSheet = () => {
+    uiSfx.close();
+    onClose();
+  };
 
   useEffect(() => {
     const previousActiveElement =
@@ -121,17 +126,22 @@ export function NodeSheet({
 
   const onScout = () => {
     const r = store.dispatch((g) => scoutLocation(g, loc.id));
+    if (r.ok) uiSfx.confirm();
+    else uiSfx.error();
     setFlash(r.ok ? { ok: true, text: r.message ?? 'Scouted.' } : { ok: false, text: r.reason });
   };
 
   const onStation = (workerId: number) => {
     const r = store.dispatch((g) => stationWorker(g, workerId, loc.id));
+    if (r.ok) uiSfx.confirm();
+    else uiSfx.error();
     setFlash(r.ok ? { ok: true, text: r.message ?? 'Stationed.' } : { ok: false, text: r.reason });
     if (r.ok) setStationOpen(false);
   };
 
   const onBake = () => {
     if (!orderHere) return;
+    uiSfx.select();
     nav(orderHere.kind === 'flour' ? `/minigames/flour?order=${orderHere.id}` : `/minigames/salt?order=${orderHere.id}`);
   };
 
@@ -141,9 +151,11 @@ export function NodeSheet({
   const shiftGate = canStartShift(game);
   const onHireShift = () => {
     if (!shiftGate.ok) {
+      uiSfx.error();
       setFlash({ ok: false, text: shiftGate.reason });
       return;
     }
+    uiSfx.confirm();
     nav('/minigames/hiring');
   };
 
@@ -168,7 +180,7 @@ export function NodeSheet({
       <button
         type="button"
         aria-label="Close"
-        onClick={onClose}
+        onClick={closeSheet}
         className="fade-in absolute inset-0 cursor-default bg-black/70"
       />
       <section className="sheet-up absolute inset-x-0 bottom-0 mx-auto max-h-[86dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl border-t-2 bg-[#1d130c] pb-[max(1rem,env(safe-area-inset-bottom))] pt-2 text-[#f6ead5] shadow-2xl"
@@ -200,7 +212,7 @@ export function NodeSheet({
             <button
               ref={closeRef}
               type="button"
-              onClick={onClose}
+              onClick={closeSheet}
               aria-label="Close"
               className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full border border-[#4c3420] text-xl leading-none"
             >
@@ -316,7 +328,10 @@ export function NodeSheet({
               <div>
                 <button
                   type="button"
-                  onClick={() => setStationOpen((v) => !v)}
+                  onClick={() => {
+                    uiSfx.toggle(!stationOpen);
+                    setStationOpen((v) => !v);
+                  }}
                   className="btn-ghost flex min-h-[52px] w-full items-center justify-center gap-2"
                 >
                   Station a worker here
