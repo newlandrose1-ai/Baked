@@ -973,3 +973,16 @@
 @media (prefers-reduced-motion: reduce) {
   .rummage-burst { display: none; }
 }
+
+/* Map category language: same family, distinct job. */
+.map-node--daily-harvest {
+  box-shadow: 0 0 0 3px rgba(232, 163, 61, 0.16), 0 8px 14px rgba(0, 0, 0, 0.38);
+}
+.map-node--hard-rubbish {
+  border-style: dashed;
+  box-shadow: 0 0 0 3px rgba(192, 69, 47, 0.16), 0 8px 14px rgba(0, 0, 0, 0.38);
+}
+.map-node--customer { box-shadow: 0 0 0 2px rgba(127, 176, 105, 0.12), 0 8px 14px rgba(0, 0, 0, 0.38); }
+.map-node--hiring { border-radius: 0.75rem; box-shadow: 0 0 0 2px rgba(155, 126, 196, 0.14), 0 8px 14px rgba(0, 0, 0, 0.38); }
+.map-node--landmark { box-shadow: 0 0 0 2px rgba(111, 168, 160, 0.14), 0 8px 14px rgba(0, 0, 0, 0.38); }
+.map-node--ambient { opacity: 0.88; }

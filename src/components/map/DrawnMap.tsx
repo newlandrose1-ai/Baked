@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { HOME_BASE_MAP, LOCATIONS, MAP_SURFACE_MIN_WIDTH_PX, REGULARS, mapInitialScrollLeft, type LocationDef } from '../../game/config.ts';
+import { HOME_BASE_MAP, LOCATION_CATEGORY_META, LOCATIONS, MAP_SURFACE_MIN_WIDTH_PX, REGULARS, mapInitialScrollLeft, type LocationDef } from '../../game/config.ts';
 import { asset } from '../../lib/asset.ts';
 import { uiSfx } from '../../lib/ui-sfx.ts';
 import type { GameState } from '../../game/store.ts';
@@ -273,9 +273,9 @@ export function DrawnMap({
             const orderHere = game.orders.find(
               (o) => o.locationId === loc.id && o.status === 'pending',
             );
-            const dailyResource = loc.id === 'leopolds-bakery' && scouted
+            const dailyResource = loc.category === 'daily-harvest' && scouted
               ? `+$12 daily`
-              : loc.id === 'hard-rubbish-01' && game.speakerFound
+              : loc.category === 'hard-rubbish' && game.speakerFound
                 ? `+$3 daily`
                 : null;
             const regularNames = regularsHere.map((id) => REGULAR_META[id]?.name ?? id);
@@ -295,8 +295,8 @@ export function DrawnMap({
                     else uiSfx.select();
                     onOpen(loc.id);
                   }}
-                  aria-label={`${loc.name} — ${scouted ? 'claimed turf' : 'uncased turf'}${dailyResource ? `, ${dailyResource} at daily refresh` : ''}${regularNames.length ? `, regulars here: ${regularNames.join(', ')}` : ''}`}
-                  className={`relative flex h-14 w-14 items-center justify-center rounded-full border-2 shadow-lg transition-transform hover:scale-110 active:scale-95 ${
+                  aria-label={`${loc.name} — ${LOCATION_CATEGORY_META[loc.category].label} — ${scouted ? 'claimed turf' : 'uncased turf'}${dailyResource ? `, ${dailyResource} at daily refresh` : ''}${regularNames.length ? `, regulars here: ${regularNames.join(', ')}` : ''}`}
+                  className={`map-node map-node--${loc.category} relative flex h-14 w-14 items-center justify-center rounded-full border-2 shadow-lg transition-transform hover:scale-110 active:scale-95 ${
                     selected ? 'ring-2 ring-white ring-offset-2 ring-offset-black/50' : ''
                   }`}
                   style={{

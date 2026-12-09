@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { LOCATIONS, type LocationDef } from '../../game/config.ts';
+import { LOCATION_CATEGORY_META, LOCATIONS, type LocationDef } from '../../game/config.ts';
 import { checklistProgress } from '../../game/engine.ts';
 import { useStore } from '../../game/store.ts';
 import { portraitUrls } from '../../lib/map/portraits.ts';
@@ -63,7 +63,7 @@ function NodeCard({
           uiSfx.select();
           onOpen(loc.id);
         }}
-        aria-label={`${loc.name} — ${scouted ? 'claimed turf' : 'unscouted turf'}`}
+        aria-label={`${loc.name} — ${LOCATION_CATEGORY_META[loc.category].label} — ${scouted ? 'claimed turf' : 'unscouted turf'}`}
         className={`relative flex min-h-[96px] w-full items-stretch gap-3 overflow-hidden rounded-xl border-2 bg-[#1d130c]/90 p-3 text-left shadow-md transition-colors ${
           scouted ? 'border-[#4c3420]' : 'border-dashed border-[#6b5236] opacity-80'
         }`}
@@ -99,8 +99,9 @@ function NodeCard({
               </span>
             )}
           </span>
+          <span className="mt-0.5 block text-[11px] font-bold uppercase tracking-[0.1em] text-[#cbb79b]">{LOCATION_CATEGORY_META[loc.category].shortLabel}</span>
           <span className="mt-0.5 block text-sm italic text-[#d9c4a6] line-clamp-2">
-            {scouted ? (loc.flavour ? `“${loc.flavour}”` : '') : 'Uncased turf.'}
+            {scouted ? (loc.flavour ? `“${loc.flavour}”` : loc.category === 'hard-rubbish' ? 'Rummage the stockpile for a useful garage find.' : 'Cased turf.') : 'Uncased turf.'}
           </span>
           <span className="mt-1.5 flex flex-wrap gap-1.5">
             {regularsHere.map((id) => (

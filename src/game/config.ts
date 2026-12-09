@@ -197,6 +197,23 @@ export const CHECKLIST_RESOLVED_GOAL = 3; // distinct locations with an order se
 // for the turf board: each node gets a distinct look and a line in
 // the world's voice. They change no rules. Flavour copy is
 // deadpan-suburban on purpose — play the bit straight.
+export type LocationCategory =
+  | 'daily-harvest'
+  | 'hard-rubbish'
+  | 'customer'
+  | 'hiring'
+  | 'landmark'
+  | 'ambient';
+
+export const LOCATION_CATEGORY_META: Record<LocationCategory, { label: string; shortLabel: string }> = {
+  'daily-harvest': { label: 'Daily harvest', shortLabel: 'Harvest' },
+  'hard-rubbish': { label: 'Hard rubbish', shortLabel: 'Rummage' },
+  customer: { label: 'Customer turf', shortLabel: 'Customer' },
+  hiring: { label: 'Hiring ground', shortLabel: 'Hiring' },
+  landmark: { label: 'Landmark', shortLabel: 'Landmark' },
+  ambient: { label: 'Local colour', shortLabel: 'Local' },
+};
+
 export type LocationGlyph =
   | 'loaf'
   | 'speaker'
@@ -210,6 +227,7 @@ export type LocationGlyph =
 export interface LocationDef {
   id: string;
   name: string;
+  category: LocationCategory;
   area: 'west' | 'south';
   note: string;
   scoutAp: number;
@@ -234,7 +252,7 @@ export const HOME_BASE_MAP = { x: 50, y: 73 };
 
 export const LOCATIONS: LocationDef[] = [
   {
-    id: 'leopolds-bakery', name: "Leopold's Bakery", area: 'west',
+    id: 'leopolds-bakery', name: "Leopold's Bakery", category: 'daily-harvest', area: 'west',
     note: 'optional daily supply, no AP, no loyalty', scoutAp: 2,
     glyph: 'loaf', accent: '#e8a33d',
     flavour: "The old bakery. Leopold still thinks you're a customer.",
@@ -245,7 +263,7 @@ export const LOCATIONS: LocationDef[] = [
     // 9 Dec 2026 text sweep: flavour/does/note are blank on
     // purpose — the pile photo + the "Dig in" button are the
     // invitation, and the find is revealed only after the dig.
-    id: 'hard-rubbish-01', name: 'Hard Rubbish 01', area: 'west',
+    id: 'hard-rubbish-01', name: 'Hard Rubbish 01', category: 'hard-rubbish', area: 'west',
     note: '', scoutAp: 2,
     glyph: 'speaker', accent: '#c0452f',
     flavour: '',
@@ -254,7 +272,7 @@ export const LOCATIONS: LocationDef[] = [
     map: { x: 20, y: 68 },
   },
   {
-    id: 'auto-farm', name: 'Auto Farm', area: 'west',
+    id: 'auto-farm', name: 'Auto Farm', category: 'customer', area: 'west',
     note: '', scoutAp: 2,
     glyph: 'cards', accent: '#7fb069',
     flavour: "Trading cards. Hot models. Don't ask what the cards are for.",
@@ -262,7 +280,7 @@ export const LOCATIONS: LocationDef[] = [
     map: { x: 86, y: 17 },
   },
   {
-    id: 'landmark', name: 'Landmark Location', area: 'west',
+    id: 'landmark', name: 'Landmark Location', category: 'landmark', area: 'west',
     note: '', scoutAp: 2,
     glyph: 'landmark', accent: '#6fa8a0',
     flavour: 'The highest point in the patch. From here you can see the whole board.',
@@ -270,7 +288,7 @@ export const LOCATIONS: LocationDef[] = [
     map: { x: 71, y: 38 },
   },
   {
-    id: 'recruit-location', name: 'Recruit Location', area: 'west',
+    id: 'recruit-location', name: 'Recruit Location', category: 'hiring', area: 'west',
     note: 'Run a hiring shift here — sort the resume folder, 2 AP, once a day', scoutAp: 2,
     glyph: 'clipboard', accent: '#9b7ec4',
     flavour: 'People drift through looking for work. Some of them can hold a bag.',
@@ -279,7 +297,7 @@ export const LOCATIONS: LocationDef[] = [
   },
   // PROVISIONAL South-Land nodes (TUNABLE names/effects).
   {
-    id: 'south-markets', name: 'South Markets', area: 'south',
+    id: 'south-markets', name: 'South Markets', category: 'ambient', area: 'south',
     note: 'Busy stalls', scoutAp: 2,
     glyph: 'stall', accent: '#d97b2f',
     flavour: "Stalls, shouting, and the smell of fried things that aren't bread.",
@@ -287,7 +305,7 @@ export const LOCATIONS: LocationDef[] = [
     map: { x: 47, y: 47 },
   },
   {
-    id: 'old-mill', name: 'The Old Mill', area: 'south',
+    id: 'old-mill', name: 'The Old Mill', category: 'ambient', area: 'south',
     note: 'Disused mill', scoutAp: 2,
     glyph: 'mill', accent: '#6f87a8',
     flavour: "Disused. The wheel still turns when nobody's watching.",
@@ -295,7 +313,7 @@ export const LOCATIONS: LocationDef[] = [
     map: { x: 88, y: 71 },
   },
   {
-    id: 'riverside-stalls', name: 'Riverside Stalls', area: 'south',
+    id: 'riverside-stalls', name: 'Riverside Stalls', category: 'ambient', area: 'south',
     note: 'Riverside traders', scoutAp: 2,
     glyph: 'waves', accent: '#4fa3a5',
     flavour: "Traders by the water. Everything's a bit damp, including the deals.",

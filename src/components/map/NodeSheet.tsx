@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { LEOPOLD_DAILY_SUPPLY, SHIFT_AP_COST, SHIFTS_PER_DAY, SPEAKER_DAILY_BONUS, type LocationDef } from '../../game/config.ts';
+import { LEOPOLD_DAILY_SUPPLY, LOCATION_CATEGORY_META, SHIFT_AP_COST, SHIFTS_PER_DAY, SPEAKER_DAILY_BONUS, type LocationDef } from '../../game/config.ts';
 import { canStartShift, scoutLocation, stationWorker } from '../../game/engine.ts';
 import { loyaltyStatus } from '../../game/rules.ts';
 import { store, type GameState } from '../../game/store.ts';
@@ -127,7 +127,7 @@ export function NodeSheet({
   const settledHere = game.orders.find((o) => o.locationId === loc.id && o.status !== 'pending');
 
   const onScout = () => {
-    if (loc.id === 'hard-rubbish-01' && !rummageOpen) {
+    if (loc.category === 'hard-rubbish' && !rummageOpen) {
       uiSfx.rummageOpen();
       setRummageOpen(true);
       return;
@@ -168,8 +168,8 @@ export function NodeSheet({
 
   // Live "what this place does" state, under the plain description.
   let liveLine: string | null = null;
-  if (loc.id === 'leopolds-bakery' && scouted) liveLine = `Supplying $${LEOPOLD_DAILY_SUPPLY} a day.`;
-  if (loc.id === 'hard-rubbish-01' && game.speakerFound) {
+  if (loc.category === 'daily-harvest' && scouted) liveLine = `Supplying $${LEOPOLD_DAILY_SUPPLY} a day.`;
+  if (loc.category === 'hard-rubbish' && game.speakerFound) {
     liveLine = `Speaker · +$${SPEAKER_DAILY_BONUS}/day.`;
   }
   if (loc.id === 'recruit-location' && scouted) {
@@ -204,6 +204,7 @@ export function NodeSheet({
             </span>
             <div className="min-w-0 flex-1">
               <h2 className="font-serif-baked text-2xl font-bold leading-tight">{loc.name}</h2>
+              <span className="mt-1 inline-flex rounded-full border border-[#6d432c] px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#cbb79b]">{LOCATION_CATEGORY_META[loc.category].label}</span>
             </div>
             {/* 9 Dec 2026 mobile-format pass: the stamp crowded
                 the name to ~62 px at 320 px when scouted — it
@@ -227,7 +228,7 @@ export function NodeSheet({
             </button>
           </div>
 
-          {loc.flavour && (
+          {loc.flavour && loc.category !== 'hard-rubbish' && (
             <p className="mt-3 text-[15px] italic leading-snug text-[#efdcbf]">“{loc.flavour}”</p>
           )}
 
@@ -241,7 +242,7 @@ export function NodeSheet({
           )}
 
           <div className="mt-4 space-y-4">
-            {loc.id === 'hard-rubbish-01' && !scouted && rummageOpen && (
+            {loc.category === 'hard-rubbish' && !scouted && rummageOpen && (
               <RubbishRummage
                 onClose={() => setRummageOpen(false)}
                 onFound={() => {
@@ -323,10 +324,10 @@ export function NodeSheet({
               <button
                 type="button"
                 onClick={onScout}
-                disabled={game.ap < loc.scoutAp || (loc.id === 'hard-rubbish-01' && rummageOpen)}
+                disabled={game.ap < loc.scoutAp || (loc.category === 'hard-rubbish' && rummageOpen)}
                 className="btn-primary flex min-h-[52px] w-full items-center justify-center gap-2 text-base disabled:opacity-50"
               >
-                {loc.id === 'hard-rubbish-01' ? (rummageOpen ? `Rummage complete · ${loc.scoutAp} AP` : `Rummage the pile · ${loc.scoutAp} AP`) : `Scout · ${loc.scoutAp} AP`} {game.ap < loc.scoutAp ? `(only ${game.ap} left)` : ''}
+                {loc.category === 'hard-rubbish' ? (rummageOpen ? `Rummage complete · ${loc.scoutAp} AP` : `Rummage the pile · ${loc.scoutAp} AP`) : `Scout · ${loc.scoutAp} AP`} {game.ap < loc.scoutAp ? `(only ${game.ap} left)` : ''}
               </button>
             )}
             {scouted && orderHere && (
