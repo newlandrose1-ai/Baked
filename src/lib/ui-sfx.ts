@@ -56,8 +56,15 @@ function tone(context: AudioContext, when: number, start: number, end: number, d
   oscillator.stop(when + duration + 0.02);
 }
 
-function sweep(context: AudioContext, when: number, start: number, end: number, duration: number, gain: number) {
-  if (!master) return;
+function sweep(
+  context: AudioContext,
+  when: number,
+  start: number,
+  end: number,
+  duration: number,
+  gain: number,
+): BiquadFilterNode | null {
+  if (!master) return null;
   const oscillator = context.createOscillator();
   const filter = context.createBiquadFilter();
   const envelope = context.createGain();
@@ -73,6 +80,7 @@ function sweep(context: AudioContext, when: number, start: number, end: number, 
   oscillator.connect(filter).connect(envelope).connect(master);
   oscillator.start(when);
   oscillator.stop(when + duration + 0.02);
+  return filter;
 }
 
 export const uiSfx = {
@@ -94,9 +102,27 @@ export const uiSfx = {
     tone(context, when + 0.08, 510, 720, 0.18, 0.1, 'sine');
   },
 
-  /** Starts with the leading edge of the route swipe for tactile alignment. */
-  routeSwipe(): void {
+  /** Starts with the swipe's leading edge for synchronized tactile/audio alignment. */
+  routeSwipe(toneKind: 'cat' | 'gaz'): void {
+    const context = ensureAudio();
     haptic([10, 18, 10]);
+    if (!context) return;
+    const when = context.currentTime + 0.004;
+    if (toneKind === 'cat') {
+      // Cat: a light, sharp air-cut with a bright phone-like chime.
+      const cut = sweep(context, when, 980, 2600, 0.18, 0.17);
+      if (cut) {
+        cut.type = 'highpass';
+        cut.frequency.setValueAtTime(1250, when);
+        cut.frequency.exponentialRampToValueAtTime(3600, when + 0.16);
+      }
+      tone(context, when + 0.12, 880, 1320, 0.18, 0.1, 'sine');
+    } else {
+      // Gaz: a warm, lower rail-whoosh with a compact gold-bar thud.
+      sweep(context, when, 300, 1050, 0.23, 0.2);
+      tone(context, when + 0.16, 180, 72, 0.16, 0.2, 'triangle');
+      tone(context, when + 0.17, 520, 320, 0.1, 0.08, 'square');
+    }
   },
 
   /** A short rising cue for opening a panel or committing a valid action. */

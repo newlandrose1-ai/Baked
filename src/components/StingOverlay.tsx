@@ -25,7 +25,7 @@ export default function StingOverlay({
       onDone();
       return;
     }
-    uiSfx.routeSwipe();
+    uiSfx.routeSwipe(tone);
     const t = window.setTimeout(onDone, durationMs);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onDone();
@@ -35,7 +35,7 @@ export default function StingOverlay({
       window.clearTimeout(t);
       window.removeEventListener('keydown', onKey);
     };
-  }, [durationMs, onDone]);
+  }, [durationMs, onDone, tone]);
 
   return (
     <div
