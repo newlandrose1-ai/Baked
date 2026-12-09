@@ -40,7 +40,7 @@ export const ResultPanel: React.FC<ResultPanelProps> = ({
   onNextPreset,
   settlementMessage = null,
   settled = false,
-  nextLabel = 'Next Order Configuration',
+  nextLabel = 'Next Order',
 }) => {
   const bandGrams = order.targetWeight * order.tolerancePercentage;
   const minWeight = order.targetWeight - bandGrams;
@@ -54,17 +54,14 @@ export const ResultPanel: React.FC<ResultPanelProps> = ({
   let bannerStyles = 'bg-[#2f4a2c]/60 border-[#8fd18b]/60 text-[#e3f5dd]';
   let StatusIcon = CheckCircle2;
   let statusHeading = perfect ? 'Perfect pour' : 'In the band';
-  let statusDetail = perfect
-    ? 'Dead on the target. The customer gets exactly what they asked for.'
-    : 'Inside the customer’s tolerance band. Clean serve.';
+  let statusDetail = perfect ? '' : 'Clean serve.';
   let outcomeChip = perfect ? 'Perfect' : 'In band';
 
   if (result.overfilled) {
     bannerStyles = 'bg-[#5e1b17]/60 border-[#e0705f]/60 text-[#ffd9d4]';
     StatusIcon = AlertTriangle;
     statusHeading = 'Overfilled';
-    statusDetail =
-      'Over the top of the band. The extra flour is wasted — the sale price stays fixed.';
+    statusDetail = 'Extra flour wasted.';
     outcomeChip = 'Overfilled';
   } else if (result.underfilled) {
     bannerStyles = 'bg-[#5e3d17]/60 border-[#e8a33d]/60 text-[#fae6c3]';
@@ -85,20 +82,18 @@ export const ResultPanel: React.FC<ResultPanelProps> = ({
           <StatusIcon className="w-6 h-6 shrink-0 mt-0.5" />
           <div>
             <h2 className="text-xl font-display font-semibold">{statusHeading}</h2>
-            <p className="text-sm opacity-90 mt-1">{statusDetail}</p>
+            {statusDetail && <p className="text-sm opacity-90 mt-1">{statusDetail}</p>}
           </div>
         </div>
-        <div className="shrink-0 whitespace-nowrap rounded-full border border-current px-3 py-1 text-sm font-semibold">
-          {outcomeChip}
-        </div>
+        {outcomeChip === 'Undercut' && (
+          <div className="shrink-0 whitespace-nowrap rounded-full border border-current px-3 py-1 text-sm font-semibold">
+            {outcomeChip}
+          </div>
+        )}
       </div>
 
       {/* The pour, in plain numbers */}
       <div className="ticket-paper rounded-xl p-6 border border-[#D6CFC2]">
-        <div className="text-xs font-semibold uppercase tracking-wide text-[#78716C] pb-3 border-b border-[#D6CFC2]">
-          What you poured
-        </div>
-
         <dl className="mt-4 space-y-2.5 text-sm">
           <div className="flex justify-between">
             <dt className="text-[#57534E]">Delivered</dt>
@@ -121,14 +116,14 @@ export const ResultPanel: React.FC<ResultPanelProps> = ({
           <div className="flex justify-between pt-2 border-t border-[#E5DEC9]">
             <dt className="text-[#57534E]">Flour used</dt>
             <dd className="font-mono font-semibold text-[#1C1917] tabular-nums">
-              {result.finalWeight.toFixed(1)} g — the flour is gone either way
+              {result.finalWeight.toFixed(1)} g
             </dd>
           </div>
           {wasteGrams > 0 && (
             <div className="flex justify-between">
               <dt className="text-[#57534E]">Wasted overfill</dt>
               <dd className="font-mono font-semibold tabular-nums text-[#991B1B]">
-                +{wasteGrams.toFixed(1)} g, $0 extra pay
+                +{wasteGrams.toFixed(1)} g wasted
               </dd>
             </div>
           )}
@@ -144,7 +139,7 @@ export const ResultPanel: React.FC<ResultPanelProps> = ({
       {/* Settlement — real in order mode, a practice note otherwise */}
       <p className="rounded-xl border border-[#4c3420] bg-[#241a12] px-4 py-3 text-sm leading-snug text-[#d9c4a6]">
         {settlementMessage ??
-          'Practice pour — no money, loyalty, AP or flour moved. The real orders are on the Today tab in the Garage.'}
+          'Practice pour — nothing moved.'}
       </p>
 
       {/* Actions — a settled order is one button back to the

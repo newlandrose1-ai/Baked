@@ -6,11 +6,14 @@
  * the supplied war-room art is the menu surface, and every
  * feature on the table is a hotspot that navigates or opens a
  * bottom sheet (see src/components/WarRoomGarage.tsx). One
- * screen, one viewport, no scrolling: the table, Gaz's line,
- * a compact orders strip, the "Last night" summary, and End Day
- * pinned at the bottom. The Hud is the single source for
- * day/cash/salt/flour/AP. First visit runs Gaz's short
- * walkthrough (src/game/onboarding.ts).
+ * screen: the table, Gaz's line, a compact orders strip, the
+ * "Last night" summary, and End Day in a sticky bar at the
+ * bottom — the day's main action is always reachable even when
+ * the page scrolls on short phones (9 Dec 2026 mobile-format
+ * pass; the old "one viewport, no scrolling" claim didn't hold
+ * at 360 px). The Hud is the single source for day/cash/salt/
+ * flour/AP. First visit runs Gaz's short walkthrough
+ * (src/game/onboarding.ts).
  */
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -160,10 +163,8 @@ export default function GarageScreen() {
   const shiftGate = canStartShift(game);
   const shiftsLeft = C.SHIFTS_PER_DAY - game.shiftsToday;
   const idleLine = pendingOrder
-    ? `${pendingOrder.customerName}'s after ${pendingOrder.targetWeight} g today. Find them at ${pendingOrder.locationName} on the map.`
-    : orders.length > 0
-      ? `All of today's orders are done. Easy, mate… grab a scroll and have a yarn.`
-      : 'Easy, mate… grab a scroll and have a yarn.';
+    ? `${pendingOrder.customerName} is at ${pendingOrder.locationName}.`
+    : 'Easy, mate.';
 
   const flashEl = flash ? (
     <p role="status" className={`mt-2 rounded px-3 py-2 text-sm ${flash.ok ? 'bg-[#2f4a2c]/85 text-[#e3f5dd]' : 'bg-[#5e1b17]/85 text-[#ffd9d4]'}`} data-testid="garage-flash">
@@ -178,7 +179,9 @@ export default function GarageScreen() {
           cost ~100 px on every tab. The Hud is the header now. */}
       <Hud game={game} />
 
-      <main className="relative mx-auto flex w-full max-w-md flex-1 flex-col px-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 lg:max-w-4xl">
+      {/* 9 Dec 2026 mobile-format pass: px-3 had no left/right
+          safe-area insets (landscape / side cutouts). */}
+      <main className="relative mx-auto flex w-full max-w-md flex-1 flex-col pb-[max(1.25rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-3 lg:max-w-4xl">
         {/* The war-room table: the whole garage menu is one image
             with hotspots. No tabs — every destination is a feature
             on the table. */}
@@ -212,10 +215,14 @@ export default function GarageScreen() {
                   <button
                     type="button"
                     onClick={() => nav(`/map?node=${o.locationId}`)}
-                    className="min-w-0 flex-1 truncate text-left text-sm font-semibold text-[#fbe6cc]"
+                    // 9 Dec 2026 mobile-format pass: the button was
+                    // only ~20 px tall (its text) inside a 44 px
+                    // row. Now the full row height is tappable;
+                    // the inner span carries the truncation.
+                    className="flex min-h-[44px] min-w-0 flex-1 items-center py-1 text-left text-sm font-semibold text-[#fbe6cc]"
                     aria-label={`${o.customerName}'s order at ${o.locationName} — show on map`}
                   >
-                    {o.customerName} · {o.targetWeight} g {o.kind === 'flour' ? 'loaf' : 'salt bag'} · <span className="font-mono">${o.price}</span>
+                    <span className="min-w-0 flex-1 truncate">{o.customerName} · {o.targetWeight} g {o.kind === 'flour' ? 'loaf' : 'salt bag'} · <span className="font-mono">${o.price}</span></span>
                   </button>
                   {o.status === 'pending' ? (
                     <button
@@ -227,7 +234,7 @@ export default function GarageScreen() {
                       Bake it
                     </button>
                   ) : (
-                    <span className="shrink-0 text-[11px] text-[#cbb79b]">
+                    <span className="shrink-0 text-xs text-[#cbb79b]">
                       {o.status}{o.deliveredGrams !== null ? ` · ${o.deliveredGrams} g · $${o.revenue ?? 0}` : ''}
                     </span>
                   )}
@@ -260,45 +267,50 @@ export default function GarageScreen() {
           </div>
         )}
 
-        {/* End Day, pinned at the bottom of the screen. Rest sits
-            above it: the heat release valve, 1 AP for −3 heat. */}
-        <div className="mt-auto pt-2">
-          <button
-            type="button"
-            onClick={onRest}
-            disabled={game.ap < C.REST_AP_COST || game.heat <= 0}
-            className="btn-ghost mb-2 flex min-h-[44px] w-full items-center justify-center gap-2 disabled:opacity-50"
-            data-testid="garage-rest"
-          >
-            Rest — {C.REST_AP_COST} AP · −{Math.abs(C.HEAT_REST)} heat
-          </button>
-          <button type="button" onClick={onEndDay} className="btn-ghost flex min-h-[56px] w-full items-center justify-center gap-2" data-testid="garage-end-day">
-            End Day {game.day} → Day {game.day + 1}
-          </button>
-          {flashEl}
-        </div>
       </main>
+
+      {/* End Day bar — sticky at the bottom of the screen
+          (9 Dec 2026 mobile-format pass: it used to sit below the
+          fold on a standard phone — ~770 px of content in a 740 px
+          viewport. The bar is opaque so content scrolls under it;
+          the flash reads above Rest so it's seen, not missed
+          below the fold). */}
+      <div className="sticky bottom-0 z-10 mx-auto w-full max-w-md border-t border-[#4c3420] bg-[#17100a] px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 lg:max-w-4xl">
+        {flashEl}
+        <button
+          type="button"
+          onClick={onRest}
+          disabled={game.ap < C.REST_AP_COST || game.heat <= 0}
+          className="btn-ghost mb-2 flex min-h-[44px] w-full items-center justify-center gap-2 disabled:opacity-50"
+          data-testid="garage-rest"
+        >
+          Rest — {C.REST_AP_COST} AP · −{Math.abs(C.HEAT_REST)} heat
+        </button>
+        <button type="button" onClick={onEndDay} className="btn-ghost flex min-h-[56px] w-full items-center justify-center gap-2" data-testid="garage-end-day">
+          End Day {game.day} → Day {game.day + 1}
+        </button>
+      </div>
 
       {/* Hotspot panels — Wholesaler, Oven, Hard Rubbish, Desk.
           The sheet pattern is the map's NodeSheet; every panel
           returns to the garage with "← Back to the garage". */}
       {panel === 'wholesaler' && (
-        <GarageZoneSheet title="Wholesaler" tagline="Home Base tab · ingredients only" accent="#e8a33d" onClose={() => setPanel(null)}>
+        <GarageZoneSheet title="Wholesaler" accent="#e8a33d" onClose={() => setPanel(null)}>
           <WholesalerPanel game={game} onBuySalt={onBuySalt} onBuyFlour={onBuyFlour} />
         </GarageZoneSheet>
       )}
       {panel === 'oven' && (
-        <GarageZoneSheet title="Oven / Workbench" tagline="Today's baking" accent="#e8a33d" onClose={() => setPanel(null)}>
+        <GarageZoneSheet title="Oven / Workbench" accent="#e8a33d" onClose={() => setPanel(null)}>
           <OvenPanel orders={orders} />
         </GarageZoneSheet>
       )}
       {panel === 'rubbish' && (
-        <GarageZoneSheet title="Hard Rubbish" tagline="Selected finds, on display" accent="#c0452f" onClose={() => setPanel(null)}>
+        <GarageZoneSheet title="Hard Rubbish" accent="#c0452f" onClose={() => setPanel(null)}>
           <RubbishPanel speakerFound={game.speakerFound} />
         </GarageZoneSheet>
       )}
       {panel === 'desk' && (
-        <GarageZoneSheet title="The Desk" tagline="Resumes · payroll · hiring" accent="#e8a33d" onClose={() => setPanel(null)}>
+        <GarageZoneSheet title="The Desk" accent="#e8a33d" onClose={() => setPanel(null)}>
           <DeskPanel game={game} shiftGate={shiftGate} shiftsLeft={shiftsLeft} onHire={onHire} onRunShift={() => nav('/minigames/hiring')} flash={flash} />
         </GarageZoneSheet>
       )}
@@ -319,7 +331,7 @@ export default function GarageScreen() {
               <div className="flex items-start gap-3">
                 <GazAvatar className="h-14 w-14" />
                 <div className="min-w-0 flex-1">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#ff9aa6]">
+                  <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#ff9aa6]">
                     Gaz · <span className="font-mono tabular-nums">{onboarding.step + 1}/{ONBOARDING_STEPS.length}</span>
                   </p>
                   <p className="mt-0.5 rounded-lg bg-[#f6ead5] px-3 py-2 text-[15px] leading-snug text-[#2a1a0e]" data-testid="onboarding-line">

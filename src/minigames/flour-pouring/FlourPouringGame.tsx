@@ -107,11 +107,9 @@ function OrderTicket({
         <p>
           <strong className="text-[#1C1917]">Fixed price:</strong> Overfilling consumes extra ingredients with zero extra pay.
         </p>
+        <p>No auto-success — press Submit when ready.</p>
         <p>
-          <strong className="text-[#1C1917]">Manual commit:</strong> There is no auto-success. Decide when to stop and press Submit.
-        </p>
-        <p>
-          <strong className="text-[#1C1917]">Feather it:</strong> The pour runs away fast — it doubles speed the longer you hold. Tap in short bursts to walk up to the line.
+          <strong className="text-[#1C1917]">Feather it:</strong> Pour speeds up the longer you hold — tap in short bursts.
         </p>
         {modifiers.length > 0 && (
           <div className="pt-2 border-t border-[#E5DEC9] space-y-1.5">
@@ -425,8 +423,6 @@ export default function FlourPouringGame() {
         <div className="border-b border-[#4c3420] bg-[#1e120a]/80 shrink-0">
           <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4 px-3 py-2.5 text-xs sm:px-6">
             <div className="flex flex-wrap items-center gap-3 text-[#a89a80]">
-              <span>{activePreset.subtitle}</span>
-              <span aria-hidden="true">·</span>
               <span className="font-mono tabular-nums">
                 Fixed Price ${order.fixedSalePrice}
               </span>
@@ -484,9 +480,9 @@ export default function FlourPouringGame() {
               {/* Scale Live Readout Row */}
               <div className="flex flex-wrap items-end justify-between gap-4 pb-3 border-b border-[#4c3420]">
                 <div>
-                  <div className="text-xs text-[#a89a80]">
-                    {hasCheapScale ? 'Cheap Scale (10 g step · lagged)' : 'Scale Readout'}
-                  </div>
+                  {hasCheapScale && (
+                    <div className="text-xs text-[#a89a80]">10 g steps · lagged</div>
+                  )}
                   <div className="text-4xl font-mono font-semibold text-[#fbf0db] tabular-nums mt-0.5">
                     {hasCheapScale
                       ? `${displayedWeight.toFixed(0)} g`
@@ -527,10 +523,10 @@ export default function FlourPouringGame() {
                     }
                   >
                     {displayOver
-                      ? 'OVERFILL WASTE ZONE'
+                      ? 'Overfill'
                       : displayInBand
-                        ? 'IN TOLERANCE BAND'
-                        : 'POURING TOWARD TARGET'}
+                        ? 'In band'
+                        : 'Pouring'}
                   </span>
                   <span className="font-mono tabular-nums text-[#a89a80]">{maxGauge.toFixed(0)} g</span>
                 </div>

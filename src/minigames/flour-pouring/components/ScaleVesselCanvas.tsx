@@ -148,9 +148,15 @@ export const ScaleVesselCanvas: React.FC<ScaleVesselCanvasProps> = ({
             const dialCy = scaleBaseY - 48;
             const panY = dialCy - dialRadius - 18 + panDipRef.current;
 
-            const vesselH = 146;
             const vesselW = 134;
             const vesselBottomY = panY - 2;
+            // 9 Dec 2026 mobile-format pass: the vessel was a fixed
+            // 146 px tall, so on the 240 px phone canvas its top
+            // sat at y = -42 — brass lip, top edge, upper
+            // graduations and the tolerance-band window were drawn
+            // off-canvas. The height is driven by the space above
+            // the pan now (desktop 380 px keeps the full 146 px).
+            const vesselH = Math.min(146, vesselBottomY - 4);
             const vesselTopY = vesselBottomY - vesselH;
 
             // ShakyHands spout tremor
@@ -486,7 +492,9 @@ export const ScaleVesselCanvas: React.FC<ScaleVesselCanvasProps> = ({
   // 380 px pushed the pour button below the fold on a phone.
   // 240 px on phones keeps the whole screen in one viewport;
   // desktop keeps the full 380 px stage. The drawing reads its
-  // own clientHeight, so it adapts.
+  // own clientHeight, so it adapts — and the vessel height is
+  // derived from it too, so the vessel top stays on-canvas at
+  // 240 px (9 Dec 2026 mobile-format pass).
   return (
     <div className="relative w-full h-[240px] sm:h-[380px] rounded-xl bg-[#1a120b] border border-[#4c3420] overflow-hidden">
       <canvas

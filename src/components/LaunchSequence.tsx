@@ -83,9 +83,17 @@ export default function LaunchSequence({ onDone }: { onDone: () => void }) {
         src={still.src}
         alt={still.alt}
         className="fade-in"
-        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+        // 9 Dec 2026 mobile-format pass: the logo step is the
+        // closed door with BAKED painted on it — `cover` cropped
+        // it to "AK" on phones, the same bug the Menu just fixed
+        // (index.css .menu-door-img). The logo letterboxes
+        // (contain) on the black background; the plain `ext`
+        // step has no painted text, so it keeps `cover`.
+        style={{ width: '100%', height: '100%', objectFit: step === 'logo' ? 'contain' : 'cover' }}
       />
-      <p style={{ position: 'absolute', bottom: '1rem', right: '1.25rem', margin: 0, color: '#f4efe6', opacity: 0.7, fontSize: '0.85rem' }}>
+      {/* 9 Dec 2026 mobile-format pass: the skip label sat in the
+          home-indicator zone (16 px offset vs a ~34 px inset). */}
+      <p style={{ position: 'absolute', bottom: 'max(1rem, env(safe-area-inset-bottom))', right: 'max(1.25rem, env(safe-area-inset-right))', margin: 0, color: '#f4efe6', opacity: 0.85, fontSize: '0.85rem' }}>
         Tap to skip
       </p>
     </div>

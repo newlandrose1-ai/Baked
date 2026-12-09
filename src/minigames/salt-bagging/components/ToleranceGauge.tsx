@@ -31,11 +31,8 @@ export function ToleranceGauge({
 
   return (
     <div className="space-y-1.5">
-      <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-[#ccb79a]">
+      <div className="flex items-center justify-between text-xs font-mono tabular-nums text-[#ccb79a]">
         <span>0g</span>
-        <span>
-          Band {toleranceBand.minWeight}–{toleranceBand.maxWeight}g · Target {order.targetWeight}g
-        </span>
         <span>{Math.round(gaugeMax)}g</span>
       </div>
 
@@ -74,10 +71,8 @@ export function ToleranceGauge({
         <span>
           {status === BagWeightStatus.Underweight &&
             `Need +${evaluation.gramsToMinTolerance}g to reach tolerance.`}
-          {status === BagWeightStatus.WithinTolerance &&
-            'In tolerance — tap to adjust or submit when ready.'}
           {status === BagWeightStatus.Overweight &&
-            `Over by ${evaluation.gramsOverMaxTolerance}g — excess wastes stock.`}
+            `Over by ${evaluation.gramsOverMaxTolerance}g.`}
         </span>
         {isCheapScaleActive && !hasSubmitted && (
           <span className="font-mono text-[#e8b062] whitespace-nowrap shrink-0">

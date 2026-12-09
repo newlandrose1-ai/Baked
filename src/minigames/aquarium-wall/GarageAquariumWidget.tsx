@@ -118,7 +118,6 @@ export const GarageAquariumWidget: React.FC<GarageAquariumWidgetProps> = ({
 
   return (
     <section
-      aria-label="Garage Stacked Aquarium Setup"
       className={`relative overflow-hidden border-2 border-[#181311] bg-[#2a231e] text-[#f5efe6] shadow-[6px_6px_0_#181311] ${className}`}
     >
       {/* Pure Garage Scene + Flush Stacked Square Tanks (Zero Bottom UI) */}
@@ -146,8 +145,12 @@ export const GarageAquariumWidget: React.FC<GarageAquariumWidgetProps> = ({
               className="pointer-events-none absolute -bottom-1 -right-2 left-2 top-2 bg-[#14100f]/65"
             />
 
-            {/* Flush 12x12 Perfect Square Grid of 8 Varied Tanks */}
-            <div className="relative z-10 grid aspect-square w-full grid-cols-12 grid-rows-12 gap-[2px] border-2 border-[#181311] bg-[#181311] p-[2px]">
+            {/* Flush 12x12 Perfect Square Grid of 8 Varied Tanks.
+                9 Dec 2026 mobile-format pass: square at 320 px made
+                the 2-row tanks ~41 px tall — under the 44 px tap
+                target. Below 400 px the grid runs taller (10/11)
+                so the shortest tank stays ≥44 px. */}
+            <div className="relative z-10 grid aspect-[10/11] min-[400px]:aspect-square w-full grid-cols-12 grid-rows-12 gap-[2px] border-2 border-[#181311] bg-[#181311] p-[2px]">
               {tanks.map((tank) => (
                 <div
                   key={tank.id}

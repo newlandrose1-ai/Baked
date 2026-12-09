@@ -35,13 +35,13 @@ export const MODIFIER_CATALOG: Record<ModifierId, ModifierMeta> = {
     id: 'ShakyHands',
     label: 'Shaky Hands',
     channel: 'hands',
-    summary: 'Input noise: pour stream wobbles and surges in flow rate.',
+    summary: 'Pour wobbles and surges.',
   },
   CheapScale: {
     id: 'CheapScale',
     label: 'Cheap Scale',
     channel: 'eyes',
-    summary: 'Information noise: scale rounds to 10 g steps and lags ~380 ms behind truth.',
+    summary: 'Scale rounds to 10 g and lags.',
   },
 };
 

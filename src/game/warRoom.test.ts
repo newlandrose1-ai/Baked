@@ -141,8 +141,13 @@ test('map: the surface opens zoomed in, centred on Home Base', () => {
     `map surface ${MAP_SURFACE_MIN_WIDTH_PX} px is still a postcard`,
   );
   // 900 px surface in a 360 px window: Home Base (x 50%) sits at
-  // 450 px, so centring it means scrolling 270 px.
-  assert.equal(mapInitialScrollLeft(900, 360), 270);
+  // 450 px, so centring it means scrolling 270 px, minus the
+  // 42 px left bias that keeps the Recruit pin fully visible
+  // (9 Dec 2026 mobile-format pass).
+  assert.equal(mapInitialScrollLeft(900, 360), 228);
+  // 320 px too: Recruit (x 30% → 270 px) is fully in the window
+  // (its left edge, 270 − 22, is exactly the scroll offset).
+  assert.equal(mapInitialScrollLeft(900, 320), 248);
   const homeBasePx = (HOME_BASE_MAP.x / 100) * 900;
   const scrollLeft = mapInitialScrollLeft(900, 360);
   assert.ok(

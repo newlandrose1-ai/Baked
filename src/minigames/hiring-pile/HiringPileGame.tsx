@@ -303,7 +303,7 @@ export default function HiringPileGame({
 
         <main className="hp-game">
           {phase === 'start' && (
-            <section className="hp-screen hp-start-screen" aria-label="Hiring folder">
+            <section className="hp-screen hp-start-screen">
               <div className="hp-top-minimal" style={{ justifyContent: 'flex-end' }}>
                 {/* The Day lives in the Hud now — this row is just
                     the exits. */}
@@ -336,8 +336,8 @@ export default function HiringPileGame({
                   disabled={!canOpenFolder}
                   aria-label={
                     canOpenFolder
-                      ? `Open Day ${day} folder with ${totalInPile} resumes — ${SHIFT_AP_COST} AP, ${SHIFTS_PER_DAY} shift a day`
-                      : (gateNote ?? 'Folder empty until next in-game day')
+                      ? `Open folder — ${SHIFT_AP_COST} AP`
+                      : (gateNote ?? 'Folder empty — refills tomorrow')
                   }
                 >
                   <div className="hp-folder-back" aria-hidden="true">
@@ -376,14 +376,14 @@ export default function HiringPileGame({
 
               <p className="hp-folder-note" role="status">
                 {canOpenFolder
-                  ? `One shift a day · ${SHIFT_AP_COST} AP · ${totalInPile} resumes in the folder`
-                  : (denied ?? gateNote ?? 'Folder empty until next in-game day')}
+                  ? `${SHIFT_AP_COST} AP · ${totalInPile} resumes`
+                  : (denied ?? gateNote ?? 'Folder empty — refills tomorrow')}
               </p>
             </section>
           )}
 
           {inPlayScreen && (
-            <section className="hp-screen hp-play-screen" aria-label="Sorting pile">
+            <section className="hp-screen hp-play-screen">
               <div className="hp-play-cues">
                 {/* Mid-shift exit (8 Dec 2026 sweep): leaving
                     abandons the shift — the AP stays spent and any
@@ -440,7 +440,7 @@ export default function HiringPileGame({
                   <div className="hp-desk-a4-gloss" />
                 </div>
 
-                <div ref={stageRef} className="hp-stage" role="group" aria-label="Resume pile">
+                <div ref={stageRef} className="hp-stage" role="group">
                   {stack.map((resume, depth) => (
                     <ResumeCard
                       key={resume.id}
@@ -483,7 +483,7 @@ export default function HiringPileGame({
           )}
 
           {phase === 'report' && report && (
-            <section className="hp-screen" aria-label="Shift report">
+            <section className="hp-screen">
               <div className="hp-report-card">
                 <div className="hp-clipboard-clip" aria-hidden="true" />
                 <div className="hp-rating">
@@ -506,7 +506,7 @@ export default function HiringPileGame({
                           <span className="hp-r-name">
                             {d.name}
                             {top10 && (
-                              <span className="hp-r-tag a4" title="Top 10% skill-to-cost efficiency">
+                              <span className="hp-r-tag a4" title="Top 10% efficiency">
                                 <FileCheck2 size={12} strokeWidth={2.3} /> A4
                               </span>
                             )}

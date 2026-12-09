@@ -92,7 +92,7 @@ export const TankExpandedModal: React.FC<TankExpandedModalProps> = ({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={`${tank.name} Expanded View`}
+      aria-label={`${tank.name}`}
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#100d0b]/82 p-3 sm:p-6"
       onClick={onClose}
     >
@@ -112,10 +112,6 @@ export const TankExpandedModal: React.FC<TankExpandedModalProps> = ({
             <span className="text-xs text-[#cfc4b4]">
               {SHAPE_LABELS[tank.shape]} ·{' '}
               <span className="font-mono tabular-nums">{tank.gallons}G</span> ·{' '}
-              <span className="font-mono tabular-nums">
-                {fishInTank.length}/{tank.capacity}
-              </span>{' '}
-              fish ·{' '}
               <span className="font-mono tabular-nums text-[#a89c8c]">
                 {tankIndex + 1}/{totalTanks}
               </span>
@@ -144,7 +140,12 @@ export const TankExpandedModal: React.FC<TankExpandedModalProps> = ({
               onClick={onClose}
               className="flex min-h-[44px] shrink-0 items-center whitespace-nowrap border-2 border-[#181311] bg-[#f4b942] px-3 py-1 text-xs font-bold text-[#181311] shadow-[2px_2px_0_#181311] transition-transform active:translate-x-[1px] active:translate-y-[1px] active:shadow-none hover:bg-[#ffd06b]"
             >
-              Back to Stack
+              {/* 9 Dec 2026 mobile-format pass: the three-button
+                  group ran ~22 px over at 320 px and the panel's
+                  overflow-hidden clipped "Back to Stack". Short
+                  label below sm. */}
+              <span className="sm:hidden">Back</span>
+              <span className="hidden sm:inline">Back to Stack</span>
             </button>
           </div>
         </div>
@@ -173,14 +174,13 @@ export const TankExpandedModal: React.FC<TankExpandedModalProps> = ({
               />
             </div>
 
-            <div className="mt-4 flex w-full max-w-[460px] items-center justify-between text-xs text-[#b5aa99]">
-              <span>Drag or click water to splash</span>
+            <div className="mt-4 flex w-full max-w-[460px] items-center justify-end text-xs text-[#b5aa99]">
               <button
                 type="button"
                 onClick={onSplash}
                 className="flex min-h-[44px] shrink-0 items-center whitespace-nowrap border-2 border-[#181311] bg-[#f4b942] px-3 py-1 text-xs font-bold text-[#181311] shadow-[2px_2px_0_#181311] transition-transform active:translate-x-[1px] active:translate-y-[1px] active:shadow-none hover:bg-[#ffd06b]"
               >
-                Splash Water
+                Splash
               </button>
             </div>
           </div>
@@ -191,7 +191,7 @@ export const TankExpandedModal: React.FC<TankExpandedModalProps> = ({
             <div className="space-y-3">
               <div className="flex items-baseline justify-between">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-[#cfc4b4]">
-                  Tank Upgrades (Free Test)
+                  Tank Upgrades
                 </h3>
                 <span className="font-mono text-xs font-semibold tabular-nums text-[#8fd9a8]">
                   Lv {tank.upgradeLevel}/3
@@ -216,8 +216,8 @@ export const TankExpandedModal: React.FC<TankExpandedModalProps> = ({
                       <span className="font-semibold">
                         Lv {lvl} · {THEME_UPGRADE_STEPS[tank.decorTheme][lvl]}
                       </span>
-                      <span className="font-mono text-[11px] tabular-nums">
-                        {isCurrent ? 'Active' : unlocked ? 'Owned' : 'Free'}
+                      <span className="font-mono text-xs tabular-nums">
+                        {isCurrent ? 'Active' : unlocked ? 'Owned' : ''}
                       </span>
                     </button>
                   );
@@ -236,7 +236,7 @@ export const TankExpandedModal: React.FC<TankExpandedModalProps> = ({
                   }`}
                 >
                   {tank.upgradeLevel >= 3
-                    ? 'Tank Maxed (Lv 3)'
+                    ? 'Maxed'
                     : `Upgrade to Lv ${tank.upgradeLevel + 1}`}
                 </button>
 
@@ -254,13 +254,9 @@ export const TankExpandedModal: React.FC<TankExpandedModalProps> = ({
 
             {/* Water & Lighting Controls */}
             <div className="space-y-3 border-t-2 border-[#181311] pt-4">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-[#cfc4b4]">
-                Water & Lighting
-              </h3>
-
               {/* Light */}
               <div className="space-y-1">
-                <span className="text-[11px] text-[#b5aa99]">Light</span>
+                <span className="text-xs text-[#b5aa99]">Light</span>
                 <div className="grid grid-cols-4 border-2 border-[#181311] bg-[#181311]">
                   {LIGHT_MODES.map((mode) => (
                     <button
@@ -282,14 +278,14 @@ export const TankExpandedModal: React.FC<TankExpandedModalProps> = ({
               {/* Air & Flow */}
               <div className="grid grid-cols-2 gap-2.5">
                 <div className="space-y-1">
-                  <span className="text-[11px] text-[#b5aa99]">Bubbles</span>
+                  <span className="text-xs text-[#b5aa99]">Bubbles</span>
                   <div className="grid grid-cols-3 border-2 border-[#181311] bg-[#181311]">
                     {AERATION_LEVELS.map((lvl) => (
                       <button
                         key={lvl}
                         type="button"
                         onClick={() => onUpdateTank({ aeration: lvl })}
-                        className={`min-h-[44px] py-1 text-[11px] font-semibold capitalize transition-colors ${
+                        className={`min-h-[44px] py-1 text-xs font-semibold capitalize transition-colors ${
                           tank.aeration === lvl
                             ? 'bg-[#68d6e8] text-[#181311]'
                             : 'bg-[#2e2621] text-[#e8dfd1] hover:bg-[#3d332c]'
@@ -302,14 +298,14 @@ export const TankExpandedModal: React.FC<TankExpandedModalProps> = ({
                 </div>
 
                 <div className="space-y-1">
-                  <span className="text-[11px] text-[#b5aa99]">Current</span>
+                  <span className="text-xs text-[#b5aa99]">Current</span>
                   <div className="grid grid-cols-3 border-2 border-[#181311] bg-[#181311]">
                     {FLOW_LEVELS.map((flow) => (
                       <button
                         key={flow}
                         type="button"
                         onClick={() => onUpdateTank({ flow })}
-                        className={`min-h-[44px] py-1 text-[11px] font-semibold capitalize transition-colors ${
+                        className={`min-h-[44px] py-1 text-xs font-semibold capitalize transition-colors ${
                           tank.flow === flow
                             ? 'bg-[#8fd9a8] text-[#181311]'
                             : 'bg-[#2e2621] text-[#e8dfd1] hover:bg-[#3d332c]'
@@ -324,10 +320,9 @@ export const TankExpandedModal: React.FC<TankExpandedModalProps> = ({
 
               {/* Substrate & Fill */}
               <div className="grid grid-cols-2 gap-2.5">
-                <label className="flex flex-col gap-1 text-[11px] text-[#b5aa99]">
+                <label className="flex flex-col gap-1 text-xs text-[#b5aa99]">
                   <span>Substrate</span>
                   <select
-                    aria-label="Tank substrate"
                     value={tank.substrate}
                     onChange={(e) =>
                       onUpdateTank({ substrate: e.target.value as SubstrateType })
@@ -346,7 +341,7 @@ export const TankExpandedModal: React.FC<TankExpandedModalProps> = ({
                   </select>
                 </label>
 
-                <label className="flex flex-col gap-1 text-[11px] text-[#b5aa99]">
+                <label className="flex flex-col gap-1 text-xs text-[#b5aa99]">
                   <span className="flex justify-between">
                     <span>Water Level</span>
                     <span className="font-mono tabular-nums text-[#f5efe6]">
@@ -355,7 +350,6 @@ export const TankExpandedModal: React.FC<TankExpandedModalProps> = ({
                   </span>
                   <span className="flex min-h-[44px] items-center">
                     <input
-                      aria-label="Water fill level"
                       type="range"
                       min={0.68}
                       max={0.9}

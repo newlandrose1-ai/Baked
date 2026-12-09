@@ -63,11 +63,13 @@ export default function IntroVideo({ onDone }: { onDone: () => void }) {
       <p
         style={{
           position: 'absolute',
-          bottom: '1rem',
-          right: '1.25rem',
+          // 9 Dec 2026 mobile-format pass: was 1rem/1.25rem — inside
+          // the home-indicator zone on phones with a bottom inset.
+          bottom: 'max(1rem, env(safe-area-inset-bottom))',
+          right: 'max(1.25rem, env(safe-area-inset-right))',
           margin: 0,
           color: '#f4efe6',
-          opacity: 0.7,
+          opacity: 0.85,
           fontSize: '0.85rem',
         }}
       >

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { HOME_BASE_MAP, LOCATIONS, MAP_SURFACE_MIN_WIDTH_PX, REGULARS, mapInitialScrollLeft } from '../../game/config.ts';
 import { asset } from '../../lib/asset.ts';
@@ -67,20 +67,84 @@ export function DrawnMap({
   const claimed = LOCATIONS.filter((l) => game.scouted.includes(l.id));
 
   // The window opens centred on Home Base (see config:
-  // mapInitialScrollLeft), not on the left edge.
+  // mapInitialScrollLeft), not on the left edge — or on the
+  // deep-linked node when one is selected (?node=<id> from the
+  // Garage's order links; 9 Dec 2026 mobile-format pass: the
+  // sheet used to open while its node sat off-screen).
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  // Last scrollLeft we set ourselves, so a resize/rotation only
+  // re-frames when the player hasn't panned away themselves.
+  const lastAppliedRef = useRef<number | null>(null);
+  const userPannedRef = useRef(false);
+  // Edge-fade state: the fades mark the pannable window and hide
+  // at each end (9 Dec 2026 mobile-format pass — 4 of 8 pins sit
+  // off-screen at open with no cue to pan).
+  const [atStart, setAtStart] = useState(true);
+  const [atEnd, setAtEnd] = useState(false);
+
+  const frameFor = (el: HTMLDivElement): number => {
+    const target = selectedId ? LOCATIONS.find((l) => l.id === selectedId) : null;
+    if (target) {
+      const x = (target.map.x / 100) * el.scrollWidth;
+      return Math.max(0, Math.min(el.scrollWidth - el.clientWidth, x - el.clientWidth / 2));
+    }
+    return mapInitialScrollLeft(el.scrollWidth, el.clientWidth);
+  };
+
+  const updateEdges = () => {
+    const el = scrollRef.current;
+    if (!el) return;
+    setAtStart(el.scrollLeft <= 4);
+    setAtEnd(el.scrollLeft + el.clientWidth >= el.scrollWidth - 4);
+  };
+
   useEffect(() => {
     const el = scrollRef.current;
-    if (el) el.scrollLeft = mapInitialScrollLeft(el.scrollWidth, el.clientWidth);
+    if (!el) return;
+    el.scrollLeft = frameFor(el);
+    lastAppliedRef.current = el.scrollLeft;
+    updateEdges();
+    const onResize = () => {
+      if (userPannedRef.current) {
+        updateEdges();
+        return;
+      }
+      el.scrollLeft = frameFor(el);
+      lastAppliedRef.current = el.scrollLeft;
+      updateEdges();
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+    // Mount-only framing: selectedId is the arrival deep link.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
     <figure className="mt-3" data-testid="drawn-map">
+      {/* 9 Dec 2026 mobile-format pass: the -mx-3 bleed moved to
+          this wrapper so the edge fades can sit on the window
+          itself, inside the scroll area's box. */}
+      <div className="relative -mx-3 sm:mx-0">
       <div
         ref={scrollRef}
-        className="relative -mx-3 overflow-x-auto overflow-y-hidden rounded-none border-y-2 border-[#4c3420] sm:mx-0 sm:rounded-xl"
-        style={{ scrollbarWidth: 'thin' }}
+        className="relative overflow-x-auto overflow-y-hidden rounded-none border-y-2 border-[#4c3420] sm:rounded-xl"
+        // 9 Dec 2026 mobile-format pass: a diagonal drag could be
+        // claimed by the browser's vertical page scroll instead
+        // of panning the map (notably Android Chrome) — the
+        // WarRoom already documents `touch-action: pan-x` for
+        // exactly this reason. Focusable, so keyboard users can
+        // pan it with arrow keys too.
+        style={{ scrollbarWidth: 'thin', touchAction: 'pan-x', overscrollBehaviorX: 'contain' }}
+        tabIndex={0}
         aria-label="Map of Pane De-Casey — drag sideways to pan"
+        onScroll={() => {
+          const el = scrollRef.current;
+          if (!el) return;
+          if (lastAppliedRef.current !== null && Math.abs(el.scrollLeft - lastAppliedRef.current) > 4) {
+            userPannedRef.current = true;
+          }
+          updateEdges();
+        }}
       >
         <div className="relative aspect-[1280/853]" style={{ minWidth: MAP_SURFACE_MIN_WIDTH_PX }}>
           <img
@@ -126,14 +190,14 @@ export function DrawnMap({
           <button
             type="button"
             onClick={() => nav('/garage')}
-            aria-label="Home Base — Gaz's garage. Tap to go to the Garage."
+            aria-label="Home Base — Gaz's garage"
             className="group absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-0.5"
             style={{ left: `${HOME_BASE_MAP.x}%`, top: `${HOME_BASE_MAP.y}%` }}
           >
             <span className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-[#e8a33d] bg-[#241a12]/90 text-[#e8a33d] shadow-lg transition-transform group-hover:scale-110">
               <NodeGlyph glyph="loaf" className="h-6 w-6" />
             </span>
-            <span className="whitespace-nowrap rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#f6ead5]">
+            <span className="whitespace-nowrap rounded bg-black/75 px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-[#f6ead5]">
               Home Base
             </span>
           </button>
@@ -158,7 +222,7 @@ export function DrawnMap({
                 <button
                   type="button"
                   onClick={() => onOpen(loc.id)}
-                  aria-label={`${loc.name} — ${scouted ? 'claimed turf' : 'uncased turf, tap to case it'}`}
+                  aria-label={`${loc.name} — ${scouted ? 'claimed turf' : 'uncased turf'}`}
                   className={`relative flex h-11 w-11 items-center justify-center rounded-full border-2 shadow-lg transition-transform hover:scale-110 ${
                     selected ? 'ring-2 ring-white ring-offset-2 ring-offset-black/50' : ''
                   }`}
@@ -171,7 +235,7 @@ export function DrawnMap({
                   <NodeGlyph glyph={scouted ? loc.glyph : 'unknown'} className="h-6 w-6" />
                   {orderHere && (
                     <span
-                      className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#e8a33d] px-1 text-[10px] font-bold text-[#241914]"
+                      className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#e8a33d] px-1 text-[11px] font-bold text-[#241914]"
                       aria-label={`Order here: ${orderHere.targetWeight} grams`}
                     >
                       !
@@ -179,7 +243,7 @@ export function DrawnMap({
                   )}
                   {workersHere.length > 0 && (
                     <span
-                      className="absolute -bottom-1 -left-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#2f4a2c] px-1 text-[10px] font-bold text-[#e3f5dd]"
+                      className="absolute -bottom-1 -left-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#2f4a2c] px-1 text-[11px] font-bold text-[#e3f5dd]"
                       aria-label={`${workersHere.length} worker${workersHere.length === 1 ? '' : 's'} stationed here`}
                     >
                       {workersHere.length}W
@@ -189,7 +253,7 @@ export function DrawnMap({
                 {(scouted || regularsHere.length > 0) && (
                   <span className="pointer-events-none absolute left-1/2 top-full mt-1 flex -translate-x-1/2 flex-col items-center gap-0.5">
                     {scouted && (
-                      <span className="whitespace-nowrap rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-bold text-[#f6ead5]">
+                      <span className="whitespace-nowrap rounded bg-black/75 px-1.5 py-0.5 text-[11px] font-bold text-[#f6ead5]">
                         {loc.name}
                       </span>
                     )}
@@ -207,10 +271,9 @@ export function DrawnMap({
           })}
         </div>
       </div>
-      <figcaption className="mt-1.5 flex flex-wrap items-baseline justify-between gap-2 text-xs text-[#cbb79b]">
-        <span>Tap a pin to case the joint. Red string runs from Home Base to claimed turf.</span>
-        <span>Drag sideways to pan the map.</span>
-      </figcaption>
+        <div aria-hidden="true" className={`pointer-events-none absolute inset-y-0 left-0 z-10 w-8 bg-gradient-to-r from-[#17100a] to-transparent transition-opacity ${atStart ? 'opacity-0' : 'opacity-100'}`} />
+        <div aria-hidden="true" className={`pointer-events-none absolute inset-y-0 right-0 z-10 w-8 bg-gradient-to-l from-[#17100a] to-transparent transition-opacity ${atEnd ? 'opacity-0' : 'opacity-100'}`} />
+      </div>
     </figure>
   );
 }

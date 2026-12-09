@@ -42,30 +42,30 @@ export function WholesalerPanel({
   const [flash, setFlash] = useState<BuyResult | null>(null);
   return (
     <div>
-      <p className="text-sm leading-snug text-[#d9c4a6]">
-        The wholesaler — bible §9&apos;s Home Base tab, finally with a
-        place of its own. Ingredients only; no cosmetic shop.
-      </p>
       <div className="mt-3 grid grid-cols-2 gap-2">
         <div className="rounded-lg border border-[#4c3420] bg-black/35 p-2.5">
           <p className="text-xs uppercase tracking-wide text-[#cbb79b]">Salt</p>
           <p className="font-mono text-2xl font-bold tabular-nums text-[#f6ead5]">
             {game.salt}<span className="text-sm"> g</span>
           </p>
-          <p className="mt-1 text-[11px] text-[#cbb79b]">tub <span className="font-mono tabular-nums">{C.SALT_CAP_GRAMS} g</span></p>
+          <p className="mt-1 text-xs text-[#cbb79b]">tub <span className="font-mono tabular-nums">{C.SALT_CAP_GRAMS} g</span></p>
         </div>
         <div className="rounded-lg border border-[#4c3420] bg-black/35 p-2.5">
           <p className="text-xs uppercase tracking-wide text-[#cbb79b]">Flour</p>
           <p className="font-mono text-2xl font-bold tabular-nums text-[#f6ead5]">
             {(game.flourGrams / 1000).toFixed(1)}<span className="text-sm"> kg</span>
           </p>
-          <p className="mt-1 text-[11px] text-[#cbb79b]">cap <span className="font-mono tabular-nums">{C.FLOUR_CAP_GRAMS / 1000} kg</span></p>
+          <p className="mt-1 text-xs text-[#cbb79b]">cap <span className="font-mono tabular-nums">{C.FLOUR_CAP_GRAMS / 1000} kg</span></p>
         </div>
         <div className="col-span-2 rounded-lg border border-[#4c3420] bg-black/35 p-2.5">
           <p className="text-xs uppercase tracking-wide text-[#cbb79b]">Cash</p>
           <p className="font-mono text-2xl font-bold tabular-nums text-[#bfe8b8]">${game.money}</p>
         </div>
       </div>
+      {/* 9 Dec 2026 mobile-format pass: the result flash sat
+          below the buttons — it reads first now, above the thing
+          tapped, so it can't hide below the fold. */}
+      <PanelFlash flash={flash} />
       <div className="mt-3 space-y-2">
         <button
           type="button"
@@ -84,7 +84,6 @@ export function WholesalerPanel({
           Buy {C.FLOUR_PACK_GRAMS / 1000} kg flour — ${C.FLOUR_PACK_PRICE} · 0 AP
         </button>
       </div>
-      <PanelFlash flash={flash} />
     </div>
   );
 }
@@ -94,13 +93,8 @@ export function OvenPanel({ orders }: { orders: Order[] }) {
   const pending = orders.filter((o) => o.status === 'pending');
   return (
     <div>
-      <p className="text-sm leading-snug text-[#d9c4a6]">
-        Today&apos;s baking, from the oven bench. Pick an order and it
-        takes you to the minigame that settles it — nothing is baked
-        in the panel itself.
-      </p>
       {pending.length === 0 && (
-        <p className="mt-3 text-sm text-[#d9c4a6]">No orders waiting — today&apos;s orders are done, or none came in.</p>
+        <p className="mt-3 text-sm text-[#d9c4a6]">No orders waiting.</p>
       )}
       <ul className="mt-3 space-y-2">
         {pending.map((o) => (
@@ -113,7 +107,7 @@ export function OvenPanel({ orders }: { orders: Order[] }) {
               onClick={() => nav(o.kind === 'flour' ? `/minigames/flour?order=${o.id}` : `/minigames/salt?order=${o.id}`)}
               className="btn-primary mt-2 min-h-[44px] px-4"
             >
-              Bake it — {o.kind === 'flour' ? 'Flour Pouring' : 'Salt Bagging'}
+              Bake it
             </button>
           </li>
         ))}
@@ -123,32 +117,22 @@ export function OvenPanel({ orders }: { orders: Order[] }) {
 }
 
 export function RubbishPanel({ speakerFound }: { speakerFound: boolean }) {
+  // 9 Dec 2026 text sweep: the shelf holds what was found and
+  // nothing else. No intro, no empty-state sentence, no pointer
+  // back to the map — the pile is on the map, the Collectibles
+  // hotspot says "Dig", and the found speaker is the only row.
   return (
     <div>
-      <p className="text-sm leading-snug text-[#d9c4a6]">
-        Selected finds, on display. Only what has actually been
-        found goes on the shelves — nothing is invented here.
-      </p>
-      <ul className="mt-3 space-y-2">
+      <ul className="space-y-2">
         {speakerFound ? (
           <li className="rounded-lg border border-[#4c3420] bg-black/35 p-2.5 text-sm">
             <strong>Speaker</strong> · rigged on the garage · +${C.SPEAKER_DAILY_BONUS}/day
-            <span className="block text-xs text-[#cbb79b]">Found at Hard Rubbish 01. One-time find.</span>
+            <span className="block text-xs text-[#cbb79b]">Found at Hard Rubbish 01.</span>
           </li>
         ) : (
-          <li className="rounded-lg border border-dashed border-[#4c3420] p-2.5 text-sm text-[#cbb79b]">
-            Nothing on display yet.
-          </li>
+          <li className="rounded-lg border border-dashed border-[#4c3420] p-2.5" aria-hidden="true" />
         )}
       </ul>
-      {!speakerFound && (
-        <p className="mt-3 text-sm text-[#d9c4a6]">
-          Scout Hard Rubbish 01 on the map — something&apos;s buried in the pile.
-        </p>
-      )}
-      {speakerFound && (
-        <p className="mt-3 text-sm text-[#d9c4a6]">No other finds exist yet.</p>
-      )}
     </div>
   );
 }
@@ -181,7 +165,7 @@ export function DeskPanel({
     <div data-testid="garage-desk">
       <p className="text-sm font-semibold text-[#fbe6cc]">Ledger</p>
       {game.ledger.length === 0 ? (
-        <p className="mt-1 text-sm text-[#d9c4a6]">Nothing yet — buy, bake or scout and it lands here.</p>
+        <p className="mt-1 text-sm text-[#d9c4a6]">Nothing yet.</p>
       ) : (
         <ul className="mt-1 max-h-44 space-y-1 overflow-y-auto text-sm text-[#d9c4a6]" data-testid="garage-ledger">
           {[...game.ledger].slice(-8).reverse().map((e) => {
@@ -207,7 +191,7 @@ export function DeskPanel({
       </p>
       {game.keptResumes.length === 0 && game.workers.length === 0 && (
         <p className="mt-2 text-sm text-[#d9c4a6]">
-          No resumes yet — run a hiring shift below and keep the ones worth their day rate.
+          No resumes yet.
         </p>
       )}
       {game.keptResumes.length > 0 && (
@@ -232,12 +216,16 @@ export function DeskPanel({
             {game.workers.map((w) => (
               <li key={w.id}>
                 {w.name} · skill <span className="font-mono">{w.skill}/5</span> · <span className="font-mono">${w.rate}</span>/day ·{' '}
-                {w.stationedAt ? `stationed at ${w.stationedAt}` : 'unstationed — station them from the Map'}
+                {w.stationedAt ? `stationed at ${w.stationedAt}` : 'unstationed'}
               </li>
             ))}
           </ul>
         </div>
       )}
+      {/* 9 Dec 2026 mobile-format pass: the hire flash sat at the
+          sheet's very bottom, below the fold when resumes filled
+          the list — it reads above the action now. */}
+      <PanelFlash flash={flash} />
       <button
         type="button"
         onClick={onRunShift}
@@ -248,7 +236,6 @@ export function DeskPanel({
           ? `Run the Hiring Pile · ${C.SHIFT_AP_COST} AP`
           : 'No hiring shift left today'}
       </button>
-      <PanelFlash flash={flash} />
     </div>
   );
 }

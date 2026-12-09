@@ -203,7 +203,7 @@ export default function SaltBaggingGame() {
     // The two-tap rule lives here now (8 Dec 2026 sweep): the strip
     // used to render the title only, so the rule was nowhere on
     // the main screen — only in the drawer's fine print.
-    detail: 'Tap a piece to weigh it, then tap it again — or Bag — to add it to the baggie.',
+    detail: 'Tap a piece to weigh it, tap again to bag it.',
   });
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
   const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
@@ -269,17 +269,20 @@ export default function SaltBaggingGame() {
     }
   }, [inspectedTarget, snapshot.bag, bagTooltip]);
 
-  const syncAll = (nextFeedback: FeedbackBannerState) => {
+  // 9 Dec 2026 text sweep: a null feedback means "nothing to
+  // say" — routine adds/removes leave the strip showing whatever
+  // it showed (usually the Bench-ready instruction).
+  const syncAll = (nextFeedback: FeedbackBannerState | null) => {
     setSnapshot(controller.getSnapshot());
     setLedger(fulfillment.getLedgerSnapshot());
-    setFeedback(nextFeedback);
+    if (nextFeedback) setFeedback(nextFeedback);
   };
 
   const buildPieceFeedback = (
     action: 'add' | 'remove',
     res: PieceActionResult,
     prevStatus: BagWeightStatus | null
-  ): FeedbackBannerState => {
+  ): FeedbackBannerState | null => {
     if (!res.ok) {
       return {
         kind: 'warn',
@@ -292,13 +295,18 @@ export default function SaltBaggingGame() {
     const order = controller.getOrder();
     const band = controller.getToleranceBand();
     const cheapScale = controller.getModifierState().cheapScale;
-    const scaleWeight = cheapScale
-      ? `scale reads ~${controller.getDisplayedWeight()}g`
-      : `bag is ${res.runningWeight}g`;
-
+    // A slip names the piece it landed on and the one it was
+    // meant to be — never a raw internal id (9 Dec 2026 text
+    // sweep: `piece-7` used to print here).
+    const intended =
+      action === 'add'
+        ? trayPieceById.get(res.intendedPieceId)
+        : bagPieceById.get(res.intendedPieceId);
     const slipNote =
       res.inputOutcome === 'slipped'
-        ? `Shaky hands slipped onto ${res.piece.type} (${res.piece.weight}g) instead of ${res.intendedPieceId}. `
+        ? `Shaky hands slipped onto ${res.piece.type} (${res.piece.weight}g)${
+            intended ? ` instead of ${intended.type} (${intended.weight}g)` : ''
+          }. `
         : '';
 
     const shownEval = cheapScale
@@ -312,10 +320,16 @@ export default function SaltBaggingGame() {
       order &&
       band
     ) {
+      // "Over by" uses the weight the player actually sees — the
+      // drifted display when Cheap Scale is on, the real weight
+      // otherwise — so it never reads "Over by 0g".
+      const overBy =
+        (cheapScale ? controller.getDisplayedWeight() : res.runningWeight) -
+        band.maxWeight;
       return {
         kind: 'overfill',
-        title: `Added ${res.piece.type} (${res.piece.weight}g) · Overfilled`,
-        detail: `${slipNote}Exceeded ${band.maxWeight}g (${scaleWeight}). Excess salt deducts extra stock at a fixed $${order.fixedSalePrice} sale price.`,
+        title: 'Overfilled',
+        detail: `${slipNote}Over by ${overBy}g — excess salt is wasted.`,
       };
     }
 
@@ -326,24 +340,31 @@ export default function SaltBaggingGame() {
     ) {
       return {
         kind: 'tolerance',
-        title: `${action === 'add' ? 'Added' : 'Removed'} ${res.piece.type} (${res.piece.weight}g) · In tolerance`,
-        detail: `${slipNote}Inside ${band.minWeight}g–${band.maxWeight}g (${scaleWeight}). Adjust or submit when ready.`,
+        title: 'In tolerance',
+        detail: slipNote,
       };
     }
 
+    // Routine adds/removes say nothing — the piece is visibly
+    // in the baggie or back on the tray. Only a slip still speaks,
+    // so the wrong piece never appears by magic.
     if (action === 'add') {
-      return {
-        kind: 'add',
-        title: `Added ${res.piece.type} (${res.piece.weight}g)`,
-        detail: `${slipNote}Placed inside baggie (${scaleWeight}).`,
-      };
+      return slipNote
+        ? {
+            kind: 'add',
+            title: `Added ${res.piece.type} (${res.piece.weight}g)`,
+            detail: `${slipNote}Placed inside baggie.`,
+          }
+        : null;
     }
 
-    return {
-      kind: 'remove',
-      title: `Removed ${res.piece.type} (${res.piece.weight}g)`,
-      detail: `${slipNote}Returned to salt tray (${scaleWeight}).`,
-    };
+    return slipNote
+      ? {
+          kind: 'remove',
+          title: `Removed ${res.piece.type} (${res.piece.weight}g)`,
+          detail: `${slipNote}Returned to salt tray.`,
+        }
+      : null;
   };
 
   const handleToggleModifier = (id: ModifierId) => {
@@ -358,7 +379,7 @@ export default function SaltBaggingGame() {
     syncAll({
       kind: active ? 'info' : 'warn',
       title: `${mod.name} ${active ? 'off' : 'on'}`,
-      detail: mod.description,
+      detail: '',
     });
   };
 
@@ -388,7 +409,7 @@ export default function SaltBaggingGame() {
     syncAll({
       kind: 'info',
       title: `${order.customerName}`,
-      detail: `${order.goodName} · Requested ${order.targetWeight} g (±${order.tolerancePercent}%).`,
+      detail: '',
     });
   };
 
@@ -462,7 +483,7 @@ export default function SaltBaggingGame() {
         syncAll({
           kind: 'submit',
           title: `Submitted ${res.result.finalWeight}g`,
-          detail: 'Bag submission recorded.',
+          detail: '',
         });
       }
     } else {
@@ -484,7 +505,7 @@ export default function SaltBaggingGame() {
       setFeedback({
         kind: 'warn',
         title: 'Order already settled',
-        detail: `Order ${snapshot.order.id} is complete. Select another order or restock pantry.`,
+        detail: 'Select another order.',
       });
       return;
     }
@@ -503,7 +524,7 @@ export default function SaltBaggingGame() {
     syncAll({
       kind: 'info',
       title: 'Baggie emptied',
-      detail: 'All salt chunks dropped back into the tray.',
+      detail: '',
     });
   };
 
@@ -529,7 +550,7 @@ export default function SaltBaggingGame() {
     setFeedback({
       kind: 'info',
       title: 'Pantry restocked',
-      detail: 'Salt inventory restored and order queue reset.',
+      detail: '',
     });
   };
 
@@ -672,7 +693,12 @@ export default function SaltBaggingGame() {
           revenue used to sit here — fake numbers in order mode —
           so it is gone; revenue lives in the drawer ledger. */}
       <header className="border-b border-[#4c3420] bg-[#1e120a]/90 shrink-0">
-        <div className="max-w-5xl mx-auto px-3 sm:px-5 min-h-12 flex items-center justify-between gap-2">
+        {/* 9 Dec 2026 mobile-format pass: the header row had no
+            wrap and its contents ran ~25 px over at 360 px, so
+            the Bag counter / Bench button clipped silently. It
+            wraps now; the counter hides below sm (the Bench
+            drawer carries the progress). */}
+        <div className="max-w-5xl mx-auto px-3 sm:px-5 min-h-12 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
@@ -684,12 +710,12 @@ export default function SaltBaggingGame() {
             <span className="font-serif-baked text-lg sm:text-xl font-bold tracking-tight text-[#f6ead5] whitespace-nowrap">
               Salt Bagging
             </span>
-            <span className="text-xs font-mono tabular-nums text-[#dfbd82] whitespace-nowrap">
+            <span className="hidden text-xs font-mono tabular-nums text-[#dfbd82] whitespace-nowrap sm:inline">
               Bag {activeOrderIndex}/{SAMPLE_ORDERS.length}
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="ml-auto flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => setSoundEnabled((prev) => !prev)}
@@ -715,7 +741,7 @@ export default function SaltBaggingGame() {
               <SlidersHorizontal className="w-3.5 h-3.5" />
               <span>Bench</span>
               {snapshot.activeModifiers.length > 0 && (
-                <span className="font-mono text-[11px] tabular-nums">
+                <span className="font-mono text-xs tabular-nums">
                   ({snapshot.activeModifiers.length})
                 </span>
               )}
@@ -738,11 +764,11 @@ export default function SaltBaggingGame() {
                   <span className="font-serif-baked text-2xl sm:text-3xl font-bold font-mono tabular-nums text-[#fbf0db] leading-none">
                     {scaleEval.order.targetWeight} g
                   </span>
-                  <span className="text-[11px] sm:text-xs font-mono tabular-nums text-[#dfbd82] whitespace-nowrap">
+                  <span className="text-xs font-mono tabular-nums text-[#dfbd82] whitespace-nowrap">
                     ({scaleEval.toleranceBand.minWeight}–{scaleEval.toleranceBand.maxWeight} g)
                   </span>
                 </div>
-                <div className="mt-0.5 text-[11px] sm:text-xs text-[#cbb79b] truncate">
+                <div className="mt-0.5 text-xs text-[#cbb79b] truncate">
                   {scaleEval.order.customerName} · ${scaleEval.fixedSalePrice}
                 </div>
               </div>
@@ -750,12 +776,12 @@ export default function SaltBaggingGame() {
               {/* Digital Scale LCD */}
               <div className="scale-lcd rounded px-2.5 py-1.5 sm:px-4 sm:py-2 flex items-center gap-2.5 sm:gap-3">
                 <div>
-                  <div className="text-[10px] uppercase tracking-wider text-[#95a18e]">
+                  <div className="text-xs uppercase tracking-wider text-[#95a18e]">
                     {isCheapScaleActive && !snapshot.hasSubmitted
                       ? 'Cheap Scale'
                       : snapshot.hasSubmitted
                       ? 'Settled'
-                      : 'Scale'}
+                      : ''}
                   </div>
                   <div className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-[#dce5cf] leading-tight">
                     {isCheapScaleActive && !snapshot.hasSubmitted && shownWeight > 0
@@ -764,10 +790,10 @@ export default function SaltBaggingGame() {
                   </div>
                 </div>
                 <div className="border-l border-[#394236] pl-2 sm:pl-2.5 text-right">
-                  <div className={`text-[11px] sm:text-xs font-semibold ${scaleStyle.textClass}`}>
+                  <div className={`text-xs font-semibold ${scaleStyle.textClass}`}>
                     {scaleStyle.label}
                   </div>
-                  <div className="text-[11px] font-mono tabular-nums text-[#a8b39f]">
+                  <div className="text-xs font-mono tabular-nums text-[#a8b39f]">
                     {scaleEval.deltaFromTarget >= 0
                       ? `+${scaleEval.deltaFromTarget} g`
                       : `${scaleEval.deltaFromTarget} g`}
@@ -790,7 +816,7 @@ export default function SaltBaggingGame() {
             <div
               role="status"
               aria-live="polite"
-              className="flex items-start justify-between gap-2 text-[11px] sm:text-xs pt-1 border-t border-[#ffffff]/10"
+              className="flex items-start justify-between gap-2 text-xs pt-1 border-t border-[#ffffff]/10"
             >
               <div className="flex items-start gap-1.5 min-w-0">
                 {feedback.kind === 'overfill' || feedback.kind === 'warn' ? (
@@ -829,7 +855,7 @@ export default function SaltBaggingGame() {
                   Baggie
                 </h2>
                 {isDragOverBag && (
-                  <span className="text-[11px] text-[#9bd896]">
+                  <span className="text-xs text-[#9bd896]">
                     Drop to bag
                   </span>
                 )}
@@ -860,11 +886,8 @@ export default function SaltBaggingGame() {
               >
                 {/* Upper pouch lip + double-ridge zip-seal track */}
                 <div className="h-1.5 bg-white/10" aria-hidden="true" />
-                <div className="h-5 bg-gradient-to-b from-white/22 via-[#c9d7e2]/15 to-white/10 border-y-2 border-[#f2e8d8]/45 flex items-center justify-between px-3">
-                  <span className="text-[10px] uppercase tracking-wider text-[#f3e4cd]/80">
-                    Zip Seal
-                  </span>
-                  <span className="text-[10px] font-mono tabular-nums text-[#f3e4cd]/85">
+                <div className="h-5 bg-gradient-to-b from-white/22 via-[#c9d7e2]/15 to-white/10 border-y-2 border-[#f2e8d8]/45 flex items-center justify-end px-3">
+                  <span className="text-xs font-mono tabular-nums text-[#f3e4cd]/85">
                     {snapshot.bag.length} inside
                   </span>
                 </div>
@@ -873,9 +896,7 @@ export default function SaltBaggingGame() {
                 <div className="flex-1 p-2.5 sm:p-3 flex flex-col justify-end overflow-y-auto">
                   {snapshot.bag.length === 0 ? (
                     <div className="my-auto text-center text-xs text-[#d6c2a5]/75">
-                      {isDragOverBag
-                        ? 'Release to drop salt into baggie'
-                        : 'Drag or tap salt from tray'}
+                      {isDragOverBag && 'Release to drop salt into baggie'}
                     </div>
                   ) : (
                     <div className="flex flex-wrap-reverse items-end justify-center gap-1">

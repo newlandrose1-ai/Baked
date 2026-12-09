@@ -9,7 +9,6 @@ export {
   SHAPE_LABELS,
   SUBSTRATE_STYLES,
   THEME_UPGRADE_STEPS,
-  UPGRADE_TITLES,
 } from './presets';
 export type {
   AerationLevel,

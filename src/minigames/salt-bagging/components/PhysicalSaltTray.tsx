@@ -422,7 +422,7 @@ export function PhysicalSaltTray({
         <h2 className="font-serif-baked text-sm sm:text-base font-bold text-[#f7ebd4]">
           Salt Tray
         </h2>
-        <span className="text-[11px] font-mono tabular-nums text-[#cbb79b] whitespace-nowrap">
+        <span className="text-xs font-mono tabular-nums text-[#cbb79b] whitespace-nowrap">
           {pieces.length} left
         </span>
       </div>
@@ -433,12 +433,6 @@ export function PhysicalSaltTray({
         onPointerDown={handleTrayBackgroundPointerDown}
         className="tray-bed relative w-full h-[175px] sm:h-[305px] rounded-lg border border-[#1b1d20] overflow-hidden select-none"
       >
-        {pieces.length === 0 && (
-          <div className="absolute inset-0 flex items-center justify-center px-4 text-center text-xs text-[#cbb79b]">
-            Tray empty — all salt chunks are in the baggie.
-          </div>
-        )}
-
         {renderedBodies.map((body) => {
           const piece = pieceById.get(body.id);
           if (!piece) return null;

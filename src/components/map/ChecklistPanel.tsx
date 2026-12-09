@@ -23,7 +23,7 @@ function Row({ label, value, goal, locked }: { label: string; value: number; goa
     <div>
       <div className="flex items-baseline justify-between gap-2 text-sm">
         <span className="text-[#d9c4a6]">{label}</span>
-        <span className="font-mono text-xs tabular-nums text-[#cbb79b]">{locked ? `? / ${goal}` : `${value} / ${goal}`}</span>
+        <span className="font-mono text-[13px] tabular-nums text-[#cbb79b]">{locked ? `? / ${goal}` : `${value} / ${goal}`}</span>
       </div>
       <div className="mt-1 h-2 overflow-hidden rounded bg-[#3b2a1c]" aria-hidden="true">
         <div
@@ -55,9 +55,9 @@ export function ChecklistPanel({ game }: { game: GameState }) {
       <p className="mt-0.5 text-sm italic text-[#d9c4a6]">
         {landmarkScouted
           ? full
-            ? 'The board is full. Northsbury is next — not in this slice.'
+            ? 'Northsbury is next.'
             : 'Northsbury opens when the board is full.'
-          : 'The board hangs at the Landmark. Scout it to read the patch.'}
+          : 'Scout the Landmark to read it.'}
       </p>
       <div className="mt-3 space-y-2.5">
         <Row label="AP spent" value={p.apSpent} goal={CHECKLIST_AP_GOAL} locked={!landmarkScouted} />

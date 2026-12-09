@@ -33,7 +33,7 @@ export const MODIFIER_CATALOG: Readonly<Record<ModifierId, Modifier>> = {
     name: 'Shaky Hands',
     channel: ModifierChannel.Input,
     description:
-      'Input noise: may fumble or slip to an adjacent piece symmetrically on add and remove, without changing piece weights.',
+      'May grab the wrong piece.',
     fumbleProbability: 0.16,
     slipProbability: 0.24,
   },
@@ -42,7 +42,7 @@ export const MODIFIER_CATALOG: Readonly<Record<ModifierId, Modifier>> = {
     name: 'Cheap Scale',
     channel: ModifierChannel.Information,
     description:
-      'Information noise: displays an uncalibrated weight reading (±3g drift) without altering actual bag weight or settlement.',
+      'Scale reads up to ±3g off.',
     maxNoiseGrams: 3,
   },
 };

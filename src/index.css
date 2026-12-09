@@ -13,6 +13,10 @@
      map still pans inside its own clipped container. */
   html,
   body {
+    /* 9 Dec 2026 mobile-format pass: `hidden` is the fallback
+       for browsers that don't support `clip` (pre-iOS 16
+       Safari) — without it those phones could scroll sideways. */
+    overflow-x: hidden;
     overflow-x: clip;
   }
 
@@ -254,6 +258,12 @@
    on every dialog and several screens. The min-height lives here
    so every use gets it; screens that need taller buttons set their
    own min-h on top (52 px primaries). */
+/* FIXED 9 Dec 2026 (mobile-format pass): these were unlayered,
+   so they beat every Tailwind utility — the min-h-[52px]/[56px]
+   and px-3/px-4 on .btn-* buttons site-wide were dead (every
+   button rendered 44 px tall with 1rem padding). Inside
+   @layer components the utilities win, as written. */
+@layer components {
 .btn-primary {
   background: #e29d3e; color: #241914; border-radius: 0.5rem;
   padding: 0.5rem 1rem; font-weight: 600; cursor: pointer; border: 0;
@@ -266,6 +276,7 @@
   min-height: 44px; display: inline-flex; align-items: center; justify-content: center;
 }
 .btn-ghost:hover { border-color: #e29d3e; }
+}
 .neon-card {
   background: rgba(20, 11, 6, 0.72); border: 1px solid rgba(184, 138, 74, 0.5);
   box-shadow: 0 0 18px rgba(226, 157, 62, 0.12);
@@ -290,10 +301,11 @@
 /* Menu door masthead (Menu.tsx) — the BAKED word is painted into
    garage-title.webp (bright bbox x 410–1569 of 1920, measured
    8 Dec 2026). With object-cover it needs a viewport wider than
-   ~1.14:1 to show the whole word; a phone (~0.5:1) showed only
-   "AK". Below that aspect the image is letterboxed (contain) so
-   the full word fits at 360 px; wide screens keep the full-bleed
-   door (cover). The page behind is black, so the bars blend in. */
+   ~1.2:1 (the 6/5 query below) to show the whole word; a phone
+   (~0.5:1) showed only "AK". Below that aspect the image is
+   letterboxed (contain) so the full word fits at 360 px; wide
+   screens keep the full-bleed door (cover). The page behind is
+   black, so the bars blend in. */
 .menu-door-img { object-fit: contain; }
 @media (min-aspect-ratio: 6/5) {
   .menu-door-img { object-fit: cover; }

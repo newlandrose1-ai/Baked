@@ -23,7 +23,11 @@ export function Hud({ game }: { game: GameState }) {
       data-testid="hud"
       style={{
         display: 'flex',
-        gap: '1rem',
+        // 9 Dec 2026 mobile-format pass: the 1rem gaps pushed the
+        // 7 stats + name + Menu link to 3 wrapped rows (~120 px)
+        // at 360 px. Tighter gaps let the 6 stats fit one row and
+        // the name + Menu take a second, predictable row.
+        gap: '0.5rem',
         flexWrap: 'wrap',
         padding: '0.5rem 0.75rem',
         // FIXED 8 Dec 2026 (mobile audit): this is a TOP sticky bar,
@@ -62,8 +66,26 @@ export function Hud({ game }: { game: GameState }) {
           {game.heat >= 30 ? ` · ${heatLabel(game.heat)}` : ''}
         </span>
       </span>
-      <span>{game.bakeryName}</span>
-      <Link to="/" className="ml-auto min-h-[44px] py-2 text-[#e8a33d] underline decoration-dotted underline-offset-4">
+      {/* Bakery name: ellipsises instead of forcing a third HUD
+          row (9 Dec 2026 mobile-format pass). */}
+      <span
+        style={{
+          flex: '1 1 auto',
+          minWidth: 0,
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+          whiteSpace: 'nowrap',
+        }}
+      >
+        {game.bakeryName}
+      </span>
+      {/* 9 Dec 2026 mobile-format pass: the Menu link was 44 px
+          tall but only ~30 px wide — the only way back to the
+          Menu from every game screen. Now a real 44×44 target. */}
+      <Link
+        to="/"
+        className="ml-auto inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-3 text-center text-[#e8a33d] underline decoration-dotted underline-offset-4"
+      >
         Menu
       </Link>
     </header>

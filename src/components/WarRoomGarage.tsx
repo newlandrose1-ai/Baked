@@ -59,10 +59,12 @@ import { asset } from '../lib/asset.ts';
  * - Keyboard: focus shows the label, Enter/Space activates.
  * Hit areas are the whole % rect (≥44 px at 360 px wide, enforced
  * by src/game/warRoom.test.ts) even though the visible marker is
- * smaller. `touch-action: pan-x` on the surface and the buttons
- * lets a horizontal drag pan the table; `touch-action: none`
- * would have killed panning. A suppressed context menu keeps a
- * long press from opening the browser menu.
+ * smaller. `touch-action: pan-x pan-y` on the surface lets a drag
+ * pan the table or scroll the page (9 Dec 2026 mobile-format
+ * pass — pan-x alone left vertical drags dead where a thumb
+ * landed on the table); `touch-action: none` would have killed
+ * panning. A suppressed context menu keeps a long press from
+ * opening the browser menu.
  *
  * HAPTICS: navigator.vibrate (~12 ms), off under
  * prefers-reduced-motion. NOTE: the Menu's SFX setting lives only
@@ -223,10 +225,41 @@ export default function WarRoomGarage({
     : (mousePos ?? { x: 50, y: 62 });
   const zoomed = !reducedMotion() && (activeId !== null || mousePos !== null);
 
+  // Edge-fade state for the pannable table (9 Dec 2026
+  // mobile-format pass — the table extends past the window with
+  // no visual cue), and the last scrollLeft we set ourselves so
+  // a resize/rotation only re-centres when the player hasn't
+  // panned away themselves.
+  const [atStart, setAtStart] = useState(true);
+  const [atEnd, setAtEnd] = useState(false);
+  const lastAppliedRef = useRef<number | null>(null);
+  const userPannedRef = useRef(false);
+
+  const updateEdges = () => {
+    const el = scrollRef.current;
+    if (!el) return;
+    setAtStart(el.scrollLeft <= 4);
+    setAtEnd(el.scrollLeft + el.clientWidth >= el.scrollWidth - 4);
+  };
+
   // The window opens on the middle of the table.
   useEffect(() => {
     const el = scrollRef.current;
-    if (el) el.scrollLeft = Math.max(0, (el.scrollWidth - el.clientWidth) / 2);
+    if (!el) return;
+    el.scrollLeft = Math.max(0, (el.scrollWidth - el.clientWidth) / 2);
+    lastAppliedRef.current = el.scrollLeft;
+    updateEdges();
+    const onResize = () => {
+      if (userPannedRef.current) {
+        updateEdges();
+        return;
+      }
+      el.scrollLeft = Math.max(0, (el.scrollWidth - el.clientWidth) / 2);
+      lastAppliedRef.current = el.scrollLeft;
+      updateEdges();
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
   }, []);
 
   // Onboarding: bring the focused hotspot into view — the table
@@ -257,12 +290,12 @@ export default function WarRoomGarage({
   const captions: Record<WarRoomHotspotId, string> = {
     oven: pending > 0 ? `${pending} order${pending === 1 ? '' : 's'} to bake` : 'Nothing to bake',
     map: pending > 0 ? `${pending} order${pending === 1 ? '' : 's'} out there` : 'No orders today',
-    aquarium: '8 tanks · tap to visit',
+    aquarium: '8 tanks',
     shop: `Salt $${SALT_PACK_PRICE} · flour $${FLOUR_PACK_PRICE}`,
-    menu: 'Back to the title',
+    menu: '',
     collectibles: game.speakerFound
       ? `Speaker rigged · +$${SPEAKER_DAILY_BONUS}/day`
-      : 'Finds go here',
+      : 'Dig',
     desk:
       game.keptResumes.length > 0
         ? `${game.keptResumes.length} resume${game.keptResumes.length === 1 ? '' : 's'} kept`
@@ -287,12 +320,31 @@ export default function WarRoomGarage({
 
   return (
     <div>
+      {/* 9 Dec 2026 mobile-format pass: the window is 340 px tall
+          at base width now — the 337.5 px surface used to crop
+          ~19 px top and bottom, clipping the Menu and
+          Collectibles hotspots' edges. */}
+      <div className="relative">
       <div
         ref={scrollRef}
-        className="relative flex h-[300px] touch-pan-x select-none items-center overflow-x-auto overflow-y-hidden rounded-xl border-2 border-[#4c3420] bg-[#2a1a0e] sm:h-[340px] lg:h-[440px]"
+        // 9 Dec 2026 mobile-format pass: touch-pan-x alone meant a
+        // vertical drag starting on the table did nothing — the
+        // table is the largest element on the screen, so page
+        // scrolling was dead where a thumb lands on it. Both axes
+        // now; the >10 px drag-cancels-press logic still protects
+        // taps.
+        className="relative flex h-[340px] touch-pan-x touch-pan-y select-none items-center overflow-x-auto overflow-y-hidden rounded-xl border-2 border-[#4c3420] bg-[#2a1a0e] sm:h-[340px] lg:h-[440px]"
         role="group"
-        aria-label="Gaz's garage — drag sideways to look around the war table; press and hold a spot to see where it goes, tap to go there"
+        aria-label="Gaz's garage — war table"
         onContextMenu={(e) => e.preventDefault()}
+        onScroll={() => {
+          const el = scrollRef.current;
+          if (!el) return;
+          if (lastAppliedRef.current !== null && Math.abs(el.scrollLeft - lastAppliedRef.current) > 4) {
+            userPannedRef.current = true;
+          }
+          updateEdges();
+        }}
         onPointerMove={(e) => {
           if (e.pointerType !== 'mouse') return;
           const p = surfacePoint(e.clientX, e.clientY);
@@ -339,15 +391,25 @@ export default function WarRoomGarage({
           // top row (menu, map) where it would clip out of the
           // image — there it hangs below instead.
           const chipBelow = hot.y < 30;
+          // 9 Dec 2026 mobile-format pass: the chip is centred on
+          // the hotspot, so the Menu chip (centre x 93%) ran ~13 px
+          // past the surface's right edge. Edge hotspots pin their
+          // chip to the surface edge instead.
+          const chipAlign =
+            hot.x > 70
+              ? 'left-auto right-0 translate-x-0'
+              : hot.x < 15
+                ? 'left-0 translate-x-0'
+                : 'left-1/2 -translate-x-1/2';
           return (
             <button
               key={id}
               type="button"
               ref={id === 'shop' ? shopHotspotRef : id === 'map' ? mapHotspotRef : undefined}
               style={style}
-              aria-label={`${hot.label} — ${captions[id]}`}
+              aria-label={captions[id] ? `${hot.label} — ${captions[id]}` : hot.label}
               data-testid={testids[id]}
-              className={`absolute flex touch-pan-x items-center justify-center focus-visible:outline-2 focus-visible:outline-[#e8a33d] ${
+              className={`absolute flex items-center justify-center focus-visible:outline-2 focus-visible:outline-[#e8a33d] ${
                 focus ? 'onboard-focus pointer-events-none' : ''
               }`}
               onPointerDown={(e) => {
@@ -443,12 +505,12 @@ export default function WarRoomGarage({
               </span>
               {highlighted && (
                 <span
-                  className={`chip-pop pointer-events-none absolute left-1/2 z-10 flex -translate-x-1/2 flex-col items-center gap-0.5 whitespace-nowrap rounded border border-[#e8c27a]/60 bg-black/85 px-2 py-1 text-center shadow-[0_2px_8px_rgba(0,0,0,0.55)] ${
+                  className={`chip-pop pointer-events-none absolute z-10 flex flex-col items-center gap-0.5 whitespace-nowrap rounded border border-[#e8c27a]/60 bg-black/85 px-2 py-1 text-center shadow-[0_2px_8px_rgba(0,0,0,0.55)] ${chipAlign} ${
                     chipBelow ? 'top-full mt-1' : 'bottom-full mb-1'
                   }`}
                 >
-                  <span className="text-[11px] font-bold leading-none text-[#fbe6cc]">{hot.label}</span>
-                  <span className="text-[10px] leading-tight text-[#cbb79b]">{captions[id]}</span>
+                  <span className="text-xs font-bold leading-none text-[#fbe6cc]">{hot.label}</span>
+                  {captions[id] && (<span className="text-[11px] leading-tight text-[#cbb79b]">{captions[id]}</span>)}
                 </span>
               )}
             </button>
@@ -456,7 +518,9 @@ export default function WarRoomGarage({
         })}
         </div>
       </div>
-      <p className="mt-1.5 text-center text-xs text-[#cbb79b]">Drag sideways to look around the table. Press and hold a spot — tap to go there.</p>
+        <div aria-hidden="true" className={`pointer-events-none absolute inset-y-0 left-0 z-10 w-8 rounded-l-xl bg-gradient-to-r from-[#17100a] to-transparent transition-opacity ${atStart ? 'opacity-0' : 'opacity-100'}`} />
+        <div aria-hidden="true" className={`pointer-events-none absolute inset-y-0 right-0 z-10 w-8 rounded-r-xl bg-gradient-to-l from-[#17100a] to-transparent transition-opacity ${atEnd ? 'opacity-0' : 'opacity-100'}`} />
+      </div>
     </div>
   );
 }

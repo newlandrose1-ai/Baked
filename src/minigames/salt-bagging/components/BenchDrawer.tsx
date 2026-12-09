@@ -96,9 +96,6 @@ export function BenchDrawer({
             >
               Bench Ledger & Orders
             </h2>
-            <p className="text-xs text-[#cbb79b]">
-              Switch orders, toggle modifiers, or check pantry stock.
-            </p>
           </div>
           <button
             type="button"
@@ -154,7 +151,7 @@ export function BenchDrawer({
         {/* Modifiers */}
         <section className="space-y-2">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-[#dfbd82]">
-            Active Modifiers
+            Modifiers
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {Object.values(MODIFIER_CATALOG).map((mod) => {
@@ -179,7 +176,7 @@ export function BenchDrawer({
                       {isActive ? 'ON' : 'OFF'}
                     </span>
                   </div>
-                  <p className="mt-0.5 text-[11px] text-[#cbb79b] leading-snug">
+                  <p className="mt-0.5 text-xs text-[#cbb79b] leading-snug">
                     {mod.description}
                   </p>
                 </button>
@@ -195,7 +192,7 @@ export function BenchDrawer({
               Fulfillment Ledger
             </span>
             <span className="font-mono tabular-nums text-[#dfbd82]">
-              ${ledger.revenue} · {ledger.processedOrderIds.length} settled · Trust deferred
+              ${ledger.revenue} · {ledger.processedOrderIds.length} settled
             </span>
           </div>
 
@@ -229,14 +226,10 @@ export function BenchDrawer({
             className="min-h-[48px] w-full mt-1 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg baked-plaque text-sm font-serif-baked font-semibold text-[#f2dec0] hover:text-white cursor-pointer"
           >
             <RotateCcw className="w-4 h-4" />
-            <span>Restock Pantry & Reset Orders</span>
+            <span>Restock Pantry</span>
           </button>
         </section>
 
-        {/* Quick Controls Reference */}
-        <section className="text-[11px] text-[#cbb79b] leading-relaxed px-1">
-          <strong className="text-[#f3e4cd]">Controls:</strong> Drag a salt piece up into the baggie, or tap once to weigh and tap again (or press Bag) to add. Submit manually when your weight is ready.
-        </section>
       </div>
     </div>
   );

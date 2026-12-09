@@ -232,35 +232,38 @@ export const HOME_BASE_MAP = { x: 50, y: 73 };
 export const LOCATIONS: LocationDef[] = [
   {
     id: 'leopolds-bakery', name: "Leopold's Bakery", area: 'west',
-    note: '2 AP to scout · optional daily supply, no AP, no loyalty', scoutAp: 2,
+    note: 'optional daily supply, no AP, no loyalty', scoutAp: 2,
     glyph: 'loaf', accent: '#e8a33d',
     flavour: "The old bakery. Leopold still thinks you're a customer.",
     does: 'Optional daily supply — $12 a day, no AP, no loyalty. Guaranteed money, no mates made.',
     map: { x: 48, y: 11 },
   },
   {
+    // 9 Dec 2026 text sweep: flavour/does/note are blank on
+    // purpose — the pile photo + the "Dig in" button are the
+    // invitation, and the find is revealed only after the dig.
     id: 'hard-rubbish-01', name: 'Hard Rubbish 01', area: 'west',
-    note: 'Reveals a speaker for Home Base', scoutAp: 2,
+    note: '', scoutAp: 2,
     glyph: 'speaker', accent: '#c0452f',
-    flavour: "Someone threw out a perfectly good speaker. Finders keepers.",
-    does: 'Scout it and the speaker is yours — rigged on the garage, +$3 a day. One-time find.',
+    flavour: '',
+    does: '',
     image: asset('/art/locations/hard-rubbish.webp'),
     map: { x: 20, y: 68 },
   },
   {
     id: 'auto-farm', name: 'Auto Farm', area: 'west',
-    note: 'Rare-resource trading cards (premium currency)', scoutAp: 2,
+    note: '', scoutAp: 2,
     glyph: 'cards', accent: '#7fb069',
     flavour: "Trading cards. Hot models. Don't ask what the cards are for.",
-    does: 'Rare-resource trading cards — premium currency for high-end gear. Not in this slice; the farm is quiet for now.',
+    does: 'Trading cards — not in this slice.',
     map: { x: 86, y: 17 },
   },
   {
     id: 'landmark', name: 'Landmark Location', area: 'west',
-    note: 'Neighbourhood progress, discovered regulars, checklist', scoutAp: 2,
+    note: '', scoutAp: 2,
     glyph: 'landmark', accent: '#6fa8a0',
     flavour: 'The highest point in the patch. From here you can see the whole board.',
-    does: 'The Landmark board — neighbourhood progress, discovered regulars, the checklist.',
+    does: 'The Landmark Board.',
     map: { x: 71, y: 38 },
   },
   {
@@ -268,32 +271,32 @@ export const LOCATIONS: LocationDef[] = [
     note: 'Run a hiring shift here — sort the resume folder, 2 AP, once a day', scoutAp: 2,
     glyph: 'clipboard', accent: '#9b7ec4',
     flavour: 'People drift through looking for work. Some of them can hold a bag.',
-    does: 'Recruitment ground — run a hiring shift here: 20 seconds to sort the resume folder, keep the ones worth their day rate. Kept resumes land on the Desk in the Garage, ready to hire. Workers can be stationed here once scouted.',
+    does: 'Hiring shifts: sort the resume folder, keep the ones worth their day rate.',
     map: { x: 30, y: 42 },
   },
   // PROVISIONAL South-Land nodes (TUNABLE names/effects).
   {
     id: 'south-markets', name: 'South Markets', area: 'south',
-    note: 'Busy stalls — provisional South-Land node', scoutAp: 2,
+    note: 'Busy stalls', scoutAp: 2,
     glyph: 'stall', accent: '#d97b2f',
     flavour: "Stalls, shouting, and the smell of fried things that aren't bread.",
-    does: 'Busy stalls — provisional South-Land node. Nothing to buy here yet; workers can be stationed.',
+    does: 'Busy stalls — nothing to buy here yet.',
     map: { x: 47, y: 47 },
   },
   {
     id: 'old-mill', name: 'The Old Mill', area: 'south',
-    note: 'Disused mill — provisional South-Land node', scoutAp: 2,
+    note: 'Disused mill', scoutAp: 2,
     glyph: 'mill', accent: '#6f87a8',
     flavour: "Disused. The wheel still turns when nobody's watching.",
-    does: 'Disused mill — provisional South-Land node. Workers can be stationed here once scouted.',
+    does: 'Disused mill.',
     map: { x: 88, y: 71 },
   },
   {
     id: 'riverside-stalls', name: 'Riverside Stalls', area: 'south',
-    note: 'Riverside traders — provisional South-Land node', scoutAp: 2,
+    note: 'Riverside traders', scoutAp: 2,
     glyph: 'waves', accent: '#4fa3a5',
     flavour: "Traders by the water. Everything's a bit damp, including the deals.",
-    does: 'Riverside traders — provisional South-Land node. Workers can be stationed here once scouted.',
+    does: 'Riverside traders.',
     map: { x: 63, y: 58 },
   },
 ];
@@ -416,10 +419,18 @@ export function warRoomHotspotCenter(id: WarRoomHotspotId): { x: number; y: numb
 // Base. TUNABLE.
 export const MAP_SURFACE_MIN_WIDTH_PX = 900;
 
-/** Scroll offset that puts Home Base (x 50% of the map) in the
-    middle of the visible window. Pure so the framing is testable. */
+/** Scroll offset that puts Home Base (x 50% of the map) near the
+    middle of the visible window — biased left so the pin nearest
+    the window edge is fully visible, not clipped (9 Dec 2026
+    mobile-format pass). Pure so the framing is testable. */
+// Left bias for the initial scroll (9 Dec 2026 mobile-format
+// pass): one pin radius plus a little, so Recruit (x 30%) is
+// fully visible at 320 px as well as 360 px — centring Home Base
+// exactly left it half-clipped at 360 px and hidden at 320 px.
+export const MAP_INITIAL_SCROLL_BIAS_PX = 42;
+
 export function mapInitialScrollLeft(scrollWidth: number, clientWidth: number): number {
-  return Math.max(0, (scrollWidth * HOME_BASE_MAP.x) / 100 - clientWidth / 2);
+  return Math.max(0, (scrollWidth * HOME_BASE_MAP.x) / 100 - clientWidth / 2 - MAP_INITIAL_SCROLL_BIAS_PX);
 }
 
 // FLOUR POUR SPEED (8 Dec 2026, Hamish: the pour was "way too

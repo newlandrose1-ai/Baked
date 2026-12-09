@@ -183,7 +183,9 @@ export default function GarageDoorTransition({ onDone, muted = false }: { onDone
           }}
         />
       </div>
-      <p style={{ position: 'absolute', bottom: '1rem', right: '1.25rem', margin: 0, color: '#f4efe6', opacity: 0.7, fontSize: '0.85rem' }}>
+      {/* 9 Dec 2026 mobile-format pass: was 1rem/1.25rem — inside
+          the home-indicator zone on phones with a bottom inset. */}
+      <p style={{ position: 'absolute', bottom: 'max(1rem, env(safe-area-inset-bottom))', right: 'max(1.25rem, env(safe-area-inset-right))', margin: 0, color: '#f4efe6', opacity: 0.85, fontSize: '0.85rem' }}>
         Tap to skip
       </p>
     </div>

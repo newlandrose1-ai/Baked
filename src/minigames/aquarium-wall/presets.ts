@@ -133,13 +133,6 @@ export const SHAPE_LABELS: Record<TankShape, string> = {
   'compact-rect': 'Compact Tank',
 };
 
-export const UPGRADE_TITLES: Record<TankUpgradeLevel, string> = {
-  0: 'Bare Glass',
-  1: 'Floor & Accent',
-  2: 'Centerpiece',
-  3: 'Full Character',
-};
-
 export const THEME_UPGRADE_STEPS: Record<
   DecorTheme,
   Record<TankUpgradeLevel, string>

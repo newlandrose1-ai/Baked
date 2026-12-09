@@ -208,7 +208,7 @@ export const TankCanvas: React.FC<TankCanvasProps> = ({
       aria-label={
         isExpanded
           ? undefined
-          : `${tank.name}, ${SHAPE_LABELS[tank.shape]}, ${tank.gallons} gallons, level ${tank.upgradeLevel} of 3 (${THEME_UPGRADE_STEPS[tank.decorTheme][tank.upgradeLevel]}). Click to inspect and upgrade.`
+          : `${tank.name}, ${tank.gallons} gallons, Lv ${tank.upgradeLevel}/3. Tap to inspect and upgrade.`
       }
       onKeyDown={
         isExpanded
@@ -339,10 +339,10 @@ export const TankCanvas: React.FC<TankCanvasProps> = ({
         {/* Hover tag on stack view only */}
         {!isExpanded && (
           <span
-            className={`pointer-events-none absolute right-1.5 top-1.5 border border-[#181311] px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums leading-none transition-opacity ${
+            className={`pointer-events-none absolute right-1.5 top-1.5 border border-[#181311] px-1.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums leading-none transition-opacity ${
               isSelected
                 ? 'bg-[#f4b942] text-[#181311] opacity-100'
-                : 'bg-[#1c1715]/90 text-[#efe7da] opacity-0 group-hover:opacity-100'
+                : 'bg-[#1c1715]/90 text-[#efe7da] opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'
             }`}
           >
             {tank.gallons}G · Lv{tank.upgradeLevel}

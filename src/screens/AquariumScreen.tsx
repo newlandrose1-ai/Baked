@@ -99,12 +99,6 @@ export default function AquariumScreen() {
           ← Back to the garage
         </button>
 
-        <h1 className="mt-2 font-display text-2xl font-bold text-[#fbe6cc]">Glass Palace</h1>
-        <p className="mt-1 text-sm text-[#d9c4a6]">
-          Eight tanks of glass and water. No orders here, no cost — a quiet corner of the
-          garage. Tap a tank to look closer; drag the water to splash it.
-        </p>
-
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -143,9 +137,6 @@ export default function AquariumScreen() {
           />
         </div>
 
-        <p className="mt-2 text-center text-xs text-[#cbb79b]">
-          The tanks are empty for now — no fish live here yet.
-        </p>
       </main>
     </div>
   );

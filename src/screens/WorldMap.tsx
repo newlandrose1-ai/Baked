@@ -28,7 +28,6 @@ import { useEffect } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { TerritoryMap } from "@/components/map/TerritoryMap";
 import { Hud } from "@/components/Hud";
-import { LOCATIONS } from "@/game/config";
 import { useStore } from "@/game/store";
 import { portraitUrls } from "@/lib/map/portraits";
 
@@ -52,7 +51,6 @@ export default function WorldMapScreen() {
       <header className="mb-3 flex items-end justify-between gap-4">
         <div className="min-w-0">
           <h1 className="font-display text-4xl font-bold tracking-wide text-paper sm:text-5xl">The Patch</h1>
-          <p className="text-sm text-muted-foreground">Gaz&apos;s turf board · territories &amp; bakeries</p>
           {/* SEPARATED 8 Dec 2026 (visual-consistency sweep): the
               two back links used to run together on one line
               ("← Back to the Garage ← Back to the Menu"). They are
@@ -66,7 +64,6 @@ export default function WorldMapScreen() {
             </Link>
           </div>
         </div>
-        <div className="plate hidden shrink-0 rounded-sm px-4 py-2 text-sm text-paper sm:block">District register · {LOCATIONS.length} locations</div>
       </header>
       <TerritoryMap initialNodeId={nodeId} />
       </main>

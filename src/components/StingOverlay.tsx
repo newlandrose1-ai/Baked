@@ -55,8 +55,15 @@ export default function StingOverlay({
   return (
     <div
       role="button"
+      tabIndex={0}
       aria-label={`Skip: ${alt}`}
       onClick={onDone}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onDone();
+        }
+      }}
       style={{
         position: 'fixed',
         inset: 0,
@@ -70,6 +77,22 @@ export default function StingOverlay({
         alt={alt}
         style={{ width: '100%', height: '100%', objectFit: 'contain' }}
       />
+      {/* 9 Dec 2026 mobile-format pass: there was no visible skip
+          cue at all — a player who didn't know to tap waited the
+          full 2 s. Same label + safe-area placement as Launch. */}
+      <p
+        style={{
+          position: 'absolute',
+          bottom: 'max(1rem, env(safe-area-inset-bottom))',
+          right: 'max(1.25rem, env(safe-area-inset-right))',
+          margin: 0,
+          color: '#f4efe6',
+          opacity: 0.85,
+          fontSize: '0.85rem',
+        }}
+      >
+        Tap to skip
+      </p>
     </div>
   );
 }

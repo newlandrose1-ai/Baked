@@ -167,7 +167,6 @@ function SealedCover({ resumeId, skill, onOpened }: CoverProps) {
     <div
       className={`hp-cover${opening ? ' is-opening' : ''}`}
       data-tier={skill}
-      aria-label="Sealed dossier cover. Pull string to open."
     >
       <div className="hp-cover-border" aria-hidden="true" />
       <div className="hp-cover-ribbon" aria-hidden="true" />
@@ -299,7 +298,6 @@ export const ResumeCard = forwardRef<HTMLElement, Props>(
           <span className="hp-label">Day rate</span>
           <span className="hp-price-wrap">
             <span className="hp-price">${resume.rate}</span>
-            <span className="hp-per">/day</span>
           </span>
         </div>
 

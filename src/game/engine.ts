@@ -198,9 +198,14 @@ export function scoutLocation(game: GameState, locationId: string): ActionResult
   // Hard Rubbish 01 (bible §8): scouting it finds the speaker for
   // Home Base — a one-time find, rigged on the garage from tonight.
   const foundSpeaker = loc.id === 'hard-rubbish-01' && !game.speakerFound;
+  // 9 Dec 2026 text sweep: the find is revealed only after the
+  // dig — never printed on the sheet beforehand. A blank note
+  // means the flash is just "Scouted {name}."
   const message = foundSpeaker
-    ? `Scouted ${loc.name}. Found: a speaker for Home Base — rigged on the garage, +$${SPEAKER_DAILY_BONUS} a day from tonight.`
-    : `Scouted ${loc.name}. ${loc.note}`;
+    ? `Found: a speaker. +$${SPEAKER_DAILY_BONUS}/day from tonight.`
+    : loc.note
+      ? `Scouted ${loc.name}. ${loc.note}`
+      : `Scouted ${loc.name}.`;
   return {
     ok: true,
     message,

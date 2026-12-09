@@ -1085,13 +1085,19 @@
 }
 
 /* ==================== SEATED AT GARAGE DESK SCENE ==================== */
+/* 9 Dec 2026 mobile-format pass: `overflow: hidden` removed the
+   scroll escape entirely — on a short phone, in landscape, or
+   with enlarged text the Keep/Toss buttons could sit below the
+   fold with no way to reach them. The horizontal lock stays
+   (swipe cards); vertical scrolling is restored. */
 .hp-scene {
   position: relative;
   min-height: 100dvh;
   width: 100%;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
   background: #191516;
 }
 /* The sticky Hud sits at the top of the scene (added 8 Dec 2026,

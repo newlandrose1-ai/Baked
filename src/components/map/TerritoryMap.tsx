@@ -81,19 +81,22 @@ function NodeCard({
           <NodeGlyph glyph={scouted ? loc.glyph : 'unknown'} className="h-8 w-8" />
         </span>
         <span className="min-w-0 flex-1 self-center">
+          {/* 9 Dec 2026 mobile-format pass: the name wraps cleanly
+              (min-w-0 + break-words) and the flavour gets two
+              lines instead of one truncated line. */}
           <span className="flex items-baseline gap-2">
-            <strong className="font-serif-baked text-lg leading-tight text-[#fbe6cc]">{loc.name}</strong>
+            <strong className="min-w-0 break-words font-serif-baked text-lg leading-tight text-[#fbe6cc]">{loc.name}</strong>
             {scouted && (
               <span
-                className={`shrink-0 rounded border px-1.5 py-0.5 font-serif-baked text-[11px] font-bold uppercase tracking-wide text-[#c0452f] ${justClaimed ? 'stamp-in' : ''}`}
+                className={`shrink-0 rounded border px-1.5 py-0.5 font-serif-baked text-xs font-bold uppercase tracking-wide text-[#c0452f] ${justClaimed ? 'stamp-in' : ''}`}
                 style={{ borderColor: '#c0452f', transform: 'rotate(-4deg)' }}
               >
                 Claimed
               </span>
             )}
           </span>
-          <span className="mt-0.5 block truncate text-sm italic text-[#d9c4a6]">
-            {scouted ? `“${loc.flavour}”` : 'Uncased turf — tap to case the joint.'}
+          <span className="mt-0.5 block text-sm italic text-[#d9c4a6] line-clamp-2">
+            {scouted ? (loc.flavour ? `“${loc.flavour}”` : '') : 'Uncased turf.'}
           </span>
           <span className="mt-1.5 flex flex-wrap gap-1.5">
             {regularsHere.map((id) => (
@@ -161,9 +164,6 @@ export function TerritoryMap({ initialNodeId }: { initialNodeId?: string | null 
       <p className="mt-3 text-sm text-[#d9c4a6]">
         {game.ap} AP left today · {game.scouted.length} of {LOCATIONS.length} claimed · patch standing {standing}%
       </p>
-      <p className="mt-0.5 text-xs text-[#cbb79b]">
-        Tap a place to case it. Scouting costs 2 AP and claims the turf. Regulars move among claimed places each night.
-      </p>
 
       <div className="mt-3">
         <ChecklistPanel game={game} />
@@ -172,7 +172,7 @@ export function TerritoryMap({ initialNodeId }: { initialNodeId?: string | null 
       {(['west', 'south'] as const).map((area) => (
         <div key={area} className="mt-5">
           <h2 className="mb-2 font-serif-baked text-xl font-bold text-[#fbe6cc]">
-            {area === 'west' ? "The West — Gaz's patch" : 'South-Land — provisional turf'}
+            {area === 'west' ? 'The West' : 'South-Land'}
           </h2>
           <ul className="space-y-2.5">
             {LOCATIONS.filter((l) => l.area === area).map((loc) => (
@@ -188,12 +188,6 @@ export function TerritoryMap({ initialNodeId }: { initialNodeId?: string | null 
         </div>
       ))}
 
-      <p className="mt-5 text-sm text-[#cbb79b]">
-        Northsbury and The Eastern Fields are locked until the Landmark Board is full — not in this slice.
-      </p>
-      <p className="mt-1 text-sm text-[#cbb79b]">
-        Claimed: {game.scouted.map((id) => LOCATIONS.find((l) => l.id === id)?.name ?? id).join(', ') || 'nothing yet. The patch is wide open.'}
-      </p>
 
       {selected && (
         <NodeSheet
