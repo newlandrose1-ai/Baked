@@ -599,3 +599,12 @@ First pass of the UX optimisation (spec: `docs/AUDIT-UX-2026-12-08.md`).
   or still too slow?). None of it has been watched on a real
   phone yet. The live Pages site is the route to a real check;
   this build has not been uploaded to gh-pages yet.
+
+## Continuous browser loop — 9 Dec 2026
+
+- Opened the forwarded Vite preview in the sandbox browser and confirmed the Garage, Day 1 state, Desk profile, and ledger.
+- Launched Wesley's order through the Flour Pouring route. Controlled pointer holds reached 481.6 g, inside the 462.5–537.5 g acceptance band.
+- Submitted the order and verified the live settlement: $18 earned, 481.6 g flour consumed, loyalty 0 → 8, and heat 1 → 2. The order became settled and was removed from the pending bake actions.
+- Returned to the Garage and verified the updated Hud: $68, 12.0 kg flour, 3 AP, and heat 2.
+- Clicked End Day 1 → Day 2 and verified the live transition: $80 after Leopold's $12 supply, fresh Day 2 orders, AP reset to 6, and heat 7 after the two missed-order penalties. The Last night summary and day-transition messages rendered.
+- No interaction was attempted from the minigame route to end the day; the only observed End Day control appeared after returning to `/garage`.

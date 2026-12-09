@@ -12,10 +12,12 @@ silently replaced or added; every conflict is recorded here and in
 
 **Verification:** `npm test` 109/109 pass, `npm run lint`
 (`tsc --noEmit`) is clean, and `npm run build` is clean apart from
-the existing >500 KB chunk warning. A live browser pass now covers
-launch, onboarding, garage, map, scouting, the location sheet and
-the Flour Pouring order handoff. The full day still needs one
-continuous browser run from order settlement through day transition.
+the existing >500 KB chunk warning. A live browser pass covers
+launch, onboarding, garage, map, scouting, the location sheet, the
+Desk profile, an in-band Wesley settlement, and the Day 1 → Day 2
+transition. The live settlement paid $18, consumed 481.6 g flour,
+raised Wesley to 8 loyalty, and raised heat from 1 to 2. Day 2
+started with fresh orders, AP reset to 6, cash at $80, and heat 7.
 
 **How to read the table:** PASS = the build meets the item as
 written. ADOPTED = the handover value was adopted in this audit
@@ -423,13 +425,11 @@ and **not** audited:
 
 ## What remains
 
-- **Live-browser check (needs the parent agent / Hamish):** the
-  war-room garage with the Rest button and heat in the Hud; the Desk
-  ledger rendering; the loyalty status on the map sheet; and the
-  §17.2/§19.9 pass-by-design claim that End Day cannot happen during
-  an unresolved sale/minigame (route separation). None of these were
-  verified in a browser in this audit — tests + build are the
-  evidence so far.
+- **Live-browser follow-up:** the Rest button, the loyalty status on
+  the map sheet, and a multi-day run beyond Day 2 remain to be
+  watched. The route-separated minigame flow was verified through a
+  real settlement, and End Day was reached only after returning to
+  the Garage.
 - **Playtest note:** reaching 30+ heat in normal play takes ~6 days
   of steady selling (net ~+5 heat/day with 3 sales). If Hamish wants
   heat pressure felt sooner, the numbers are all TUNABLE in
