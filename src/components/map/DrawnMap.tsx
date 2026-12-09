@@ -37,21 +37,24 @@ const REGULAR_META: Record<string, { name: string; initial: string }> = {
   nigel: { name: 'Nigel', initial: 'N' },
 };
 
-function RegularMarker({ regularId }: { regularId: string }) {
+function RegularMarker({ regularId, onOpen }: { regularId: string; onOpen: () => void }) {
   const meta = REGULAR_META[regularId] ?? { name: regularId, initial: '?' };
   const portrait = portraitUrls[regularId];
   return (
-    <span
-      className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-[#f6ead5] bg-[#241a12] text-[11px] font-bold text-[#f6ead5] shadow"
-      title={`${meta.name} is here`}
-      aria-label={`${meta.name} is here`}
+    <button
+      type="button"
+      className="flex h-10 min-w-10 items-center justify-center gap-1 rounded-full border-2 border-[#f6ead5] bg-[#241a12] px-1 text-[11px] font-bold text-[#f6ead5] shadow transition-transform hover:scale-110 focus-visible:scale-110"
+      title={`${meta.name} is here — tap to open this node`}
+      aria-label={`${meta.name} is here — tap to open this node`}
+      onClick={onOpen}
     >
       {portrait ? (
-        <img src={portrait} alt="" className="h-full w-full rounded-full object-cover" />
+        <img src={portrait} alt="" className="h-7 w-7 rounded-full object-cover" />
       ) : (
         meta.initial
       )}
-    </span>
+      <span className="sr-only">Regular token</span>
+    </button>
   );
 }
 
@@ -270,6 +273,12 @@ export function DrawnMap({
             const orderHere = game.orders.find(
               (o) => o.locationId === loc.id && o.status === 'pending',
             );
+            const dailyResource = loc.id === 'leopolds-bakery' && scouted
+              ? `+$12 daily`
+              : loc.id === 'hard-rubbish-01' && game.speakerFound
+                ? `+$3 daily`
+                : null;
+            const regularNames = regularsHere.map((id) => REGULAR_META[id]?.name ?? id);
             const selected = selectedId === loc.id;
             const areaDimmed = Boolean(hoverArea && hoverArea !== loc.area);
             const focusDimmed = Boolean(focusArea && focusArea !== loc.area);
@@ -285,8 +294,8 @@ export function DrawnMap({
                     uiSfx.select();
                     onOpen(loc.id);
                   }}
-                  aria-label={`${loc.name} — ${scouted ? 'claimed turf' : 'uncased turf'}`}
-                  className={`relative flex h-11 w-11 items-center justify-center rounded-full border-2 shadow-lg transition-transform hover:scale-110 ${
+                  aria-label={`${loc.name} — ${scouted ? 'claimed turf' : 'uncased turf'}${dailyResource ? `, ${dailyResource} at daily refresh` : ''}${regularNames.length ? `, regulars here: ${regularNames.join(', ')}` : ''}`}
+                  className={`relative flex h-14 w-14 items-center justify-center rounded-full border-2 shadow-lg transition-transform hover:scale-110 ${
                     selected ? 'ring-2 ring-white ring-offset-2 ring-offset-black/50' : ''
                   }`}
                   style={{
@@ -298,7 +307,7 @@ export function DrawnMap({
                   <NodeGlyph glyph={scouted ? loc.glyph : 'unknown'} className="h-6 w-6" />
                   {orderHere && (
                     <span
-                      className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#e8a33d] px-1 text-[11px] font-bold text-[#241914]"
+                      className="absolute -right-2 -top-2 flex min-h-6 min-w-6 items-center justify-center rounded-full border border-[#241914] bg-[#e8a33d] px-1 text-[11px] font-bold text-[#241914]"
                       aria-label={`Order here: ${orderHere.targetWeight} grams`}
                     >
                       !
@@ -306,24 +315,36 @@ export function DrawnMap({
                   )}
                   {workersHere.length > 0 && (
                     <span
-                      className="absolute -bottom-1 -left-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#2f4a2c] px-1 text-[11px] font-bold text-[#e3f5dd]"
+                      className="absolute -bottom-2 -left-2 flex min-h-6 min-w-6 items-center justify-center rounded-full border border-[#241914] bg-[#2f4a2c] px-1 text-[11px] font-bold text-[#e3f5dd]"
                       aria-label={`${workersHere.length} worker${workersHere.length === 1 ? '' : 's'} stationed here`}
                     >
                       {workersHere.length}W
                     </span>
                   )}
                 </button>
-                {(scouted || regularsHere.length > 0) && (
-                  <span className="pointer-events-none absolute left-1/2 top-full mt-1 flex -translate-x-1/2 flex-col items-center gap-0.5">
-                    {scouted && (
+                {(scouted || regularsHere.length > 0 || focusArea || dailyResource) && (
+                  <span className="absolute left-1/2 top-full z-10 mt-1 flex -translate-x-1/2 flex-col items-center gap-1">
+                    {(scouted || focusArea) && (
                       <span className="whitespace-nowrap rounded bg-black/75 px-1.5 py-0.5 text-[11px] font-bold text-[#f6ead5]">
                         {loc.name}
                       </span>
                     )}
+                    {dailyResource && (
+                      <span className="whitespace-nowrap rounded-full border border-[#e8a33d]/70 bg-[#241a12]/95 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-[#f6d18c]">
+                        Tap node · {dailyResource}
+                      </span>
+                    )}
                     {regularsHere.length > 0 && (
-                      <span className="flex -space-x-1.5">
+                      <span className="pointer-events-auto flex flex-wrap justify-center gap-1 rounded-full bg-black/55 p-0.5">
                         {regularsHere.map((id) => (
-                          <RegularMarker key={id} regularId={id} />
+                          <RegularMarker
+                            key={id}
+                            regularId={id}
+                            onOpen={() => {
+                              uiSfx.select();
+                              onOpen(loc.id);
+                            }}
+                          />
                         ))}
                       </span>
                     )}
