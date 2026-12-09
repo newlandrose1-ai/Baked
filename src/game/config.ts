@@ -514,9 +514,9 @@ export const POUR_START_RATE_G_PER_S = 60;
 export const POUR_RAMP_DOUBLING_MS = 800;
 export const POUR_MAX_RATE_G_PER_S = 600;
 
-// PAGE-TRANSITION STINGS (9 Dec 2026, Hamish: ~2 s anime
+// PAGE-TRANSITION STINGS (9 Dec 2026, tuned 9 Dec 2026: fast anime
 // transitions between pages — a character going all-out on a
-// mundane thing, exaggerated, like a shonen action beat).
+// mundane thing, but never holding up play).
 // The player is StingOverlay.tsx; App.tsx shows the sting for
 // the route being arrived at, on top of the newly mounted screen.
 // The new screen mounts immediately underneath — the sting never
@@ -525,7 +525,7 @@ export const POUR_MAX_RATE_G_PER_S = 600;
 // under prefers-reduced-motion. TUNABLE: duration only; the
 // mapping itself is the approved list (docs/OPEN-QUESTIONS.md
 // #15, resolved 9 Dec 2026). Swap entries here, not in screens.
-export const STING_DURATION_MS = 2000;
+export const STING_DURATION_MS = 420;
 
 /** One entry of the route → sting map. `image` is a public-dir path (resolved through asset() at render time). */
 export interface RouteSting {

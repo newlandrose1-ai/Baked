@@ -35,10 +35,11 @@ const STEPS = ['video', 'ext', 'logo'] as const;
 type Step = (typeof STEPS)[number];
 
 // Auto-advance time per still step (ms). The video step runs on the
-// video itself (6 s).
+// video itself (6 s). Still cards are deliberately brief so launch
+// hands control to the player quickly.
 const STEP_MS: Record<Exclude<Step, 'video'>, number> = {
-  ext: 2200,
-  logo: 2500,
+  ext: 900,
+  logo: 1000,
 };
 
 const STILL_SRC: Record<Exclude<Step, 'video'>, { src: string; alt: string }> = {

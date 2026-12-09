@@ -391,9 +391,9 @@
    frame shudders briefly as the door breaks free. All of it is
    off under reduced motion (see the media query below, and the
    component itself skips straight through). */
-.door-lift { animation: baked-door-lift 1.5s cubic-bezier(0.5, 0, 0.85, 0.36) forwards; }
+.door-lift { animation: baked-door-lift 0.9s cubic-bezier(0.5, 0, 0.85, 0.36) forwards; will-change: transform; }
 @keyframes baked-door-lift { from { transform: translateY(0); } to { transform: translateY(-102%); } }
-.door-light { animation: baked-door-light 1.5s ease-out both; }
+.door-light { animation: baked-door-light 0.9s ease-out both; will-change: filter; }
 @keyframes baked-door-light { from { filter: brightness(0.62); } to { filter: brightness(1); } }
 .door-shake { animation: baked-door-shake 0.3s linear both; }
 @keyframes baked-door-shake {

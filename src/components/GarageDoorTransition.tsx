@@ -23,7 +23,7 @@ import { asset } from '../lib/asset.ts';
  *   rumble (Web Audio, no files) while it lifts — a clunk, the
  *   scrape of the door, and a soft thud as it seats at the top.
  *
- * Behaviour: plays the 1.5 s lift, then calls onDone (~1.7 s
+ * Behaviour: plays the 0.9 s lift, then calls onDone (~1.05 s
  * total). Tap/click, Enter/Space or Escape skips straight to
  * onDone. Under prefers-reduced-motion it calls onDone at once
  * with no animation and no sound. Pass muted when the player has
@@ -42,7 +42,7 @@ export default function GarageDoorTransition({ onDone, muted = false }: { onDone
       finish();
       return;
     }
-    const t = window.setTimeout(finish, 1700);
+    const t = window.setTimeout(finish, 1050);
     return () => window.clearTimeout(t);
     // finish is stable by ref; onDone is a stable nav callback.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -112,9 +112,9 @@ export default function GarageDoorTransition({ onDone, muted = false }: { onDone
 
       const t0 = ctx.currentTime + 0.02;
       tone(t0, 130, 48, 0.16, 0.55); // the clunk as the door breaks free
-      rumble(t0 + 0.05, 1.35, 260, 0.22); // low roller rumble
-      rumble(t0 + 0.05, 1.35, 950, 0.06); // the scrape of the slats
-      tone(t0 + 1.45, 95, 42, 0.2, 0.4); // soft thud as it seats at the top
+      rumble(t0 + 0.05, 0.78, 260, 0.22); // low roller rumble
+      rumble(t0 + 0.05, 0.78, 950, 0.06); // the scrape of the slats
+      tone(t0 + 0.84, 95, 42, 0.16, 0.4); // soft thud as it seats at the top
     } catch {
       // No audio — the visual still carries the transition.
     }

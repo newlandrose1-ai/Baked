@@ -24,8 +24,9 @@ const APP_ROUTES = [
   '/minigames/flour', '/minigames/salt', '/minigames/hiring',
 ];
 
-test('sting duration is 2 seconds', () => {
-  assert.equal(STING_DURATION_MS, 2000);
+test('sting duration stays under half a second for fast screen changes', () => {
+  assert.equal(STING_DURATION_MS, 420);
+  assert.ok(STING_DURATION_MS < 500);
 });
 
 test('route → sting mapping', () => {
