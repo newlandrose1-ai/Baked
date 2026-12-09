@@ -21,9 +21,6 @@ import { defineConfig } from 'vite';
 // which joins import.meta.env.BASE_URL. See docs/ARCHITECTURE.md.
 export default defineConfig({
   base: './',
-  server: {
-    allowedHosts: ['3000-isqd5ulhr1u8n5uzicnew-0da5511c.sg1.manus.computer'],
-  },
   plugins: [react(), tailwindcss()],
   // The sandbox exposes the dev server through a per-port forwarded
   // subdomain. Keep the allow-list scoped to that host family so the
