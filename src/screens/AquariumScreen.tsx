@@ -87,7 +87,7 @@ export default function AquariumScreen() {
   if (!game) return null;
 
   return (
-    <div className="pixel-bg relative min-h-dvh overflow-x-clip text-[#f6ead5]" data-testid="aquarium">
+    <div className="pixel-bg screen-frame relative overflow-x-clip text-[#e8e6e3]" data-testid="aquarium">
       <Hud game={game} />
       <main className="relative mx-auto w-full max-w-md px-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 lg:max-w-lg">
         <button

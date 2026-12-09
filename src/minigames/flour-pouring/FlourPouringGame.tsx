@@ -351,7 +351,7 @@ export default function FlourPouringGame() {
     displayedWeight >= band.minWeight && displayedWeight <= band.maxWeight;
 
   return (
-    <div className="min-h-dvh bakery-worktop flex flex-col text-[#f3e4cd]">
+    <div className="screen-frame bakery-worktop flex flex-col text-[#e8e6e3]">
       <Hud game={game} />
 
       {/* Header — the shared game-screen header: title, order (or

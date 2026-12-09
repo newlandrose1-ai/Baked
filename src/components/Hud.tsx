@@ -23,21 +23,19 @@ export function Hud({ game }: { game: GameState }) {
       data-testid="hud"
       style={{
         display: 'flex',
-        // 9 Dec 2026 mobile-format pass: the 1rem gaps pushed the
-        // 7 stats + name + Menu link to 3 wrapped rows (~120 px)
-        // at 360 px. Tighter gaps let the 6 stats fit one row and
-        // the name + Menu take a second, predictable row.
-        gap: '0.5rem',
-        flexWrap: 'wrap',
-        padding: '0.5rem 0.75rem',
+        gap: '0.4rem',
+        flexWrap: 'nowrap',
+        padding: '0.35rem 0.6rem',
         // FIXED 8 Dec 2026 (mobile audit): this is a TOP sticky bar,
         // so it needs the top safe-area inset (notch), not the bottom
         // one — the old paddingBottom left it under the notch on
         // phones with a camera cutout.
         paddingTop: 'max(0.5rem, env(safe-area-inset-top))',
-        fontSize: '0.85rem',
-        color: '#f6ead5',
-        background: 'rgba(13, 7, 4, 0.92)',
+        fontSize: '0.68rem',
+        color: '#E8E6E3',
+        background: 'rgba(42, 42, 44, 0.94)',
+        borderBottom: '1px solid #4A4A4C',
+        overflow: 'hidden',
         position: 'sticky',
         top: 0,
         zIndex: 20,
@@ -70,7 +68,7 @@ export function Hud({ game }: { game: GameState }) {
           row (9 Dec 2026 mobile-format pass). */}
       <span
         style={{
-          flex: '1 1 auto',
+          flex: '1 1 5rem',
           minWidth: 0,
           overflow: 'hidden',
           textOverflow: 'ellipsis',
@@ -84,7 +82,7 @@ export function Hud({ game }: { game: GameState }) {
           Menu from every game screen. Now a real 44×44 target. */}
       <Link
         to="/"
-        className="ml-auto inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-3 text-center text-[#e8a33d] underline decoration-dotted underline-offset-4"
+        className="ml-auto inline-flex min-h-[32px] min-w-[32px] shrink-0 items-center justify-center px-1 text-center text-[#E8A04A] underline decoration-dotted underline-offset-4"
       >
         Menu
       </Link>

@@ -176,7 +176,7 @@ export default function MenuScreen() {
   };
 
   return (
-    <main ref={mainRef} className="relative min-h-dvh overflow-hidden bg-black text-[#f6ead5]">
+    <main ref={mainRef} className="screen-frame relative overflow-hidden bg-[#1C1C1E] text-[#E8E6E3]">
       {/* The closed garage door — the whole screen is the way in. */}
       <button
         type="button"

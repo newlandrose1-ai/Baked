@@ -271,7 +271,7 @@ export default function HiringPileGame({
   const a4StoredCount = Math.min(5, kept.length);
 
   return (
-    <div className="hp-scene">
+    <div className="hp-scene screen-frame">
       <Hud game={game} />
       {/* Upper garage room visible over the back edge of the desk.
           The backdrop image is set here (not in hiring-pile.css) so

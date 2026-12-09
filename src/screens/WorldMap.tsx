@@ -45,7 +45,7 @@ export default function WorldMapScreen() {
   }, []);
 
   return (
-    <div className="pixel-bg min-h-dvh overflow-x-clip text-[#f6ead5]">
+    <div className="pixel-bg screen-frame overflow-x-clip text-[#e8e6e3]">
       {game && <Hud game={game} />}
       <main className="mx-auto min-h-screen w-full max-w-3xl px-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-4 sm:px-6 sm:py-8">
       <header className="mb-3 flex items-end justify-between gap-4">

@@ -173,7 +173,7 @@ export default function GarageScreen() {
   ) : null;
 
   return (
-    <div className="pixel-bg relative flex min-h-dvh flex-col overflow-x-clip text-[#f6ead5]" data-testid="garage">
+    <div className="pixel-bg screen-frame relative flex flex-col overflow-x-clip text-[#e8e6e3]" data-testid="garage">
       {/* The old "Gaz's Garage" header is gone (8 Dec 2026, garage
           tabs pass): it duplicated the Hud (Day + bakery name) and
           cost ~100 px on every tab. The Hud is the header now. */}

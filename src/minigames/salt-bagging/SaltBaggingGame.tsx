@@ -695,7 +695,7 @@ export default function SaltBaggingGame() {
     : '';
 
   return (
-    <div className="min-h-dvh bakery-worktop text-[#f3e4cd] flex flex-col">
+    <div className="screen-frame bakery-worktop text-[#e8e6e3] flex flex-col">
       <Hud game={game} />
       {/* Minimal Status Top Bar — the Hud above is the game's
           header (day/cash/salt/flour/AP); this row is the bench's
