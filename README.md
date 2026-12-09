@@ -18,8 +18,8 @@ and the disagreement goes in `docs/OPEN-QUESTIONS.md` — don't silently
 
 This repo was assembled on 8 Dec 2026 from pieces that arrived separately,
 then audited the same day for vertical-slice playability
-(`docs/AUDIT.md`). It is now a **playable vertical slice in code,
-not yet watched in a browser**:
+(`docs/AUDIT.md`). It is now a **playable vertical slice with a
+live browser pass**:
 
 - The day loop is real: one order per starting regular per day,
   minigames that settle through a single settlement owner
@@ -42,11 +42,12 @@ not yet watched in a browser**:
 - Remaining stubs are portraits for Tony/Nigel. The garage cat
   animal is still a missing file (the tip button is a drawn
   placeholder silhouette); menu art is now the garage exterior.
-- Verified from this repo on 8 Dec 2026: `npm run lint` passes,
-  all 61 tests pass (27 Salt Bagging + 34 engine), `npm run build`
-  passes. The dev server has not yet been opened in a browser, so
-  the full day has not been played through visually. See
-  `docs/VERIFICATION.md` for the full picture.
+- Verified from this repo on 9 Dec 2026: `npm run lint` passes,
+  all 109 tests pass, and `npm run build` passes. The live browser
+  pass covered launch, onboarding, garage, map, scouting, the
+  location sheet and the Flour Pouring order handoff. Vite's dev
+  preview now accepts the sandbox forwarding host used for that
+  pass. See `docs/VERIFICATION.md` for the full picture.
 
 ## Quickstart
 
@@ -54,7 +55,7 @@ not yet watched in a browser**:
 npm install
 npm run dev      # http://localhost:3000
 npm run lint     # tsc --noEmit
-npm run test     # 61 tests: engine + Salt Bagging (node:test via tsx)
+npm run test     # 109 tests: engine + minigames (node:test via tsx)
 npm run build    # tsc --noEmit && vite build
 ```
 

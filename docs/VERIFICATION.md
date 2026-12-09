@@ -65,9 +65,11 @@ file or in the commit message — don't just say "it works".
 - `npm run build` — **passes** (`vite build`, 1712 modules, ~408 KB JS).
   One Vite warning fixed along the way: `__dirname` in vite.config.ts
   replaced with `import.meta.dirname`.
-- `npm run dev` — **not yet run in a browser.** Routes render
-  according to the build only; open each route and check it visually
-  before calling any screen "working".
+- `npm run dev` — **opened in a live browser on 9 Dec 2026.** The
+  pass covered the launch sequence, title screen, garage onboarding,
+  map, scouting, the location sheet and the Flour Pouring order
+  handoff. Vite's forwarded-host validation was fixed in
+  `vite.config.ts` so the sandbox preview could load.
 
 ## Vertical-slice audit — verified 8 Dec 2026
 
@@ -82,9 +84,9 @@ See `docs/AUDIT.md` for the full list. Verified in this pass:
   One salt test asserted the old band edges and was updated.
 - The minigames settle through the engine in order mode
   (`?order=<id>`); practice mode (no order) still works standalone.
-- Still NOT browser-verified: the full day has not been played
-  through in a browser. The logic is tested; the screens are not
-  yet watched.
+- The full day is not yet browser-verified end to end. The live pass
+  reached the first order minigame and confirmed the route handoff;
+  automated tests cover settlement and the multi-day loop.
 
 ## Art — verified 8 Dec 2026
 

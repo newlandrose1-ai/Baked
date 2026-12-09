@@ -25,6 +25,13 @@ export default defineConfig({
     allowedHosts: ['3000-isqd5ulhr1u8n5uzicnew-0da5511c.sg1.manus.computer'],
   },
   plugins: [react(), tailwindcss()],
+  // The sandbox exposes the dev server through a per-port forwarded
+  // subdomain. Keep the allow-list scoped to that host family so the
+  // live vertical-slice playtest works without opening Vite to every
+  // arbitrary Host header.
+  server: {
+    allowedHosts: ['.manus.computer'],
+  },
   resolve: {
     alias: {
       '@': path.resolve(import.meta.dirname, './src'),

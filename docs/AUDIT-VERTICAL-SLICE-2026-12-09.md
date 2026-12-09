@@ -10,11 +10,12 @@ clearly better / required for a functional slice. Nothing was
 silently replaced or added; every conflict is recorded here and in
 `OPEN-QUESTIONS.md`.
 
-**Verification:** `npm test` 108/108 pass (91 baseline + 17 new),
-`npm run lint` (`tsc --noEmit`) clean, `npm run build` clean
-(pre-existing >500 KB chunk warning, already recorded as a follow-up).
-Tests are the runtime evidence — static inspection alone was not
-treated as verification.
+**Verification:** `npm test` 109/109 pass, `npm run lint`
+(`tsc --noEmit`) is clean, and `npm run build` is clean apart from
+the existing >500 KB chunk warning. A live browser pass now covers
+launch, onboarding, garage, map, scouting, the location sheet and
+the Flour Pouring order handoff. The full day still needs one
+continuous browser run from order settlement through day transition.
 
 **How to read the table:** PASS = the build meets the item as
 written. ADOPTED = the handover value was adopted in this audit
