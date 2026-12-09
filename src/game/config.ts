@@ -151,6 +151,9 @@ export const LEOPOLD_DAILY_SUPPLY = 12; // TUNABLE, $/day once scouted
 export const SHIFT_AP_COST = 2; // AP per shift
 export const SHIFTS_PER_DAY = 1; // shifts allowed per in-game day
 export const SHIFT_DURATION_MS = 20_000; // 20-second shift
+// Workbench prep timer: presentation state only; settlement remains in the
+// flour/salt minigame and the game engine.
+export const BAKE_TIMER_MS = 8_000;
 export const PILE_START = 7; // resumes in the folder on day 1
 export const PILE_DAILY_MIN = 3; // new resumes each morning
 export const PILE_DAILY_MAX = 5;

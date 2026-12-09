@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import * as C from '../game/config.ts';
 import { loyaltyStatus } from '../game/rules.ts';
@@ -10,9 +10,8 @@ import type { GameState, Order } from '../game/store.ts';
  * Each one is a view over state and engine calls that already
  * exist: buying reuses engine.buySalt / buyFlour (0 AP, caps and
  * prices are TUNABLEs in config.ts — nothing is re-implemented
- * here), and baking navigates to the minigame that already
- * settles the order. No panel invents a system: the Rubbish panel
- * lists only the speaker, the one find that exists.
+ * here). The Oven adds only a presentation timer before navigating
+ * to the minigame; settlement still belongs to the engine.
  */
 
 type BuyResult = { ok: boolean; text: string };
@@ -103,26 +102,113 @@ export function WholesalerPanel({
 export function OvenPanel({ orders }: { orders: Order[] }) {
   const nav = useNavigate();
   const pending = orders.filter((o) => o.status === 'pending');
+  const [activeBakes, setActiveBakes] = useState<Record<string, { startedAt: number; durationMs: number }>>(() => {
+    try {
+      const raw = window.sessionStorage.getItem('baked-active-bakes-v1');
+      if (!raw) return {};
+      const parsed = JSON.parse(raw) as Record<string, { startedAt?: unknown; durationMs?: unknown }>;
+      return Object.fromEntries(
+        Object.entries(parsed).filter(([, value]) =>
+          typeof value?.startedAt === 'number' && Number.isFinite(value.startedAt) &&
+          typeof value?.durationMs === 'number' && Number.isFinite(value.durationMs) && value.durationMs > 0
+        ),
+      ) as Record<string, { startedAt: number; durationMs: number }>;
+    } catch {
+      return {};
+    }
+  });
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    try {
+      window.sessionStorage.setItem('baked-active-bakes-v1', JSON.stringify(activeBakes));
+    } catch {
+      // A storage failure must not interrupt baking.
+    }
+  }, [activeBakes]);
+
+  useEffect(() => {
+    if (Object.keys(activeBakes).length === 0) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 250);
+    return () => window.clearInterval(timer);
+  }, [activeBakes]);
+
+  // Settled/rejected orders are no longer active, so remove any stale timer
+  // when the panel receives the updated store after a minigame return.
+  useEffect(() => {
+    const pendingIds = new Set(pending.map((order) => order.id));
+    setActiveBakes((current) => {
+      const next = Object.fromEntries(Object.entries(current).filter(([id]) => pendingIds.has(id)));
+      return Object.keys(next).length === Object.keys(current).length ? current : next;
+    });
+  }, [pending]);
+
+  const startBake = (orderId: string) => {
+    setActiveBakes((current) => ({
+      ...current,
+      [orderId]: { startedAt: Date.now(), durationMs: C.BAKE_TIMER_MS },
+    }));
+    setNow(Date.now());
+  };
+
+  const cancelBake = (orderId: string) => {
+    setActiveBakes((current) => {
+      const next = { ...current };
+      delete next[orderId];
+      return next;
+    });
+  };
+
+  const openMinigame = (order: Order) => {
+    nav(order.kind === 'flour' ? `/minigames/flour?order=${order.id}` : `/minigames/salt?order=${order.id}`);
+  };
+
   return (
     <div>
       {pending.length === 0 && (
         <p className="mt-3 text-sm text-[#d9c4a6]">No orders waiting.</p>
       )}
       <ul className="mt-3 space-y-2">
-        {pending.map((o) => (
-          <li key={o.id} className="rounded-lg border border-[#4c3420] bg-black/35 p-2.5">
+        {pending.map((o) => {
+          const active = activeBakes[o.id];
+          const elapsed = active ? Math.max(0, now - active.startedAt) : 0;
+          const remaining = active ? Math.max(0, active.durationMs - elapsed) : 0;
+          const ready = Boolean(active && remaining === 0);
+          const progress = active
+            ? Math.min(100, Math.round((elapsed / active.durationMs) * 100))
+            : 0;
+          return (
+          <li key={o.id} className="rounded-lg border border-[#4c3420] bg-black/35 p-2.5" data-testid={`workbench-order-${o.id}`}>
             <p className="text-sm">
               <strong>{o.customerName}</strong> · {o.targetWeight} g {o.kind === 'flour' ? 'loaf' : 'salt bag'} · ${o.price} · {o.locationName}
             </p>
-            <button
-              type="button"
-              onClick={() => nav(o.kind === 'flour' ? `/minigames/flour?order=${o.id}` : `/minigames/salt?order=${o.id}`)}
-              className="btn-primary mt-2 min-h-[44px] px-4"
-            >
-              Bake it
-            </button>
+            {!active && (
+              <button type="button" onClick={() => startBake(o.id)} className="btn-primary mt-2 min-h-[48px] px-4" data-testid={`workbench-start-${o.id}`}>
+                Start baking · {C.BAKE_TIMER_MS / 1000}s
+              </button>
+            )}
+            {active && (
+              <div className="mt-2" data-testid={`workbench-timer-${o.id}`}>
+                <div className="flex items-center justify-between text-xs text-[#a8a6a3]" role="timer" aria-live="polite" aria-atomic="true">
+                  <span>{ready ? 'Bake ready' : 'Baking…'}</span>
+                  <span className="font-mono tabular-nums">{ready ? '00:00' : `${Math.ceil(remaining / 1000)}s`}</span>
+                </div>
+                <div className="mt-1 h-2 overflow-hidden rounded-full border border-[#4a4a4c] bg-[#202023]" aria-label={`${progress}% baked`} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
+                  <div className="h-full rounded-full bg-[#e8a04a] transition-[width] duration-200" style={{ width: `${progress}%` }} />
+                </div>
+                <div className="mt-2 flex items-center gap-2">
+                  <button type="button" onClick={() => openMinigame(o)} disabled={!ready} className="btn-primary min-h-[48px] flex-1 px-4 disabled:cursor-not-allowed disabled:opacity-45" data-testid={`workbench-complete-${o.id}`}>
+                    {ready ? 'Complete bake' : 'In the oven'}
+                  </button>
+                  <button type="button" onClick={() => cancelBake(o.id)} className="btn-ghost min-h-[48px] px-3 text-sm" data-testid={`workbench-cancel-${o.id}`}>
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
           </li>
-        ))}
+          );
+        })}
       </ul>
     </div>
   );
