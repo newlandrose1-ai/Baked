@@ -146,6 +146,7 @@ export function TerritoryMap({ initialNodeId }: { initialNodeId?: string | null 
     LOCATIONS.find((location) => location.id === initialNodeId)?.area ?? null,
   );
   const [justClaimed, setJustClaimed] = useState<string | null>(null);
+  const [registerOpen, setRegisterOpen] = useState(Boolean(initialNodeId));
   const claimTimer = useRef<number | null>(null);
 
   // The claimed-stamp animation plays once, then settles.
@@ -169,32 +170,42 @@ export function TerritoryMap({ initialNodeId }: { initialNodeId?: string | null 
   return (
     <section data-testid="territory-map">
       <DrawnMap game={game} selectedId={selectedId} onOpen={setSelectedId} focusArea={focusArea} onFocusArea={setFocusArea} />
-      <p className="mt-3 text-sm text-[#d9c4a6]">
-        {game.ap} AP left today · {game.scouted.length} of {LOCATIONS.length} claimed · patch standing {standing}%
+      <p className="mt-2 rounded-lg border border-[#4c3420] bg-[#1d130c]/75 px-3 py-2 text-xs text-[#d9c4a6]">
+        <span className="font-mono text-[#f6ead5]">{game.ap} AP</span> today · <span className="font-mono text-[#f6ead5]">{game.scouted.length}/{LOCATIONS.length}</span> claimed · standing <span className="font-mono text-[#e8a33d]">{standing}%</span>
       </p>
 
-      <div className="mt-3">
-        <ChecklistPanel game={game} />
-      </div>
-
-      {(focusArea ? [focusArea] : (['west', 'south'] as const)).map((area) => (
-        <div key={area} className="mt-5">
-          <h2 className="mb-2 font-serif-baked text-xl font-bold text-[#fbe6cc]">
-            {focusArea ? `${area === 'west' ? 'The West' : 'South-Land'} · all locations` : area === 'west' ? 'The West' : 'South-Land'}
-          </h2>
-          <ul className="space-y-2.5">
-            {LOCATIONS.filter((l) => l.area === area).map((loc) => (
-              <NodeCard
-                key={loc.id}
-                loc={loc}
-                game={game}
-                justClaimed={justClaimed === loc.id}
-                onOpen={setSelectedId}
-              />
-            ))}
-          </ul>
+      <details className="map-register mt-2" open={registerOpen} onToggle={(event) => setRegisterOpen(event.currentTarget.open)}>
+        <summary className="map-register__summary">
+          <span>
+            <strong>Location register</strong>
+            <span className="map-register__hint">cards, checklist, and node actions</span>
+          </span>
+          <span className="map-register__count">{LOCATIONS.length} nodes</span>
+        </summary>
+        <div className="mt-2">
+          <ChecklistPanel game={game} />
         </div>
-      ))}
+
+        {(focusArea ? [focusArea] : (['west', 'south'] as const)).map((area) => (
+          <div key={area} className="mt-4">
+            <h2 className="mb-2 flex items-center justify-between font-serif-baked text-lg font-bold text-[#fbe6cc]">
+              <span>{focusArea ? `${area === 'west' ? 'The West' : 'South-Land'} · all locations` : area === 'west' ? 'The West' : 'South-Land'}</span>
+              <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#a8a6a3]">{LOCATIONS.filter((l) => l.area === area).length} nodes</span>
+            </h2>
+            <ul className="space-y-2.5">
+              {LOCATIONS.filter((l) => l.area === area).map((loc) => (
+                <NodeCard
+                  key={loc.id}
+                  loc={loc}
+                  game={game}
+                  justClaimed={justClaimed === loc.id}
+                  onOpen={setSelectedId}
+                />
+              ))}
+            </ul>
+          </div>
+        ))}
+      </details>
 
 
       {selected && (

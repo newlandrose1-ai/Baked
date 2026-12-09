@@ -986,3 +986,70 @@
 .map-node--hiring { border-radius: 0.75rem; box-shadow: 0 0 0 2px rgba(155, 126, 196, 0.14), 0 8px 14px rgba(0, 0, 0, 0.38); }
 .map-node--landmark { box-shadow: 0 0 0 2px rgba(111, 168, 160, 0.14), 0 8px 14px rgba(0, 0, 0, 0.38); }
 .map-node--ambient { opacity: 0.88; }
+
+/* World Map mobile shell: the browser page stays still while the map
+   and its deliberate register drawer own their scrolling. */
+.map-screen-scroll {
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(232, 160, 74, 0.48) transparent;
+  -webkit-overflow-scrolling: touch;
+}
+.map-overview-window {
+  touch-action: pan-x;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  will-change: scroll-position;
+}
+.map-overview-window::-webkit-scrollbar,
+.map-scroll-window::-webkit-scrollbar { display: none; }
+.map-scroll-window {
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  will-change: scroll-position;
+}
+.map-neighbourhood-control {
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+.map-neighbourhood-control:active { transform: translateY(1px) scale(0.985); }
+.map-register {
+  border: 1px solid rgba(76, 52, 32, 0.9);
+  border-radius: 0.8rem;
+  background: rgba(29, 19, 12, 0.42);
+}
+.map-register__summary {
+  display: flex;
+  min-height: 48px;
+  cursor: pointer;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.55rem 0.75rem;
+  color: #f6ead5;
+  list-style: none;
+}
+.map-register__summary::-webkit-details-marker { display: none; }
+.map-register__summary::after {
+  content: '＋';
+  color: #e8a33d;
+  font-size: 1.15rem;
+  line-height: 1;
+}
+.map-register[open] .map-register__summary::after { content: '−'; }
+.map-register__hint {
+  display: block;
+  margin-top: 0.1rem;
+  color: #a8a6a3;
+  font-size: 0.68rem;
+  font-weight: 400;
+}
+.map-register__count {
+  color: #cbb79b;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.map-register > :not(summary) { padding-inline: 0.5rem; }

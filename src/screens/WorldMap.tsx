@@ -45,10 +45,10 @@ export default function WorldMapScreen() {
   }, []);
 
   return (
-    <div className="pixel-bg screen-frame overflow-x-clip text-[#e8e6e3]">
+    <div className="pixel-bg screen-frame flex flex-col overflow-hidden text-[#e8e6e3]">
       {game && <Hud game={game} />}
-      <main className="mx-auto min-h-screen w-full max-w-3xl px-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-4 sm:px-6 sm:py-8">
-      <header className="mb-3 flex items-end justify-between gap-4">
+      <main className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 sm:px-6 sm:py-5">
+      <header className="mb-2 flex shrink-0 items-end justify-between gap-4">
         <div className="min-w-0">
           <h1 className="font-display text-4xl font-bold tracking-wide text-paper sm:text-5xl">The Patch</h1>
           {/* SEPARATED 8 Dec 2026 (visual-consistency sweep): the
@@ -65,7 +65,9 @@ export default function WorldMapScreen() {
           </div>
         </div>
       </header>
-      <TerritoryMap initialNodeId={nodeId} />
+      <div className="map-screen-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain pb-3">
+        <TerritoryMap initialNodeId={nodeId} />
+      </div>
       </main>
     </div>
   );
