@@ -162,7 +162,16 @@ export const PILE_DAILY_MAX = 5;
 // Stationed workers produce resources at the day transition, based
 // on skill; the day rate is their wage. Output is money for now —
 // the bible's "products supplied" detail is still open.
-export const WORKER_OUTPUT_PER_SKILL = 6; // $/day per skill point
+// The first balance pass aligns ordinary output with the resume market:
+// a fair skill-3 hire produces roughly its $120 fair rate before any
+// bargain/rip-off variance. The multiplier is deliberately separate so
+// the economy can move from break-even to rewarding without changing the
+// skill curve.
+export const WORKER_BASE_OUTPUT = 30; // $/day before skill
+export const WORKER_OUTPUT_PER_SKILL = 30; // $/day per skill point
+export const WORKER_OUTPUT_MULTIPLIER = 1; // 1.1 is the rewarding follow-up test
+export const WORKER_MAX_NET = 30; // $/day maximum profit from one worker
+export const WORKER_MIN_NET = -30; // $/day maximum loss from one worker
 
 // --- Hard Rubbish 01's speaker (BIBLE §8: reveals a speaker for
 // Home Base; §9: hard-rubbish finds are functional upgrades) ---

@@ -51,7 +51,11 @@ import {
   TONY_UNDER_ACCEPTED_PENALTY,
   UNDER_GREEN_ACCEPT_CHANCE,
   WESLEY_TELL_1_CHANCE,
+  WORKER_BASE_OUTPUT,
+  WORKER_MAX_NET,
+  WORKER_MIN_NET,
   WORKER_OUTPUT_PER_SKILL,
+  WORKER_OUTPUT_MULTIPLIER,
 } from './config.ts';
 import { bibleToleranceBand } from './rules.ts';
 import { generateOrders } from './store.ts';
@@ -692,22 +696,25 @@ export function settleShift(game: GameState, report: ShiftReport): ActionResult 
   };
 }
 
-/** Hire a kept resume. The first day's wage is paid up front. */
+/** Hire a kept resume. The first wage is settled at the next day boundary. */
 export function hireWorker(game: GameState, resumeId: number): ActionResult {
   const resume = game.keptResumes.find((r) => r.id === resumeId);
   if (!resume) return { ok: false, reason: 'Resume not on the Desk.' };
   if (game.workers.some((w) => w.id === resumeId)) {
     return { ok: false, reason: `${resume.name} already works for you.` };
   }
-  if (game.money < resume.rate) {
-    return { ok: false, reason: `Hiring ${resume.name} needs $${resume.rate} for the first day's wage.` };
+  const committedWages = game.workers.reduce((total, worker) => total + worker.rate, 0);
+  if (game.money < committedWages + resume.rate) {
+    return {
+      ok: false,
+      reason: `Hiring ${resume.name} needs $${resume.rate} reserved for wages — $${committedWages} is already committed.`,
+    };
   }
-  const note = `Hired ${resume.name} ($${resume.rate}/day). Station them from the Map to put them to work.`;
+  const note = `Hired ${resume.name} ($${resume.rate}/day). Their first wage is settled at End Day. Station them from the Map to put them to work.`;
   return {
     ok: true,
     message: note,
     patch: {
-      money: game.money - resume.rate,
       workers: [
         ...game.workers,
         { id: resume.id, name: resume.name, skill: resume.skill, rate: resume.rate, stationedAt: null },
@@ -715,7 +722,7 @@ export function hireWorker(game: GameState, resumeId: number): ActionResult {
       keptResumes: game.keptResumes.filter((r) => r.id !== resumeId),
       ledger: [
         ...game.ledger,
-        ledgerEntry(game, 'hire', { money: -resume.rate }, { workerId: resume.id, note }),
+        ledgerEntry(game, 'hire', {}, { workerId: resume.id, note }),
       ],
     },
   };
@@ -834,10 +841,13 @@ export function endDay(game: GameState, rng: () => number = Math.random): Action
       lines.push(`${w.name} is unstationed and produced nothing.`);
       continue;
     }
-    const output = w.skill * WORKER_OUTPUT_PER_SKILL;
-    money += output - w.rate;
+    const output = Math.round(
+      ((WORKER_BASE_OUTPUT + w.skill * WORKER_OUTPUT_PER_SKILL) * WORKER_OUTPUT_MULTIPLIER) / 5,
+    ) * 5;
+    const net = clamp(output - w.rate, WORKER_MIN_NET, WORKER_MAX_NET);
+    money += net;
     lines.push(
-      `${w.name} at ${locationById(w.stationedAt)?.name ?? w.stationedAt} produced $${output}, wage $${w.rate}.`,
+      `${w.name} at ${locationById(w.stationedAt)?.name ?? w.stationedAt} produced $${output}, wage $${w.rate}, net $${net}.`,
     );
   }
 

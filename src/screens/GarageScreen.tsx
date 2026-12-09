@@ -131,7 +131,7 @@ export default function GarageScreen() {
       setPanel('wholesaler');
       setOnboarding(advanceOnboarding(onboarding));
     } else if (step.target === 'map') {
-      setOnboarding(skipOnboarding());
+      setOnboarding(advanceOnboarding(onboarding));
       nav('/map');
     } else {
       setOnboarding(skipOnboarding());
@@ -204,6 +204,7 @@ export default function GarageScreen() {
   // order's actual regular and where they are today.
   const orders = todaysOrders(game);
   const pendingOrder = orders.find((o) => o.status === 'pending');
+  const pendingOrders = orders.filter((o) => o.status === 'pending');
   // The hiring shift gate (8 Dec 2026, v2 merge): the Desk button
   // asks the engine before offering the shift — same rule as the
   // Recruit Location sheet and the minigame itself.
@@ -324,6 +325,14 @@ export default function GarageScreen() {
           below the fold). */}
       <div className="sticky bottom-0 z-10 mx-auto w-full max-w-md border-t border-[#4c3420] bg-[#17100a] px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 lg:max-w-4xl">
         {flashEl}
+        {pendingOrders.length > 0 && (
+          <p
+            className="mb-2 rounded-lg border border-[#8c4c32]/70 bg-[#3a2119]/85 px-3 py-2 text-xs leading-snug text-[#f3c4a8]"
+            data-testid="garage-pending-warning"
+          >
+            {pendingOrders.length} pending order{pendingOrders.length === 1 ? '' : 's'} — End Day will cost {pendingOrders.length * Math.abs(C.MISSED_DAY_LOYALTY)} loyalty and add {pendingOrders.length * C.HEAT_MISSED_REGULAR} heat.
+          </p>
+        )}
         <button
           type="button"
           onClick={onRest}

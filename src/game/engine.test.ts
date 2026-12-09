@@ -452,7 +452,7 @@ test('setBakeryName trims and stores the name', () => {
   assert.equal(setBakeryName(game, '   ').ok, false);
 });
 
-test('hiring costs the first day wage and stationing needs a scouted node', () => {
+test('hiring reserves the next wage and stationing needs a scouted node', () => {
   const resume: KeptRecruit = {
     id: 7,
     name: 'Marlene K.',
@@ -467,7 +467,7 @@ test('hiring costs the first day wage and stationing needs a scouted node', () =
   let game = apply(fresh(), keepResumes(fresh(), [resume]));
   assert.equal(game.keptResumes.length, 1);
   game = apply(game, hireWorker(game, 7));
-  assert.equal(game.money, 30);
+  assert.equal(game.money, 50);
   assert.equal(game.workers.length, 1);
   assert.equal(game.keptResumes.length, 0);
   // Cannot station at an unscouted location.
@@ -475,10 +475,49 @@ test('hiring costs the first day wage and stationing needs a scouted node', () =
   game = apply(game, scoutLocation(game, 'leopolds-bakery'));
   const stationed = apply(game, stationWorker(game, 7, 'leopolds-bakery'));
   assert.equal(stationed.workers[0].stationedAt, 'leopolds-bakery');
-  // Overnight: Leopold's supply +$12, worker output 3 * $6 = $18,
-  // wage $20 — net -$2 from the worker.
+  // Overnight: Leopold's supply +$12, worker output $120,
+  // wage $20, with the worker net capped at +$30.
   const next = apply(stationed, endDay(stationed, () => 0));
-  assert.equal(next.money, 30 + 12 - 2);
+  assert.equal(next.money, 50 + 12 + 30);
+});
+
+test('worker net output is bounded so gems do not dominate and duds do not ruin a day', () => {
+  const gem: GameState['workers'][number] = {
+    id: 8,
+    name: 'Cheap Gem',
+    skill: 5,
+    rate: 15,
+    stationedAt: 'leopolds-bakery',
+  };
+  const dud: GameState['workers'][number] = {
+    id: 9,
+    name: 'Expensive Dud',
+    skill: 1,
+    rate: 200,
+    stationedAt: 'leopolds-bakery',
+  };
+  const gemDay = apply(
+    { ...fresh(), workers: [gem], scouted: ['leopolds-bakery'] },
+    endDay({ ...fresh(), workers: [gem], scouted: ['leopolds-bakery'] }, () => 0.99),
+  );
+  const dudDay = apply(
+    { ...fresh(), workers: [dud], scouted: ['leopolds-bakery'] },
+    endDay({ ...fresh(), workers: [dud], scouted: ['leopolds-bakery'] }, () => 0.99),
+  );
+  assert.equal(gemDay.money, 50 + 12 + 30);
+  assert.equal(dudDay.money, 50 + 12 - 30);
+});
+
+test('hiring cannot exceed the cash reserved for the next wage boundary', () => {
+  const first: KeptRecruit = { ...fakeResume(10, 30), verdict: 'bargain', score: 80 };
+  const second: KeptRecruit = { ...fakeResume(11, 30), verdict: 'bargain', score: 80 };
+  let game = apply(fresh(), keepResumes(fresh(), [first, second]));
+  game = apply(game, hireWorker(game, first.id));
+  assert.equal(game.workers.length, 1);
+  const refused = hireWorker(game, second.id);
+  assert.equal(refused.ok, false);
+  if (refused.ok) assert.fail('unfunded second hire should be refused');
+  assert.match(refused.reason, /already committed/);
 });
 
 // --- Hiring shift economy (8 Dec 2026, Hiring Pile v2 merge) ---
@@ -592,16 +631,17 @@ test('end to end: shift → kept pool → hire → station at the Recruit Locati
   game = apply(game, settleShift(game, fakeReport([kept], [fakeResume(202)])));
   assert.equal(game.keptResumes.length, 1);
   assert.deepEqual(game.resumePile.map((r) => r.id), [202]);
-  // Hire for the first day's wage ($30 of the starting $50).
+  // Hire without a duplicate upfront wage; the first wage settles at End Day.
   game = apply(game, hireWorker(game, 201));
-  assert.equal(game.money, 20);
+  assert.equal(game.money, 50);
   assert.equal(game.workers.length, 1);
   // Station at the Recruit Location — the node the shift ran from.
   game = apply(game, stationWorker(game, 201, 'recruit-location'));
   assert.equal(game.workers[0].stationedAt, 'recruit-location');
-  // Overnight the worker produces skill 3 × $6 = $18 and is paid $30.
+  // Overnight the worker's raw result is $120 against a $30 wage,
+  // with the worker net capped at +$30.
   const next = apply(game, endDay(game, () => 0.99));
-  assert.equal(next.money, 20 + 18 - 30);
+  assert.equal(next.money, 50 + 30);
   // ...and tomorrow's shift is available again, with a topped-up folder.
   assert.equal(canStartShift(next).ok, true);
   assert.equal(next.shiftsToday, 0);
@@ -968,7 +1008,7 @@ test('a hiring shift and a hire land ledger entries', () => {
   assert.equal(hire.type, 'hire');
   assert.equal(hire.workerId, 301);
   assert.equal(hire.moneyBefore, 50);
-  assert.equal(hire.moneyAfter, 20);
+  assert.equal(hire.moneyAfter, 50);
 });
 
 test('loyalty status bands are display-only labels (handover §12.2)', () => {
@@ -1068,7 +1108,7 @@ test('Day 3 → Day 4 preserves daily effects, pending-order penalties, and ledg
   game = apply(game, result);
 
   assert.equal(game.day, 4);
-  assert.equal(game.money, 82); // sale $10 + Leopold $12 + speaker $3 + worker net $7
+  assert.equal(game.money, 105); // sale $10 + Leopold $12 + speaker $3 + worker net capped at $30
   assert.equal(game.flourGrams, 12_250); // Day 3 Wesley order is 250 g
   assert.equal(game.ap, 6);
   assert.equal(game.heat, 26); // two missed orders (+6), then end-of-day decay (−1)
