@@ -687,3 +687,28 @@ Verification passed: `node --import tsx --test src/game/engine.test.ts` **62/62*
 - `npm test` — **112 / 112 tests pass**.
 - `npm run build` — **passes** (1730 modules) with no Vite chunk-size warning.
 - `git diff --check` — **passes**.
+
+
+### WCAG 2.2 criteria coverage for the audited minigames
+
+This is a scoped implementation audit of Flour Pouring and Salt Bagging controls. It is not a claim of full WCAG conformance for the whole game. Criteria marked verified are supported by source inspection and the live smoke checks recorded above; they still need assistive-technology testing for a conformance claim.
+
+| WCAG 2.2 criterion | Coverage and evidence | Status |
+| --- | --- | --- |
+| 1.1.1 Non-text content | Decorative icons and tray artwork are hidden or accompanied by button names. Physical salt pieces expose type and gram labels. The Flour canvas has a descriptive accessible label. | Implemented in audited controls; screen-reader pass still needed |
+| 1.3.1 Info and relationships | Practice presets use `aria-pressed`; the Salt Bench trigger uses `aria-expanded` and `aria-controls`; the Bench dialog uses `aria-labelledby`; headings and landmark labels identify the main work areas. | Implemented and statically checked |
+| 1.3.2 Meaningful sequence | Controls remain native buttons in DOM order. The mobile action docks keep pour/submit actions after the work surface and use CSS positioning without reordering the accessible sequence. | Source-verified |
+| 1.4.3 Contrast (minimum) | The audit did not include measured contrast ratios for text, disabled states, focus indicators, or status colors. | Not fully verified |
+| 1.4.11 Non-text contrast | Focus rings and control borders are present, including the shared amber focus outline, but their contrast against every adjacent color was not measured. | Partially implemented; measurement pending |
+| 2.1.1 Keyboard | Native buttons support Enter/Space. Salt tray and bag pieces have keyboard focus styles. The Bench drawer supports Escape and contains Tab and Shift+Tab. | Implemented for audited controls; keyboard pass still needed |
+| 2.1.2 No keyboard trap | The Salt Bench modal has an intentional, bounded focus trap with an Escape exit. The Flour order-information sheet and other shared sheets have not received the same trap and focus-restoration treatment. | Salt verified; Flour/shared sheets outstanding |
+| 2.4.3 Focus order | Native control order follows the visual task order, and the Bench drawer starts at its close button. A complete keyboard walkthrough of both routes was not recorded. | Source-verified; live walkthrough pending |
+| 2.4.6 Headings and labels | The minigames have named controls, section headings, dialog labels, and descriptive status text. | Implemented in audited controls |
+| 2.4.7 Focus visible / 2.4.11 Focus not obscured | Shared focus-visible outlines and piece-level focus rings are present. The mobile dock uses safe-area padding, but focus visibility and obstruction were not checked on a real phone or with zoom. | Partially verified |
+| 2.5.8 Target size (minimum) | Audited mobile actions use 44–52 px minimum dimensions, and physical salt hit areas use at least 48 px. | Source-verified; 360 px device check pending |
+| 3.2.1 On focus | No audited control starts gameplay or changes state merely because it receives focus. | Source-verified |
+| 3.3.2 Labels or instructions | Flour includes hold/release and submit instructions. Salt explains the two-tap inspection and bagging interaction. | Implemented in audited controls |
+| 4.1.2 Name, role, value | Native buttons provide names and states; live controls expose pressed, expanded, disabled, and dialog relationships where applicable. | Implemented in audited controls; screen-reader pass still needed |
+| 4.1.3 Status messages | Flour scale status and result banners, plus Salt feedback, use polite live-region semantics without moving focus. | Implemented and statically checked |
+
+The remaining evidence needed before describing these routes as WCAG-conformant is a measured contrast check, a keyboard walkthrough at a 360 px viewport, and testing with at least one desktop screen reader and one mobile screen reader. The next safe implementation target is to give the shared Flour information sheet the same focus trap and trigger-focus restoration already used by the Salt Bench drawer.
