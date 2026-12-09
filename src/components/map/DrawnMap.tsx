@@ -165,7 +165,13 @@ export function DrawnMap({
           updateEdges();
         }}
       >
-        <div className="relative aspect-[1280/853]" style={{ minWidth: focusArea ? MAP_SURFACE_MIN_WIDTH_PX : undefined }}>
+        <div
+          className={`map-surface relative aspect-[1280/853] ${focusArea ? `map-surface--${focusArea}` : 'map-surface--overview'}`}
+          style={{
+            width: focusArea ? `${MAP_SURFACE_MIN_WIDTH_PX}px` : '100%',
+            minWidth: focusArea ? MAP_SURFACE_MIN_WIDTH_PX : undefined,
+          }}
+        >
           <img
             src={asset('/art/map.webp')}
             alt="Hand-drawn map of Pane De-Casey: a parchment town with a river running through it and the bakery at the bottom"
