@@ -614,3 +614,9 @@ First pass of the UX optimisation (spec: `docs/AUDIT-UX-2026-12-08.md`).
 - Focused command `node --import tsx --test src/game/engine.test.ts` passed **60/60** engine tests. This includes Day 2 order regeneration, AP reset, heat decay and missed-order penalties, Leopold's supply, speaker income, regular movement, ledger entries, and the three-day loop.
 - Full command `npm test` passed **109/109** tests across engine mechanics, flour pouring, salt bagging, haptics, stings, portraits, war-room geometry, map framing, and pour timing.
 - Repository was clean before the run and no test or source files changed during verification.
+
+## Three-day ledger and heat transition audit — 9 Dec 2026
+
+A deterministic Day 1–3 run was audited with scouting, purchasing, rest, five settlements, two partial day transitions, and one full Day 2 service day. The run produced 16 ledger entries and reached Day 4 with money $184, 11.0 kg flour, 0 g salt, 6 AP, heat 15, and loyalty of Wesley 36, Tony 19, and Nigel 7.
+
+The audit passed sequential ledger IDs and sequence numbers, non-negative heat on every entry, continuous before/after chaining for money, flour, salt, AP, and heat, and final-state equality with the final ledger after-values. Loyalty was validated per customer because non-customer entries intentionally carry `0 → 0`; each customer's ledger chain matched the final GameState loyalty value. The transition types were `day-start`, `scout`, `buy`, `rest`, `settle`, `missed-regular`, and `day-end`. No inspection occurred because the deterministic run stayed below the inspection threshold.
