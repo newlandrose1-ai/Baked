@@ -1,37 +1,20 @@
 import { useEffect } from 'react';
 
 /**
- * Transition sting overlay — NEW, not wired into navigation yet.
+ * Route swipe overlay.
  *
- * Bible §12: anime-style transition stings are part of the intended
- * vertical-slice tone. Keep them short, skippable, context-specific,
- * and out of the way of core map/minigame interaction.
- *
- * This component is the player for a single sting image (e.g.
- * `/art/stings/gaz-motorbike-start.webp`). It shows the image
- * full-screen, dismisses itself after `durationMs` (default 1200 ms),
- * and dismisses immediately on tap/click or Escape. If the user
- * prefers reduced motion it does not play at all — it calls `onDone`
- * on mount.
- *
- * It is deliberately NOT wired into App.tsx yet: which sting plays
- * on which transition, and the final approved scene list, are open
- * decisions (docs/OPEN-QUESTIONS.md #15). When that list lands,
- * wire it in one place — e.g. in App.tsx around route changes —
- * rather than scattering sting logic through the screens.
- *
- * Update 9 Dec 2026: the list landed and it IS wired in — App.tsx
- * shows the mapped sting (ROUTE_STINGS in src/game/config.ts) on
- * route change, for STING_DURATION_MS. The mapping is the single
- * source of truth; swap entries there, not here.
+ * The old anime image stings are intentionally paused. This keeps the
+ * transition language fast and grounded in Baked's physical world:
+ * Cat actions cut pink, Gaz actions cut warm gold. The route mapping
+ * remains in config so ownership can be changed without editing screens.
  */
 export default function StingOverlay({
-  image,
+  tone,
   alt,
   durationMs = 1200,
   onDone,
 }: {
-  image: string;
+  tone: 'cat' | 'gaz';
   alt: string;
   durationMs?: number;
   onDone: () => void;
@@ -68,15 +51,15 @@ export default function StingOverlay({
         position: 'fixed',
         inset: 0,
         zIndex: 100,
-        background: '#e6005c',
         cursor: 'pointer',
       }}
     >
-      <img
-        src={image}
-        alt={alt}
-        style={{ width: '100%', height: '100%', objectFit: 'contain' }}
-      />
+      <span className={`route-swipe route-swipe--${tone}`} aria-hidden="true">
+        <span className="route-swipe__trail route-swipe__trail--back" />
+        <span className="route-swipe__plane" />
+        <span className="route-swipe__trail route-swipe__trail--front" />
+      </span>
+      <span className="sr-only">{alt}</span>
       {/* 9 Dec 2026 mobile-format pass: there was no visible skip
           cue at all — a player who didn't know to tap waited the
           full 2 s. Same label + safe-area placement as Launch. */}

@@ -5,7 +5,6 @@ import StingOverlay from './components/StingOverlay.tsx';
 import { STING_DURATION_MS, stingForRoute, type RouteSting } from './game/config.ts';
 import { settleShift } from './game/engine.ts';
 import { hasProgress, store } from './game/store.ts';
-import { asset } from './lib/asset.ts';
 
 // Route-level code splitting keeps the launch shell small. The minigames are
 // only downloaded when the player enters one, which also avoids loading three
@@ -74,8 +73,8 @@ function AppShell() {
     () => location.pathname === '/' && !hasProgress(store.getState()),
   );
   const [seqDone, setSeqDone] = useState(false);
-  // Page-transition stings (9 Dec 2026): on a route *change*,
-  // show the mapped sting for that route (ROUTE_STINGS in
+  // Page-transition swipes (9 Dec 2026): on a route *change*,
+  // show the mapped Cat/Gaz swipe for that route (ROUTE_STINGS in
   // config.ts) on top of the newly mounted screen, for up to
   // STING_DURATION_MS. The screen mounts immediately underneath —
   // the sting never blocks or delays game state — and it is
@@ -105,7 +104,7 @@ function AppShell() {
     <Suspense fallback={<RouteLoading />}>
       {sting !== null && (
         <StingOverlay
-          image={asset(sting.image)}
+          tone={sting.tone}
           alt={sting.alt}
           durationMs={STING_DURATION_MS}
           onDone={clearSting}

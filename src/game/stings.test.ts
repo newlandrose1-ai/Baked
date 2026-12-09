@@ -7,12 +7,10 @@ import {
 } from './config.ts';
 
 /**
- * Page-transition stings (9 Dec 2026): the route → sting map is
- * the approved list (docs/OPEN-QUESTIONS.md #15). These tests
- * guard it — a typo in a route or an image path is a sting that
- * never plays (or a wrong one that does), and the mapping is the
- * one place Hamish swaps entries, so it must stay a single data
- * structure, not logic spread through screens.
+ * Page-transition swipes (9 Dec 2026): the route → Cat/Gaz map is
+ * the single source of transition ownership. These tests guard the
+ * routes and the quick duration so a later visual change cannot
+ * silently reintroduce a slow or unowned transition.
  */
 
 // Every route the app actually serves that is meant to have a
@@ -29,13 +27,13 @@ test('sting duration stays under half a second for fast screen changes', () => {
   assert.ok(STING_DURATION_MS < 500);
 });
 
-test('route → sting mapping', () => {
-  assert.equal(stingForRoute('/map')?.image, 'art/stings/dice-rattle.webp');
-  assert.equal(stingForRoute('/minigames/flour')?.image, 'art/stings/gaz-welding-blast.webp');
-  assert.equal(stingForRoute('/minigames/salt')?.image, 'art/stings/gaz-welding-blast.webp');
-  assert.equal(stingForRoute('/minigames/hiring')?.image, 'art/stings/cat-checking-orders.webp');
-  assert.equal(stingForRoute('/garage')?.image, 'art/stings/cat-on-phone.webp');
-  assert.equal(stingForRoute('/')?.image, 'art/stings/gaz-cat-power-up.webp');
+test('route → swipe ownership mapping', () => {
+  assert.equal(stingForRoute('/map')?.tone, 'gaz');
+  assert.equal(stingForRoute('/minigames/flour')?.tone, 'gaz');
+  assert.equal(stingForRoute('/minigames/salt')?.tone, 'gaz');
+  assert.equal(stingForRoute('/minigames/hiring')?.tone, 'cat');
+  assert.equal(stingForRoute('/garage')?.tone, 'cat');
+  assert.equal(stingForRoute('/')?.tone, 'gaz');
 });
 
 test('aquarium and unknown routes get no sting', () => {
@@ -44,12 +42,9 @@ test('aquarium and unknown routes get no sting', () => {
   assert.equal(stingForRoute(''), null);
 });
 
-test('every mapped sting is a WebP under art/stings/ with an alt', () => {
+test('every mapped swipe has valid ownership and an accessible label', () => {
   for (const [route, sting] of Object.entries(ROUTE_STINGS)) {
-    assert.ok(
-      sting.image.startsWith('art/stings/') && sting.image.endsWith('.webp'),
-      `${route} → ${sting.image} must be a WebP under art/stings/`,
-    );
+    assert.ok(sting.tone === 'cat' || sting.tone === 'gaz', `${route} needs Cat/Gaz ownership`);
     assert.ok(sting.alt.length > 0, `${route} needs alt text`);
   }
 });

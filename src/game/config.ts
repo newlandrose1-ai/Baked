@@ -517,22 +517,16 @@ export const POUR_START_RATE_G_PER_S = 60;
 export const POUR_RAMP_DOUBLING_MS = 800;
 export const POUR_MAX_RATE_G_PER_S = 600;
 
-// PAGE-TRANSITION STINGS (9 Dec 2026, tuned 9 Dec 2026: fast anime
-// transitions between pages — a character going all-out on a
-// mundane thing, but never holding up play).
-// The player is StingOverlay.tsx; App.tsx shows the sting for
-// the route being arrived at, on top of the newly mounted screen.
-// The new screen mounts immediately underneath — the sting never
-// blocks or delays game state, settlement, AP or saves, and it
-// is skippable by tap/click or Escape, and never plays at all
-// under prefers-reduced-motion. TUNABLE: duration only; the
-// mapping itself is the approved list (docs/OPEN-QUESTIONS.md
-// #15, resolved 9 Dec 2026). Swap entries here, not in screens.
+// PAGE-TRANSITION SWIPES (9 Dec 2026): the anime image stings are
+// paused in favour of a crisp full-screen swipe. Cat actions use
+// pink; Gaz actions use warm gold. The route map remains the single
+// source of ownership so the transition language can change without
+// scattering logic through screens.
 export const STING_DURATION_MS = 420;
 
-/** One entry of the route → sting map. `image` is a public-dir path (resolved through asset() at render time). */
+/** One entry of the route → swipe map. */
 export interface RouteSting {
-  image: string;
+  tone: 'cat' | 'gaz';
   alt: string;
 }
 
@@ -545,28 +539,28 @@ export interface RouteSting {
  */
 export const ROUTE_STINGS: Record<string, RouteSting> = {
   '/': {
-    image: 'art/stings/gaz-cat-power-up.webp',
-    alt: 'Gaz and Cat powering up with lightning auras',
+    tone: 'gaz',
+    alt: 'Gaz action swipe',
   },
   '/garage': {
-    image: 'art/stings/cat-on-phone.webp',
-    alt: 'Cat on the phone, taking the call',
+    tone: 'cat',
+    alt: 'Cat action swipe',
   },
   '/map': {
-    image: 'art/stings/dice-rattle.webp',
-    alt: 'Gaz and Cat rolling dice over the war table — RATTLE!',
+    tone: 'gaz',
+    alt: 'Gaz action swipe',
   },
   '/minigames/flour': {
-    image: 'art/stings/gaz-welding-blast.webp',
-    alt: 'Gaz in a welding mask, blowtorch blasting sparks',
+    tone: 'gaz',
+    alt: 'Gaz flour action swipe',
   },
   '/minigames/salt': {
-    image: 'art/stings/gaz-welding-blast.webp',
-    alt: 'Gaz in a welding mask, blowtorch blasting sparks',
+    tone: 'gaz',
+    alt: 'Gaz salt action swipe',
   },
   '/minigames/hiring': {
-    image: 'art/stings/cat-checking-orders.webp',
-    alt: 'Cat checking orders on her phone',
+    tone: 'cat',
+    alt: 'Cat hiring action swipe',
   },
 };
 
