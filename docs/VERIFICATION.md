@@ -608,3 +608,9 @@ First pass of the UX optimisation (spec: `docs/AUDIT-UX-2026-12-08.md`).
 - Returned to the Garage and verified the updated Hud: $68, 12.0 kg flour, 3 AP, and heat 2.
 - Clicked End Day 1 → Day 2 and verified the live transition: $80 after Leopold's $12 supply, fresh Day 2 orders, AP reset to 6, and heat 7 after the two missed-order penalties. The Last night summary and day-transition messages rendered.
 - No interaction was attempted from the minigame route to end the day; the only observed End Day control appeared after returning to `/garage`.
+
+## Day 2 mechanics automated verification — 9 Dec 2026
+
+- Focused command `node --import tsx --test src/game/engine.test.ts` passed **60/60** engine tests. This includes Day 2 order regeneration, AP reset, heat decay and missed-order penalties, Leopold's supply, speaker income, regular movement, ledger entries, and the three-day loop.
+- Full command `npm test` passed **109/109** tests across engine mechanics, flour pouring, salt bagging, haptics, stings, portraits, war-room geometry, map framing, and pour timing.
+- Repository was clean before the run and no test or source files changed during verification.
