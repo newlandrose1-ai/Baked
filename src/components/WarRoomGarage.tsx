@@ -304,6 +304,16 @@ export default function WarRoomGarage({
           : 'No shift left today',
   };
 
+  const sectionNotes: Record<WarRoomHotspotId, string> = {
+    oven: 'FORGE LINE',
+    map: 'OUTER MARCHES',
+    aquarium: 'GLASS RELIQUARY',
+    shop: 'SUPPLY DEPOT',
+    menu: 'ROLL-UP GATE',
+    collectibles: 'RECOVERY ZONE',
+    desk: 'COMMAND DESK',
+  };
+
   // The map hotspot keeps the old garage-map anchor (manual-check
   // anchor, see docs/AUDIT.md); the rest take war-room-hotspot-*.
   const testids: Record<WarRoomHotspotId, string> = {
@@ -324,7 +334,11 @@ export default function WarRoomGarage({
           at base width now — the 337.5 px surface used to crop
           ~19 px top and bottom, clipping the Menu and
           Collectibles hotspots' edges. */}
-      <div className="relative">
+      <div className="relative" data-testid="garage-war-table">
+        <div className="mb-2 flex items-center justify-between gap-3 border-y border-[#6d5437]/60 bg-[#171416]/90 px-3 py-2 text-[10px] uppercase tracking-[0.18em] text-[#c9ae82]">
+          <span className="font-semibold text-[#e8c27a]">GARAGE WAR TABLE</span>
+          <span className="truncate text-right text-[#8f8170]">SECTOR 01 · NIGHT SHIFT · DAY {game.day}</span>
+        </div>
       <div
         ref={scrollRef}
         // 9 Dec 2026 mobile-format pass: touch-pan-x alone meant a
@@ -361,7 +375,7 @@ export default function WarRoomGarage({
       >
         <div
           ref={surfaceRef}
-          className="relative aspect-video w-full shrink-0"
+          className="war-room-surface relative aspect-video w-full shrink-0"
           style={{
             minWidth: WAR_ROOM_SURFACE_MIN_WIDTH_PX,
             transform: `scale(${zoomed ? WAR_ROOM_ZOOM_SCALE : 1})`,
@@ -375,6 +389,8 @@ export default function WarRoomGarage({
           className="absolute inset-0 h-full w-full object-cover"
           draggable={false}
         />
+        <div className="war-room-vignette pointer-events-none absolute inset-0" aria-hidden="true" />
+        <div className="war-room-grid pointer-events-none absolute inset-0" aria-hidden="true" />
         {hotspotIds.map((id) => {
           const hot = WAR_ROOM_HOTSPOTS[id];
           const style: React.CSSProperties = {
@@ -401,6 +417,7 @@ export default function WarRoomGarage({
               : hot.x < 15
                 ? 'left-0 translate-x-0'
                 : 'left-1/2 -translate-x-1/2';
+          const sectionNumber = String(hotspotIds.indexOf(id) + 1).padStart(2, '0');
           return (
             <button
               key={id}
@@ -490,6 +507,10 @@ export default function WarRoomGarage({
                 if (!focus) activate(id);
               }}
             >
+              <span className={`war-section-label pointer-events-none absolute z-[2] flex flex-col ${chipBelow ? 'top-full mt-1' : 'bottom-full mb-1'} ${chipAlign}`} aria-hidden="true">
+                <span className="war-section-label__name">{sectionNumber} // {hot.label}</span>
+                <span className="war-section-label__note">{sectionNotes[id]}</span>
+              </span>
               {/* Marker: a small pulsing dot with the glyph. The
                   hit area is the whole % rect; the marker is only
                   the visual anchor. */}
