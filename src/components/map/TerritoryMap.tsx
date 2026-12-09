@@ -137,6 +137,9 @@ function NodeCard({
 export function TerritoryMap({ initialNodeId }: { initialNodeId?: string | null }) {
   const { game } = useStore();
   const [selectedId, setSelectedId] = useState<string | null>(initialNodeId ?? null);
+  const [focusArea, setFocusArea] = useState<LocationDef['area'] | null>(() =>
+    LOCATIONS.find((location) => location.id === initialNodeId)?.area ?? null,
+  );
   const [justClaimed, setJustClaimed] = useState<string | null>(null);
   const claimTimer = useRef<number | null>(null);
 
@@ -160,7 +163,7 @@ export function TerritoryMap({ initialNodeId }: { initialNodeId?: string | null 
 
   return (
     <section data-testid="territory-map">
-      <DrawnMap game={game} selectedId={selectedId} onOpen={setSelectedId} />
+      <DrawnMap game={game} selectedId={selectedId} onOpen={setSelectedId} focusArea={focusArea} onFocusArea={setFocusArea} />
       <p className="mt-3 text-sm text-[#d9c4a6]">
         {game.ap} AP left today · {game.scouted.length} of {LOCATIONS.length} claimed · patch standing {standing}%
       </p>
@@ -169,10 +172,10 @@ export function TerritoryMap({ initialNodeId }: { initialNodeId?: string | null 
         <ChecklistPanel game={game} />
       </div>
 
-      {(['west', 'south'] as const).map((area) => (
+      {(focusArea ? [focusArea] : (['west', 'south'] as const)).map((area) => (
         <div key={area} className="mt-5">
           <h2 className="mb-2 font-serif-baked text-xl font-bold text-[#fbe6cc]">
-            {area === 'west' ? 'The West' : 'South-Land'}
+            {focusArea ? `${area === 'west' ? 'The West' : 'South-Land'} · all locations` : area === 'west' ? 'The West' : 'South-Land'}
           </h2>
           <ul className="space-y-2.5">
             {LOCATIONS.filter((l) => l.area === area).map((loc) => (

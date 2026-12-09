@@ -436,6 +436,50 @@
 .plate {
   background: #241a12; border: 1px solid #4c3420; color: #f4efe6;
 }
+.map-overview-window {
+  touch-action: manipulation;
+  overscroll-behavior: contain;
+}
+.map-scroll-window {
+  touch-action: pan-x;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
+.map-neighbourhood-control {
+  min-height: 48px;
+  border: 1px solid rgba(232, 163, 61, 0.58);
+  border-radius: 0.5rem;
+  background: linear-gradient(135deg, rgba(29, 19, 12, 0.9), rgba(57, 35, 18, 0.72));
+  box-shadow: inset 0 0 0 1px rgba(246, 234, 213, 0.08), 0 3px 8px rgba(0, 0, 0, 0.35);
+  color: #f6ead5;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  line-height: 1.2;
+  padding: 0.45rem 0.65rem;
+  text-align: left;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+  transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+.map-neighbourhood-control:hover,
+.map-neighbourhood-control:focus-visible,
+.map-neighbourhood-control.is-hovered {
+  border-color: #e8a33d;
+  background: linear-gradient(135deg, rgba(88, 49, 19, 0.94), rgba(40, 27, 17, 0.9));
+  box-shadow: 0 0 0 2px rgba(232, 163, 61, 0.28), 0 4px 12px rgba(0, 0, 0, 0.45);
+  transform: translateY(-1px);
+}
+.map-is-overview .map-neighbourhood-control {
+  opacity: 0.92;
+}
+.map-is-focused .map-neighbourhood-control {
+  opacity: 0.48;
+}
+.map-is-focused .map-neighbourhood-control:hover,
+.map-is-focused .map-neighbourhood-control:focus-visible {
+  opacity: 1;
+}
 .neon-text { text-shadow: 0 0 12px rgba(255, 154, 166, 0.55); }
 .neon-text-amber { text-shadow: 0 0 12px rgba(232, 194, 122, 0.55); }
 .fade-in { animation: baked-fade-in 0.25s ease-out; }

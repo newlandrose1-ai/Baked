@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { HOME_BASE_MAP, LOCATIONS, MAP_SURFACE_MIN_WIDTH_PX, REGULARS, mapInitialScrollLeft } from '../../game/config.ts';
+import { HOME_BASE_MAP, LOCATIONS, MAP_SURFACE_MIN_WIDTH_PX, REGULARS, mapInitialScrollLeft, type LocationDef } from '../../game/config.ts';
 import { asset } from '../../lib/asset.ts';
 import type { GameState } from '../../game/store.ts';
 import { portraitUrls } from '../../lib/map/portraits.ts';
@@ -58,13 +58,18 @@ export function DrawnMap({
   game,
   selectedId,
   onOpen,
+  focusArea,
+  onFocusArea,
 }: {
   game: GameState;
   selectedId: string | null;
   onOpen: (id: string) => void;
+  focusArea: LocationDef['area'] | null;
+  onFocusArea: (area: LocationDef['area'] | null) => void;
 }) {
   const nav = useNavigate();
   const claimed = LOCATIONS.filter((l) => game.scouted.includes(l.id));
+  const [hoverArea, setHoverArea] = useState<LocationDef['area'] | null>(null);
 
   // The window opens centred on Home Base (see config:
   // mapInitialScrollLeft), not on the left edge — or on the
@@ -83,6 +88,7 @@ export function DrawnMap({
   const [atEnd, setAtEnd] = useState(false);
 
   const frameFor = (el: HTMLDivElement): number => {
+    if (!focusArea) return 0;
     const target = selectedId ? LOCATIONS.find((l) => l.id === selectedId) : null;
     if (target) {
       const x = (target.map.x / 100) * el.scrollWidth;
@@ -117,17 +123,30 @@ export function DrawnMap({
     return () => window.removeEventListener('resize', onResize);
     // Mount-only framing: selectedId is the arrival deep link.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [focusArea]);
+
+  const focusLabel = focusArea === 'west' ? 'The West' : focusArea === 'south' ? 'South-Land' : null;
 
   return (
-    <figure className="mt-3" data-testid="drawn-map">
+    <figure className={`mt-3 ${focusArea ? 'map-is-focused' : 'map-is-overview'}`} data-testid="drawn-map">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <div>
+          <p className="font-serif-baked text-lg font-bold text-[#fbe6cc]">{focusLabel ?? 'Whole patch'}</p>
+          <p className="text-xs text-[#b8aa95]">{focusLabel ? 'Neighbourhood view · all known locations' : 'Overview · tap a neighbourhood to expand it'}</p>
+        </div>
+        {focusArea && (
+          <button type="button" onClick={() => onFocusArea(null)} className="btn-ghost min-h-[44px] shrink-0 px-3 text-sm">
+            ← Whole map
+          </button>
+        )}
+      </div>
       {/* 9 Dec 2026 mobile-format pass: the -mx-3 bleed moved to
           this wrapper so the edge fades can sit on the window
           itself, inside the scroll area's box. */}
       <div className="relative -mx-3 sm:mx-0">
       <div
         ref={scrollRef}
-        className="relative overflow-x-auto overflow-y-hidden rounded-none border-y-2 border-[#4c3420] sm:rounded-xl"
+        className={`relative overflow-x-auto overflow-y-hidden rounded-none border-y-2 border-[#4c3420] sm:rounded-xl ${focusArea ? 'map-scroll-window' : 'map-overview-window'}`}
         // 9 Dec 2026 mobile-format pass: a diagonal drag could be
         // claimed by the browser's vertical page scroll instead
         // of panning the map (notably Android Chrome) — the
@@ -146,7 +165,7 @@ export function DrawnMap({
           updateEdges();
         }}
       >
-        <div className="relative aspect-[1280/853]" style={{ minWidth: MAP_SURFACE_MIN_WIDTH_PX }}>
+        <div className="relative aspect-[1280/853]" style={{ minWidth: focusArea ? MAP_SURFACE_MIN_WIDTH_PX : undefined }}>
           <img
             src={asset('/art/map.webp')}
             alt="Hand-drawn map of Pane De-Casey: a parchment town with a river running through it and the bakery at the bottom"
@@ -186,6 +205,24 @@ export function DrawnMap({
             ))}
           </svg>
 
+          {/* Neighbourhood controls keep the overview readable on a phone. */}
+          {(['west', 'south'] as const).map((area) => (
+            <button
+              key={area}
+              type="button"
+              onClick={() => onFocusArea(area)}
+              onPointerEnter={() => setHoverArea(area)}
+              onPointerLeave={() => setHoverArea(null)}
+              onFocus={() => setHoverArea(area)}
+              onBlur={() => setHoverArea(null)}
+              aria-label={`Expand ${area === 'west' ? 'The West' : 'South-Land'} neighbourhood`}
+              className={`map-neighbourhood-control absolute z-20 ${area === 'west' ? 'left-[7%] top-[7%] w-[38%]' : 'right-[7%] bottom-[7%] w-[38%]'} ${hoverArea === area ? 'is-hovered' : ''}`}
+            >
+              <span className="block">{area === 'west' ? 'THE WEST' : 'SOUTH-LAND'}</span>
+              <span className="block text-[10px] font-normal tracking-[0.08em]">{LOCATIONS.filter((loc) => loc.area === area).length} locations · expand</span>
+            </button>
+          ))}
+
           {/* Home Base — the bakery. Tapping it heads to the Garage. */}
           <button
             type="button"
@@ -213,10 +250,12 @@ export function DrawnMap({
               (o) => o.locationId === loc.id && o.status === 'pending',
             );
             const selected = selectedId === loc.id;
+            const areaDimmed = Boolean(hoverArea && hoverArea !== loc.area);
+            const focusDimmed = Boolean(focusArea && focusArea !== loc.area);
             return (
               <div
                 key={loc.id}
-                className="absolute -translate-x-1/2 -translate-y-1/2"
+                className={`absolute -translate-x-1/2 -translate-y-1/2 transition-opacity duration-200 ${areaDimmed || focusDimmed ? 'opacity-20' : 'opacity-100'}`}
                 style={{ left: `${loc.map.x}%`, top: `${loc.map.y}%` }}
               >
                 <button
