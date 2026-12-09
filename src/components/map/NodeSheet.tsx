@@ -7,6 +7,7 @@ import { store, type GameState } from '../../game/store.ts';
 import { portraitUrls } from '../../lib/map/portraits.ts';
 import { uiSfx } from '../../lib/ui-sfx.ts';
 import { NodeGlyph } from './NodeGlyph.tsx';
+import { RubbishRummage } from './RubbishRummage.tsx';
 
 /**
  * Node detail sheet — the mobile bottom sheet for one place on the
@@ -62,6 +63,7 @@ export function NodeSheet({
   const nav = useNavigate();
   const [flash, setFlash] = useState<{ ok: boolean; text: string } | null>(null);
   const [stationOpen, setStationOpen] = useState(false);
+  const [rummageOpen, setRummageOpen] = useState(false);
   const sheetRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const closeSheet = () => {
@@ -125,6 +127,11 @@ export function NodeSheet({
   const settledHere = game.orders.find((o) => o.locationId === loc.id && o.status !== 'pending');
 
   const onScout = () => {
+    if (loc.id === 'hard-rubbish-01' && !rummageOpen) {
+      uiSfx.open();
+      setRummageOpen(true);
+      return;
+    }
     const r = store.dispatch((g) => scoutLocation(g, loc.id));
     if (r.ok) uiSfx.confirm();
     else uiSfx.error();
@@ -234,6 +241,21 @@ export function NodeSheet({
           )}
 
           <div className="mt-4 space-y-4">
+            {loc.id === 'hard-rubbish-01' && !scouted && rummageOpen && (
+              <RubbishRummage
+                onClose={() => setRummageOpen(false)}
+                onFound={() => {
+                  const r = store.dispatch((g) => scoutLocation(g, loc.id));
+                  if (r.ok) {
+                    setRummageOpen(false);
+                    setFlash({ ok: true, text: r.message ?? 'Useful find secured.' });
+                  } else {
+                    setFlash({ ok: false, text: r.reason });
+                  }
+                }}
+              />
+            )}
+
             {(regularsHere.length > 0 || workersHere.length > 0) && (
               <section>
                 {regularsHere.length > 0 && (
@@ -301,10 +323,10 @@ export function NodeSheet({
               <button
                 type="button"
                 onClick={onScout}
-                disabled={game.ap < loc.scoutAp}
+                disabled={game.ap < loc.scoutAp || (loc.id === 'hard-rubbish-01' && rummageOpen)}
                 className="btn-primary flex min-h-[52px] w-full items-center justify-center gap-2 text-base disabled:opacity-50"
               >
-                {loc.id === 'hard-rubbish-01' ? `Dig in · ${loc.scoutAp} AP` : `Scout · ${loc.scoutAp} AP`} {game.ap < loc.scoutAp ? `(only ${game.ap} left)` : ''}
+                {loc.id === 'hard-rubbish-01' ? (rummageOpen ? `Rummage complete · ${loc.scoutAp} AP` : `Rummage the pile · ${loc.scoutAp} AP`) : `Scout · ${loc.scoutAp} AP`} {game.ap < loc.scoutAp ? `(only ${game.ap} left)` : ''}
               </button>
             )}
             {scouted && orderHere && (
