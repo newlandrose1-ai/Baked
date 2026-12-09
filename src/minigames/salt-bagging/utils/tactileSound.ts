@@ -21,7 +21,7 @@ function getAudioContext(): AudioContext | null {
 }
 
 export function playTactileTone(
-  kind: 'select' | 'add' | 'remove' | 'submit' | 'error',
+  kind: 'select' | 'add' | 'remove' | 'tolerance' | 'submit' | 'error',
   enabled: boolean
 ): void {
   if (!enabled) {
@@ -68,6 +68,17 @@ export function playTactileTone(
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
       osc.start(now);
       osc.stop(now + 0.08);
+      return;
+    }
+
+    if (kind === 'tolerance') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(523.25, now);
+      osc.frequency.setValueAtTime(659.25, now + 0.07);
+      gain.gain.setValueAtTime(0.045, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+      osc.start(now);
+      osc.stop(now + 0.18);
       return;
     }
 

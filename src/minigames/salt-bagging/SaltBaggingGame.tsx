@@ -338,6 +338,7 @@ export default function SaltBaggingGame() {
       prevStatus !== BagWeightStatus.WithinTolerance &&
       band
     ) {
+      playTactileTone('tolerance', soundEnabled);
       return {
         kind: 'tolerance',
         title: 'In tolerance',
@@ -655,6 +656,11 @@ export default function SaltBaggingGame() {
     ) ?? null;
 
   const scaleStyle = scaleEval ? getScaleStatusStyle(scaleEval.status) : null;
+  const bagTargetWeight = scaleEval?.order.targetWeight ?? 30;
+  const bagFillPct = Math.min(
+    100,
+    Math.max(0, Math.round((shownWeight / bagTargetWeight) * 100)),
+  );
   const interactionDisabled =
     snapshot.hasSubmitted || Boolean(snapshot.sessionBlockedReason);
 
@@ -890,6 +896,25 @@ export default function SaltBaggingGame() {
                   <span className="text-xs font-mono tabular-nums text-[#f3e4cd]/85">
                     {snapshot.bag.length} inside
                   </span>
+                </div>
+                <div
+                  className="h-1 bg-black/20"
+                  role="progressbar"
+                  aria-label="Bag fill progress"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={bagFillPct}
+                >
+                  <div
+                    className={`h-full transition-[width,background-color] duration-200 ${
+                      scaleEval?.status === BagWeightStatus.Overweight
+                        ? 'bg-[#e2a048]'
+                        : scaleEval?.status === BagWeightStatus.WithinTolerance
+                          ? 'bg-[#8fd18b]'
+                          : 'bg-[#d6c2a5]/70'
+                    }`}
+                    style={{ width: `${bagFillPct}%` }}
+                  />
                 </div>
 
                 {/* Baggie interior holding physical crystalline chunks */}

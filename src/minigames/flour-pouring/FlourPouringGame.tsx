@@ -337,6 +337,14 @@ export default function FlourPouringGame() {
       : liveRate < 300
         ? 'Building speed'
         : 'Rushing';
+  const ratePct = isPouring
+    ? Math.max(4, Math.min(100, (liveRate / POUR_MAX_RATE_G_PER_S) * 100))
+    : 0;
+  const rateTone = rateLabel === 'Rushing'
+    ? 'bg-[#c0452f]'
+    : rateLabel === 'Building speed'
+      ? 'bg-[#e8a33d]'
+      : 'bg-[#8fd18b]';
 
   const displayOver = displayedWeight > band.maxWeight;
   const displayInBand =
@@ -496,6 +504,15 @@ export default function FlourPouringGame() {
                       <div className="font-semibold text-[#e8a33d]">{rateLabel}</div>
                       <div className="font-mono tabular-nums">
                         {isPouring ? `${Math.round(liveRate)} g/s` : '0 g/s'}
+                      </div>
+                      <div
+                        className="mt-1 h-1.5 w-20 overflow-hidden rounded-full bg-[#3b2a1b]"
+                        aria-label={`Pour speed ${Math.round(ratePct)} percent`}
+                      >
+                        <div
+                          className={`h-full rounded-full transition-[width,background-color] duration-100 ${rateTone}`}
+                          style={{ width: `${ratePct}%` }}
+                        />
                       </div>
                     </div>
                   </div>
