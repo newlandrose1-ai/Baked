@@ -61,14 +61,42 @@ export function NodeSheet({
   const nav = useNavigate();
   const [flash, setFlash] = useState<{ ok: boolean; text: string } | null>(null);
   const [stationOpen, setStationOpen] = useState(false);
+  const sheetRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
+    const previousActiveElement =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    closeRef.current?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        onClose();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+
+      const focusable = sheetRef.current?.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      );
+      if (!focusable || focusable.length === 0) return;
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.requestAnimationFrame(() => {
+        if (previousActiveElement?.isConnected) previousActiveElement.focus();
+      });
+    };
   }, [onClose]);
 
   // 9 Dec 2026 mobile-format pass: dragging on the backdrop area
@@ -77,7 +105,6 @@ export function NodeSheet({
   useEffect(() => {
     const prev = document.documentElement.style.overflow;
     document.documentElement.style.overflow = 'hidden';
-    closeRef.current?.focus({ preventScroll: true });
     return () => {
       document.documentElement.style.overflow = prev;
     };
@@ -131,7 +158,13 @@ export function NodeSheet({
   }
 
   return (
-    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={loc.name}>
+    <div
+      ref={sheetRef}
+      className="fixed inset-0 z-50"
+      role="dialog"
+      aria-modal="true"
+      aria-label={loc.name}
+    >
       <button
         type="button"
         aria-label="Close"

@@ -1,7 +1,7 @@
 /**
  * Adapted from newlandrose1-ai/Fishtank (commit c96e3ee) — 'Garage Aquarium Wall' widget. Originals preserved in docs/incoming/fishtank/. See that README for what was left out and why. Baked change: interactive controls raised to the 44 px minimum tap target (the source's Prev/Next/Back and upgrade-row buttons were ~26–33 px tall). Layout and behaviour otherwise unchanged.
  */
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   LIGHT_PALETTES,
   SHAPE_LABELS,
@@ -71,18 +71,48 @@ export const TankExpandedModal: React.FC<TankExpandedModalProps> = ({
   onWaterTap,
   renderFishLayer,
 }) => {
+  const modalRef = useRef<HTMLDivElement | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+
   useEffect(() => {
+    const previousActiveElement =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    closeButtonRef.current?.focus();
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         onClose();
-      } else if (e.key === 'ArrowLeft') {
+        return;
+      }
+      if (e.key === 'Tab') {
+        const focusable = modalRef.current?.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        );
+        if (!focusable || focusable.length === 0) return;
+
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+        return;
+      }
+      if (e.key === 'ArrowLeft') {
         onPrevTank();
       } else if (e.key === 'ArrowRight') {
         onNextTank();
       }
     };
     window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
+    return () => {
+      window.removeEventListener('keydown', handleKey);
+      window.requestAnimationFrame(() => {
+        if (previousActiveElement?.isConnected) previousActiveElement.focus();
+      });
+    };
   }, [onClose, onPrevTank, onNextTank]);
 
   const rawRatio = tank.slot.colSpan / tank.slot.rowSpan;
@@ -90,6 +120,7 @@ export const TankExpandedModal: React.FC<TankExpandedModalProps> = ({
 
   return (
     <div
+      ref={modalRef}
       role="dialog"
       aria-modal="true"
       aria-label={`${tank.name}`}
@@ -138,6 +169,7 @@ export const TankExpandedModal: React.FC<TankExpandedModalProps> = ({
             <button
               type="button"
               onClick={onClose}
+              ref={closeButtonRef}
               className="flex min-h-[44px] shrink-0 items-center whitespace-nowrap border-2 border-[#181311] bg-[#f4b942] px-3 py-1 text-xs font-bold text-[#181311] shadow-[2px_2px_0_#181311] transition-transform active:translate-x-[1px] active:translate-y-[1px] active:shadow-none hover:bg-[#ffd06b]"
             >
               {/* 9 Dec 2026 mobile-format pass: the three-button

@@ -75,6 +75,7 @@ export default function MenuScreen() {
   const [doorOpening, setDoorOpening] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const mainRef = useRef<HTMLElement>(null);
+  const modalRef = useRef<HTMLDivElement>(null);
   // The live save, for the "save found" line. The door itself is
   // the way back in — new or continuing. Refreshed after a New
   // Bake or a file import so the line never goes stale.
@@ -86,6 +87,41 @@ export default function MenuScreen() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const previousActiveElement =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const focusableSelector =
+      'button:not([disabled]):not([hidden]), [href]:not([hidden]), input:not([disabled]):not([hidden]), select:not([disabled]):not([hidden]), textarea:not([disabled]):not([hidden]), [tabindex]:not([tabindex="-1"]):not([hidden])';
+    const focusFirst = () => {
+      const first = modalRef.current?.querySelector<HTMLElement>(focusableSelector);
+      first?.focus();
+    };
+    focusFirst();
+
+    const onTab = (e: KeyboardEvent) => {
+      if (e.key !== "Tab") return;
+      const focusable = modalRef.current?.querySelectorAll<HTMLElement>(focusableSelector);
+      if (!focusable || focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener("keydown", onTab);
+    return () => {
+      window.removeEventListener("keydown", onTab);
+      window.requestAnimationFrame(() => {
+        if (previousActiveElement?.isConnected) previousActiveElement.focus();
+      });
+    };
+  }, [open]);
 
   const flourBurst = (clientX: number, clientY: number) => {
     const r = mainRef.current?.getBoundingClientRect();
@@ -237,7 +273,15 @@ export default function MenuScreen() {
               max-height and the parent can't scroll, so on short /
               landscape viewports Done/Cancel could clip off-screen
               with no way to reach them. */}
-          <div role="dialog" data-pop aria-label={open} className="max-h-[90dvh] w-[min(90%,420px)] overflow-y-auto rounded-xl border-2 border-border bg-card p-6 text-card-foreground shadow-2xl" onClick={(e) => e.stopPropagation()}>
+          <div
+            ref={modalRef}
+            role="dialog"
+            aria-modal="true"
+            data-pop
+            aria-label={open}
+            className="max-h-[90dvh] w-[min(90%,420px)] overflow-y-auto rounded-xl border-2 border-border bg-card p-6 text-card-foreground shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
             {open === "new" && (
               <>
                 <h2 className="font-display text-2xl">New Bake</h2>

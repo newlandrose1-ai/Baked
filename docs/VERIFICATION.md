@@ -701,7 +701,7 @@ This is a scoped implementation audit of Flour Pouring and Salt Bagging controls
 | 1.4.3 Contrast (minimum) | The audit did not include measured contrast ratios for text, disabled states, focus indicators, or status colors. | Not fully verified |
 | 1.4.11 Non-text contrast | Focus rings and control borders are present, including the shared amber focus outline, but their contrast against every adjacent color was not measured. | Partially implemented; measurement pending |
 | 2.1.1 Keyboard | Native buttons support Enter/Space. Salt tray and bag pieces have keyboard focus styles. The Bench drawer supports Escape and contains Tab and Shift+Tab. | Implemented for audited controls; keyboard pass still needed |
-| 2.1.2 No keyboard trap | The Salt Bench modal and the shared Flour order-information sheet have intentional, bounded focus traps with Escape exits. Other shared sheets outside this audit were not rechecked. | Implemented for audited minigames; keyboard pass still needed |
+| 2.1.2 No keyboard trap | The Salt Bench, Flour information sheet, map NodeSheet, aquarium tank modal, and Menu dialogs have intentional, bounded focus traps with Escape exits. The Garage onboarding overlay is a guided progression layer rather than a dismissible sheet and remains a separate follow-up. | Implemented for reviewed modals; keyboard pass still needed |
 | 2.4.3 Focus order | Native control order follows the visual task order, and the Bench drawer starts at its close button. A complete keyboard walkthrough of both routes was not recorded. | Source-verified; live walkthrough pending |
 | 2.4.6 Headings and labels | The minigames have named controls, section headings, dialog labels, and descriptive status text. | Implemented in audited controls |
 | 2.4.7 Focus visible / 2.4.11 Focus not obscured | Shared focus-visible outlines and piece-level focus rings are present. The mobile dock uses safe-area padding, but focus visibility and obstruction were not checked on a real phone or with zoom. | Partially verified |
@@ -720,4 +720,17 @@ This is a scoped implementation audit of Flour Pouring and Salt Bagging controls
 - `npm run build` — **passes** (1730 modules) with no Vite chunk-size warning.
 - `git diff --check` — **passes**.
 
-The remaining evidence needed before describing these routes as WCAG-conformant is a measured contrast check, a keyboard walkthrough at a 360 px viewport, and testing with at least one desktop screen reader and one mobile screen reader. Other shared sheets outside the audited Flour and Salt routes remain outside this verification entry.
+The remaining evidence needed before describing these routes as WCAG-conformant is a measured contrast check, a keyboard walkthrough at a 360 px viewport, and testing with at least one desktop screen reader and one mobile screen reader. The Garage onboarding overlay remains outside the modal focus-trap changes because it advances on its guided surface rather than behaving as a dismissible modal.
+
+
+## Modal and sheet focus review — verified 9 Dec 2026
+
+- Reviewed every `role="dialog"` implementation found under `src/`: the shared Flour `GarageZoneSheet`, map `NodeSheet`, aquarium `TankExpandedModal`, Salt `BenchDrawer`, Menu dialogs, and the Garage onboarding overlay.
+- Added equivalent initial-focus, Tab/Shift+Tab containment, Escape handling, and focus restoration to `NodeSheet`, `TankExpandedModal`, and the Menu's New Bake, Load, and Settings dialogs. The existing Flour and Salt implementations retain the same behavior.
+- The Menu focus sequence excludes its hidden file input, so opening Load focuses a visible dialog control. The map and aquarium modal close controls retain their existing visible labels and actions.
+- The Garage onboarding overlay remains a guided progression layer. It advances from its surface and is not treated as a dismissible modal in this pass; its keyboard and focus model should be reviewed separately if onboarding is converted into a conventional dialog.
+- No gameplay rules, settlement ownership, navigation destinations, or save-state fields changed.
+- `npm run lint` — **passes**.
+- `npm test` — **112 / 112 tests pass**.
+- `npm run build` — **passes** (1730 modules) with no Vite chunk-size warning.
+- `git diff --check` — **passes**.
