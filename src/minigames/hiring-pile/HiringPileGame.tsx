@@ -376,7 +376,7 @@ export default function HiringPileGame({
 
               <p className="hp-folder-note" role="status">
                 {canOpenFolder
-                  ? `${SHIFT_AP_COST} AP · ${totalInPile} resumes`
+                  ? `Open folder — ${SHIFT_AP_COST} AP · ${totalInPile} resumes`
                   : (denied ?? gateNote ?? 'Folder empty — refills tomorrow')}
               </p>
             </section>

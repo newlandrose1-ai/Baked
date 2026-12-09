@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   HOME_BASE_MAP,
+  LOCATIONS,
+  MAP_PIN_CLEARANCE_PX,
+  MAP_PIN_HALF_WIDTH_PX,
   MAP_SURFACE_MIN_WIDTH_PX,
   WAR_ROOM_HOTSPOTS,
   WAR_ROOM_SURFACE_MIN_WIDTH_PX,
@@ -140,14 +143,18 @@ test('map: the surface opens zoomed in, centred on Home Base', () => {
     MAP_SURFACE_MIN_WIDTH_PX >= 800,
     `map surface ${MAP_SURFACE_MIN_WIDTH_PX} px is still a postcard`,
   );
-  // 900 px surface in a 360 px window: Home Base (x 50%) sits at
-  // 450 px, so centring it means scrolling 270 px, minus the
-  // 42 px left bias that keeps the Recruit pin fully visible
-  // (9 Dec 2026 mobile-format pass).
-  assert.equal(mapInitialScrollLeft(900, 360), 228);
-  // 320 px too: Recruit (x 30% → 270 px) is fully in the window
-  // (its left edge, 270 − 22, is exactly the scroll offset).
-  assert.equal(mapInitialScrollLeft(900, 320), 248);
+  // 900 px surface, Home Base (x 50%) at 450 px. The framing
+  // picks the offset nearest true centre that leaves Recruit
+  // fully inside with clearance and no pin half-cut by either
+  // edge (9 Dec 2026 niggle fix — the old fixed 42 px bias
+  // left Landmark under the edge fade at 540 px and Riverside
+  // cut at 320 px).
+  assert.equal(mapInitialScrollLeft(900, 320), 225);
+  assert.equal(mapInitialScrollLeft(900, 360), 240);
+  assert.equal(mapInitialScrollLeft(900, 390), 227);
+  assert.equal(mapInitialScrollLeft(900, 430), 239);
+  assert.equal(mapInitialScrollLeft(900, 540), 202);
+  assert.equal(mapInitialScrollLeft(900, 768), 66);
   const homeBasePx = (HOME_BASE_MAP.x / 100) * 900;
   const scrollLeft = mapInitialScrollLeft(900, 360);
   assert.ok(
@@ -156,4 +163,36 @@ test('map: the surface opens zoomed in, centred on Home Base', () => {
   );
   // A window wider than the surface can never scroll negative.
   assert.equal(mapInitialScrollLeft(900, 1200), 0);
+});
+
+test('map: initial framing never half-cuts a pin, at any width', () => {
+  // The surface is min-width 900 px, so its scroll width is
+  // max(900, window) — the same geometry the map renders.
+  for (const width of [320, 360, 390, 430, 480, 540, 640, 768, 900, 1024, 1200]) {
+    const scrollWidth = Math.max(MAP_SURFACE_MIN_WIDTH_PX, width);
+    const scroll = mapInitialScrollLeft(scrollWidth, width);
+    const homePx = (HOME_BASE_MAP.x / 100) * scrollWidth;
+    assert.ok(
+      scroll <= homePx && homePx <= scroll + width,
+      `Home Base is not in the initial window at ${width} px`,
+    );
+    for (const loc of LOCATIONS) {
+      const centre = (loc.map.x / 100) * scrollWidth;
+      const left = centre - MAP_PIN_HALF_WIDTH_PX;
+      const right = centre + MAP_PIN_HALF_WIDTH_PX;
+      const fullyIn =
+        left >= scroll + MAP_PIN_CLEARANCE_PX && right <= scroll + width - MAP_PIN_CLEARANCE_PX;
+      const fullyOut = right <= scroll || left >= scroll + width;
+      assert.ok(
+        fullyIn || fullyOut,
+        `${loc.id} is half-cut at ${width} px (scroll ${scroll}, pin ${left}–${right})`,
+      );
+      if (loc.id === 'recruit-location') {
+        assert.ok(
+          fullyIn,
+          `Recruit is not fully visible at ${width} px (scroll ${scroll})`,
+        );
+      }
+    }
+  }
 });

@@ -419,18 +419,86 @@ export function warRoomHotspotCenter(id: WarRoomHotspotId): { x: number; y: numb
 // Base. TUNABLE.
 export const MAP_SURFACE_MIN_WIDTH_PX = 900;
 
-/** Scroll offset that puts Home Base (x 50% of the map) near the
-    middle of the visible window — biased left so the pin nearest
-    the window edge is fully visible, not clipped (9 Dec 2026
-    mobile-format pass). Pure so the framing is testable. */
+/** Half the width of a map pin button (h-11 w-11 = 44 px) — the
+    framing math treats a pin as this wide, so a pin is never
+    left half-cut by the window edge. TUNABLE with the pin size. */
+export const MAP_PIN_HALF_WIDTH_PX = 22;
+
+/** Clear margin a fully-visible pin keeps from the window edge
+    at the initial framing (9 Dec 2026 niggle fix). TUNABLE. */
+export const MAP_PIN_CLEARANCE_PX = 8;
+
 // Left bias for the initial scroll (9 Dec 2026 mobile-format
 // pass): one pin radius plus a little, so Recruit (x 30%) is
 // fully visible at 320 px as well as 360 px — centring Home Base
 // exactly left it half-clipped at 360 px and hidden at 320 px.
+// Now only the fallback when no framing satisfies every pin
+// (a window too narrow to hold both Recruit and Home Base).
 export const MAP_INITIAL_SCROLL_BIAS_PX = 42;
 
+/** Scroll offset that frames the map on open. The window opens
+    as close to centred on Home Base (x 50% of the map) as the
+    pins allow, with two guarantees: Recruit is fully inside
+    with MAP_PIN_CLEARANCE_PX to spare, and no pin is left
+    half-cut by either window edge — each pin is fully inside
+    with clearance, or fully outside the window. A fixed bias
+    cannot do that at every width: at 540 px the old bias left
+    the rightmost in-window pin (Landmark) under the edge fade
+    with its right arc reading as clipped (live check 9 Dec
+    2026), and at 320 px it left Riverside 21 px cut. Pure so
+    the framing is testable. */
 export function mapInitialScrollLeft(scrollWidth: number, clientWidth: number): number {
-  return Math.max(0, (scrollWidth * HOME_BASE_MAP.x) / 100 - clientWidth / 2 - MAP_INITIAL_SCROLL_BIAS_PX);
+  const width = clientWidth;
+  if (width <= 0 || scrollWidth <= 0) return 0;
+  const maxScroll = Math.max(0, scrollWidth - width);
+  if (maxScroll === 0) return 0;
+  const homePx = (HOME_BASE_MAP.x / 100) * scrollWidth;
+  const ideal = homePx - width / 2;
+  const clear = MAP_PIN_CLEARANCE_PX;
+  const half = MAP_PIN_HALF_WIDTH_PX;
+  const spans = LOCATIONS.map((loc) => {
+    const centre = (loc.map.x / 100) * scrollWidth;
+    return { left: centre - half, right: centre + half };
+  });
+  const recruit = LOCATIONS.find((loc) => loc.id === 'recruit-location');
+  const recruitSpan = recruit
+    ? { left: (recruit.map.x / 100) * scrollWidth - half, right: (recruit.map.x / 100) * scrollWidth + half }
+    : null;
+  // Every scroll offset where some pin's status changes (in /
+  // out / straddling), plus the window ends and the ideal — the
+  // feasible offsets form closed intervals, so if one exists it
+  // has an endpoint in this set.
+  const candidates = new Set<number>([0, maxScroll, ideal, homePx, homePx - width]);
+  for (const span of spans) {
+    candidates.add(span.right);
+    candidates.add(span.left - width);
+    candidates.add(span.right - width + clear);
+    candidates.add(span.left - clear);
+  }
+  const valid = (scroll: number): boolean => {
+    if (scroll < 0 || scroll > maxScroll) return false;
+    if (scroll > homePx || homePx > scroll + width) return false;
+    if (recruitSpan && !(recruitSpan.left >= scroll + clear && recruitSpan.right <= scroll + width - clear)) {
+      return false;
+    }
+    return spans.every(
+      (span) =>
+        span.right <= scroll ||
+        span.left >= scroll + width ||
+        (span.left >= scroll + clear && span.right <= scroll + width - clear),
+    );
+  };
+  let best: number | null = null;
+  for (const candidate of [...candidates].sort((a, b) => a - b)) {
+    const scroll = Math.min(maxScroll, Math.max(0, candidate));
+    if (!valid(scroll)) continue;
+    if (best === null || Math.abs(scroll - ideal) < Math.abs(best - ideal)) best = scroll;
+  }
+  if (best !== null) return best;
+  // No framing satisfies every pin (a window too narrow to hold
+  // both Recruit and Home Base): fall back to centring Home Base
+  // with the left bias, as before.
+  return Math.max(0, homePx - width / 2 - MAP_INITIAL_SCROLL_BIAS_PX);
 }
 
 // FLOUR POUR SPEED (8 Dec 2026, Hamish: the pour was "way too
