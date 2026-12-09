@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { asset } from '../lib/asset.ts';
+import { uiSfx } from '../lib/ui-sfx.ts';
 
 /**
  * GarageDoorTransition — the roller door lifting open.
@@ -31,9 +32,12 @@ import { asset } from '../lib/asset.ts';
  */
 export default function GarageDoorTransition({ onDone, muted = false }: { onDone: () => void; muted?: boolean }) {
   const doneRef = useRef(false);
-  const finish = () => {
+  const finish = (skipped = false) => {
     if (doneRef.current) return;
     doneRef.current = true;
+    if (skipped && !muted && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      uiSfx.garageDoorStop();
+    }
     onDone();
   };
 
@@ -50,7 +54,7 @@ export default function GarageDoorTransition({ onDone, muted = false }: { onDone
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') finish();
+      if (e.key === 'Escape') finish(true);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -132,11 +136,11 @@ export default function GarageDoorTransition({ onDone, muted = false }: { onDone
       role="button"
       tabIndex={0}
       aria-label="Skip: garage door opening"
-      onClick={finish}
+      onClick={() => finish(true)}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          finish();
+          finish(true);
         }
       }}
       className="door-shake"

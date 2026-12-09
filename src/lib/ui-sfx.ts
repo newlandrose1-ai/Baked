@@ -1,0 +1,99 @@
+/**
+ * Small, file-free UI sound palette for navigation moments.
+ *
+ * Sounds are created only from an intentional pointer or keyboard action,
+ * which keeps them compatible with browser autoplay rules. Every method is
+ * deliberately best-effort: if Web Audio is unavailable, navigation still
+ * works normally.
+ */
+
+let ctx: AudioContext | null = null;
+let master: GainNode | null = null;
+
+function ensureAudio(): AudioContext | null {
+  if (typeof window === 'undefined') return null;
+  const AudioCtx =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AudioCtx) return null;
+  try {
+    if (!ctx) {
+      ctx = new AudioCtx();
+      master = ctx.createGain();
+      master.gain.value = 0.28;
+      master.connect(ctx.destination);
+    }
+    if (ctx.state === 'suspended') void ctx.resume();
+    return ctx;
+  } catch {
+    return null;
+  }
+}
+
+function tone(context: AudioContext, when: number, start: number, end: number, duration: number, gain: number, type: OscillatorType = 'sine') {
+  if (!master) return;
+  const oscillator = context.createOscillator();
+  const envelope = context.createGain();
+  oscillator.type = type;
+  oscillator.frequency.setValueAtTime(start, when);
+  oscillator.frequency.exponentialRampToValueAtTime(Math.max(1, end), when + duration);
+  envelope.gain.setValueAtTime(0.0001, when);
+  envelope.gain.exponentialRampToValueAtTime(gain, when + 0.012);
+  envelope.gain.exponentialRampToValueAtTime(0.0001, when + duration);
+  oscillator.connect(envelope).connect(master);
+  oscillator.start(when);
+  oscillator.stop(when + duration + 0.02);
+}
+
+function sweep(context: AudioContext, when: number, start: number, end: number, duration: number, gain: number) {
+  if (!master) return;
+  const oscillator = context.createOscillator();
+  const filter = context.createBiquadFilter();
+  const envelope = context.createGain();
+  oscillator.type = 'triangle';
+  oscillator.frequency.setValueAtTime(start, when);
+  oscillator.frequency.exponentialRampToValueAtTime(end, when + duration);
+  filter.type = 'lowpass';
+  filter.frequency.setValueAtTime(1800, when);
+  filter.frequency.exponentialRampToValueAtTime(420, when + duration);
+  envelope.gain.setValueAtTime(0.0001, when);
+  envelope.gain.exponentialRampToValueAtTime(gain, when + 0.025);
+  envelope.gain.exponentialRampToValueAtTime(0.0001, when + duration);
+  oscillator.connect(filter).connect(envelope).connect(master);
+  oscillator.start(when);
+  oscillator.stop(when + duration + 0.02);
+}
+
+export const uiSfx = {
+  /** A soft lens-like whoosh for camera movement between map scales. */
+  mapZoom(direction: 'in' | 'out'): void {
+    const context = ensureAudio();
+    if (!context) return;
+    const when = context.currentTime + 0.004;
+    if (direction === 'in') {
+      sweep(context, when, 240, 720, 0.24, 0.22);
+      tone(context, when + 0.13, 420, 760, 0.18, 0.12, 'sine');
+    } else {
+      sweep(context, when, 720, 220, 0.24, 0.18);
+      tone(context, when + 0.05, 520, 290, 0.2, 0.1, 'sine');
+    }
+  },
+
+  /** A warm two-note confirmation for expanding a neighbourhood. */
+  neighbourhoodExpand(): void {
+    const context = ensureAudio();
+    if (!context) return;
+    const when = context.currentTime + 0.004;
+    tone(context, when, 392, 392, 0.16, 0.16, 'triangle');
+    tone(context, when + 0.075, 523.25, 659.25, 0.28, 0.14, 'sine');
+  },
+
+  /** A short metal-on-rail clunk when the player skips the door lift. */
+  garageDoorStop(): void {
+    const context = ensureAudio();
+    if (!context) return;
+    const when = context.currentTime + 0.004;
+    tone(context, when, 150, 58, 0.16, 0.38, 'sine');
+    tone(context, when + 0.012, 720, 230, 0.08, 0.12, 'triangle');
+  },
+};

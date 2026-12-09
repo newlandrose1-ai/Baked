@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { HOME_BASE_MAP, LOCATIONS, MAP_SURFACE_MIN_WIDTH_PX, REGULARS, mapInitialScrollLeft, type LocationDef } from '../../game/config.ts';
 import { asset } from '../../lib/asset.ts';
+import { uiSfx } from '../../lib/ui-sfx.ts';
 import type { GameState } from '../../game/store.ts';
 import { portraitUrls } from '../../lib/map/portraits.ts';
 import { NodeGlyph } from './NodeGlyph.tsx';
@@ -135,7 +136,14 @@ export function DrawnMap({
           <p className="text-xs text-[#b8aa95]">{focusLabel ? 'Neighbourhood view · all known locations' : 'Overview · tap a neighbourhood to expand it'}</p>
         </div>
         {focusArea && (
-          <button type="button" onClick={() => onFocusArea(null)} className="btn-ghost min-h-[44px] shrink-0 px-3 text-sm">
+          <button
+            type="button"
+            onClick={() => {
+              uiSfx.mapZoom('out');
+              onFocusArea(null);
+            }}
+            className="btn-ghost min-h-[44px] shrink-0 px-3 text-sm"
+          >
             ← Whole map
           </button>
         )}
@@ -216,7 +224,11 @@ export function DrawnMap({
             <button
               key={area}
               type="button"
-              onClick={() => onFocusArea(area)}
+              onClick={() => {
+                uiSfx.neighbourhoodExpand();
+                uiSfx.mapZoom('in');
+                onFocusArea(area);
+              }}
               onPointerEnter={() => setHoverArea(area)}
               onPointerLeave={() => setHoverArea(null)}
               onFocus={() => setHoverArea(area)}
