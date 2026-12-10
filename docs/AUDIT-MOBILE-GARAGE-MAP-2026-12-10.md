@@ -33,7 +33,7 @@ Every measured Garage button and link was at least 44px high and 44px wide where
 | 390×844 | 390×844 | 646px / 646px | 390×263.9 | starts around y570.2 | content fits; no extra scroll range |
 | 412×915 | 412×915 | 740px / 740px | 412×278.5 | starts around y561.1 | content fits; no extra scroll range |
 
-The 320×568 map intentionally places the location register below the first viewport. It is reachable through the map screen's internal vertical scroller, while the document body remains fixed to the viewport. The overview has no horizontal pan range and computes to `touch-action: pan-y`; focused neighbourhood maps retain horizontal panning. The overview accessibility label explicitly tells players to tap a neighbourhood or swipe vertically to browse the register.
+The 320×568 map intentionally places the location register below the first viewport. It is reachable through the map screen's internal vertical scroller, while the document body remains fixed to the viewport. The whole-patch overview fits the viewport with no horizontal pan range and computes to `touch-action: pan-y`; tapping The West or South-Land expands a readable territory surface that retains horizontal panning and opens centred on that territory's location cluster. The overview accessibility label explicitly tells players to tap a neighbourhood or swipe vertically to browse the register.
 
 ## Verified strengths
 
@@ -42,6 +42,7 @@ The 320×568 map intentionally places the location register below the first view
 - The Garage destination rail is complete, horizontally scrollable, and uses 44px controls; its persistent hint states “Swipe the table · or choose a destination”.
 - The map overview no longer captures horizontal-swipe intent when there is no horizontal content to pan.
 - The map register remains an accessible fallback action surface below the overview, including at the narrowest tested width.
+- The first map view shows the complete patch; territory expansion provides the larger, explorable view without changing node actions or the register fallback.
 - Safe-area padding and bottom action-bar treatment are present in the Garage source, so the End Day action is not placed directly against a phone edge.
 - No tested viewport showed horizontal clipping, body overflow, or an undersized Garage control.
 
@@ -62,8 +63,8 @@ The 320×568 map intentionally places the location register below the first view
 
 - Run a short physical-device pass on one narrow iOS Safari device and one narrow Android Chrome device, concentrating on the 320px-equivalent Garage walkthrough, horizontal destination rail, map register reveal, browser safe areas, and keyboard/switch focus behavior.
 - If human testing finds the 320px map register too undiscoverable, add a lightweight non-blocking “Swipe up for locations” cue rather than restoring page-level scrolling.
-- Re-run this audit after any changes to the war-room art geometry, map node positions, or mobile typography.
+- Re-run this audit after any changes to the war-room art geometry, map node positions, or mobile typography. The current live territory framing check was run at 390×844 and measured distinct centred offsets for The West and South-Land.
 
 ## Validation
 
-After the focus-management fix: **120 tests passed**, TypeScript/lint passed, production build passed, asset checks passed, and `git diff --check` passed.
+After the territory-framing update: **122 tests passed**, TypeScript/lint passed, production build passed, asset checks passed, and `git diff --check` passed. Live Chromium checks at 320×568, 360×800, 390×844, and 412×915 confirmed a full-width overview, 55px neighbourhood controls, centred focused views, and return to the overview.

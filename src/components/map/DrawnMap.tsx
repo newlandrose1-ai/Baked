@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { HOME_BASE_MAP, LOCATION_CATEGORY_META, LOCATIONS, MAP_SURFACE_MIN_WIDTH_PX, REGULARS, mapInitialScrollLeft, type LocationDef } from '../../game/config.ts';
+import { HOME_BASE_MAP, LOCATION_CATEGORY_META, LOCATIONS, MAP_SURFACE_MIN_WIDTH_PX, REGULARS, mapAreaInitialScrollLeft, type LocationDef } from '../../game/config.ts';
 import { asset } from '../../lib/asset.ts';
 import { uiSfx } from '../../lib/ui-sfx.ts';
 import type { GameState } from '../../game/store.ts';
@@ -16,15 +16,10 @@ import { NodeGlyph } from './NodeGlyph.tsx';
  * (`LocationDef.map`, TUNABLE). Red string (SVG) runs from Home
  * Base to each claimed node, echoing the art's red pins and string.
  *
- * Mobile-first: at phone widths the art is too small to read at
- * full width, so the surface renders at least
- * MAP_SURFACE_MIN_WIDTH_PX (900 px) inside a horizontally
- * pannable clipped container — you drag the map, the page never
- * scrolls sideways — and the window opens centred on Home Base,
- * so the nodes and pins read at first glance instead of showing
- * the whole town as a tiny postcard (8 Dec 2026, Hamish: the map
- * opened "too zoomed out / far back"). The surface fits the
- * container only on very wide screens; everywhere else it pans.
+ * Mobile-first: the first view is the whole patch, fitted to the
+ * viewport so players understand the territory layout immediately.
+ * Tapping The West or South-Land then expands that territory into a
+ * readable, horizontally pannable view; the page never scrolls sideways.
  * The card list in TerritoryMap stays as the accessible fallback:
  * every action on a pin is also on its card, and pins are real
  * buttons with labels. Unscouted nodes show as dimmed "?" pins —
@@ -75,11 +70,9 @@ export function DrawnMap({
   const claimed = LOCATIONS.filter((l) => game.scouted.includes(l.id));
   const [hoverArea, setHoverArea] = useState<LocationDef['area'] | null>(null);
 
-  // The window opens centred on Home Base (see config:
-  // mapInitialScrollLeft), not on the left edge — or on the
-  // deep-linked node when one is selected (?node=<id> from the
-  // Garage's order links; 9 Dec 2026 mobile-format pass: the
-  // sheet used to open while its node sat off-screen).
+  // The overview fits the full patch. An expanded territory opens
+  // centred on its own locations, or on a deep-linked node when one
+  // is selected (?node=<id> from the Garage's order links).
   const scrollRef = useRef<HTMLDivElement | null>(null);
   // Last scrollLeft we set ourselves, so a resize/rotation only
   // re-frames when the player hasn't panned away themselves.
@@ -98,7 +91,7 @@ export function DrawnMap({
       const x = (target.map.x / 100) * el.scrollWidth;
       return Math.max(0, Math.min(el.scrollWidth - el.clientWidth, x - el.clientWidth / 2));
     }
-    return mapInitialScrollLeft(el.scrollWidth, el.clientWidth);
+    return mapAreaInitialScrollLeft(focusArea, el.scrollWidth, el.clientWidth);
   };
 
   const updateEdges = () => {
@@ -157,7 +150,7 @@ export function DrawnMap({
       <div className="relative -mx-3 sm:mx-0">
       <div
         ref={scrollRef}
-        className={`relative overflow-x-auto overflow-y-hidden rounded-none border-y-2 border-[#4c3420] sm:rounded-xl ${focusArea ? 'map-scroll-window' : 'map-overview-window'}`}
+        className={`relative overflow-y-hidden rounded-none border-y-2 border-[#4c3420] sm:rounded-xl ${focusArea ? 'map-scroll-window overflow-x-auto' : 'map-overview-window overflow-x-hidden'}`}
         // Focused neighbourhoods have a deliberate horizontal pan.
         // The whole-map overview fills its window, so vertical swipes
         // must reach the register below instead of being intercepted.

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { HOME_BASE_MAP, LOCATIONS, PILE_DAILY_MAX, PILE_DAILY_MIN, PILE_START, REGULARS, REGULAR_STAT_META, SHIFT_AP_COST, SHIFTS_PER_DAY } from './config.ts';
+import { HOME_BASE_MAP, LOCATIONS, PILE_DAILY_MAX, PILE_DAILY_MIN, PILE_START, REGULARS, REGULAR_STAT_META, SHIFT_AP_COST, SHIFTS_PER_DAY, mapAreaInitialScrollLeft } from './config.ts';
 import { heatLabel, loyaltyStatus } from './rules.ts';
 import {
   buyFlour,
@@ -428,6 +428,17 @@ test('map pins: every location has a valid position and every regular has a home
       `${r.id} home ${r.homeLocationId}`,
     );
   }
+});
+
+test('map territory framing centers the expanded territory and keeps overview fit available', () => {
+  const scrollWidth = 900;
+  const clientWidth = 390;
+  const west = mapAreaInitialScrollLeft('west', scrollWidth, clientWidth);
+  const south = mapAreaInitialScrollLeft('south', scrollWidth, clientWidth);
+  assert.ok(west >= 0 && west <= scrollWidth - clientWidth);
+  assert.ok(south >= 0 && south <= scrollWidth - clientWidth);
+  assert.ok(west < south);
+  assert.equal(mapAreaInitialScrollLeft('west', 390, 390), 0);
 });
 
 test('checklist progress counts scouted, stationed, resolved and AP spent', () => {

@@ -571,6 +571,19 @@ export function mapInitialScrollLeft(scrollWidth: number, clientWidth: number): 
   return Math.max(0, homePx - width / 2 - MAP_INITIAL_SCROLL_BIAS_PX);
 }
 
+/** Scroll offset that opens a chosen territory in the middle of the window. */
+export function mapAreaInitialScrollLeft(
+  area: LocationDef['area'],
+  scrollWidth: number,
+  clientWidth: number,
+): number {
+  if (scrollWidth <= 0 || clientWidth <= 0) return 0;
+  const locations = LOCATIONS.filter((location) => location.area === area);
+  if (locations.length === 0) return mapInitialScrollLeft(scrollWidth, clientWidth);
+  const centre = locations.reduce((sum, location) => sum + location.map.x, 0) / locations.length;
+  return Math.max(0, Math.min(scrollWidth - clientWidth, (centre / 100) * scrollWidth - clientWidth / 2));
+}
+
 // FLOUR POUR SPEED (8 Dec 2026, Hamish: the pour was "way too
 // fucking slow — quick, gone too fast, gotta slow down"). The
 // pour starts at POUR_START_RATE and DOUBLES every

@@ -6,6 +6,7 @@ Created 10 December 2026 from the current repository inventory, the existing vis
 
 - [x] Garage destination rail now uses 44px minimum controls and a persistent “Swipe the table · or choose a destination” cue.
 - [x] Map overview now allows vertical touch gestures to reach the location register; focused neighbourhood maps retain horizontal panning.
+- [x] **Map hierarchy:** the first view fits the whole patch, while The West and South-Land expand into centred, horizontally explorable territory views without removing existing node actions.
 - [x] Live browser checks confirmed all seven Garage destinations remain exposed and the map overview reports the new vertical-browse label.
 
 ## Priority order
@@ -18,7 +19,7 @@ Created 10 December 2026 from the current repository inventory, the existing vis
 - [ ] **P1 — Garage action-state art:** add distinct visual states for the oven, wholesaler, Desk, map, and recovery-zone hotspots when they are ready, empty, blocked, or completed. Current labels and sheets carry the state mostly through text.
 - [ ] **P2 — Garage character art:** decide whether Gaz’s unused full-body render and the unused Gaz/Cat pose sheets should become gameplay art. The pose sheets have checkerboard backgrounds baked into the files and cannot be dropped into the UI as transparent sprites.
 - [ ] **P2 — Garage transition:** replace the CSS door-lift fallback with a supplied door-opening clip only if it preserves the current fast reduced-motion path. The repository has no authored door-opening clip.
-- [ ] **P2 — Map neighbourhood presentation:** add authored neighbourhood plates or a deliberate visual treatment for South-Land. Current map art is a whole-patch illustration with interactive overlays; South-Land has fewer authored visual cues than The West.
+- [ ] **P2 — Map neighbourhood presentation:** add authored neighbourhood plates or a deliberate visual treatment for South-Land. The current two-level interaction uses the whole-patch illustration with interactive overlays; South-Land has fewer authored visual cues than The West.
 - [ ] **P2 — Flour and salt feedback:** keep the current one-screen minigame layouts, then audit active-state contrast, progress visibility, and pointer/touch release behavior at narrow widths. The flour route worked in browser play; physical-device timing remains unverified.
 - [ ] **P2 — Hiring pile art:** retain the folder/dossier presentation, but decide whether the final kept-candidate view needs a portrait or role-specific stamp. Current candidates are readable and functional without extra art.
 - [ ] **P3 — Result and ledger polish:** add small, consistent result motifs for clean serve, undercut, accepted under-green, rejection, scouting, and missed orders. Keep all economic truth in the engine and use art only as feedback.
@@ -44,6 +45,7 @@ Created 10 December 2026 from the current repository inventory, the existing vis
 
 - [x] Whole-patch view, neighbourhood expansion, node cards, and screen-reader location register exist.
 - [x] Test initial map framing and the narrow-height location-register path at 320–412 px widths; see the mobile audit report. Physical touch-device behavior remains unverified.
+- [x] Test territory expansion framing: The West and South-Land retain horizontal pan range and open on their own location clusters at 390×844.
 - [ ] Supply or classify art for the seven locations without authored images.
 - [ ] Make scouting, harvest, customer service, rummage, and hiring node states visually distinct with one shared category language.
 - [ ] Recheck that map zoom and sheet opening do not leave stale focus or hidden scroll position.
