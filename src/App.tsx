@@ -2,8 +2,10 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { HashRouter, Link, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import LaunchSequence from './components/LaunchSequence.tsx';
 import StingOverlay from './components/StingOverlay.tsx';
+import ChannelSwapOverlay from './components/ChannelSwapOverlay.tsx';
 import { CustomerDiscoveryProvider } from './components/CustomerReveal.tsx';
-import { STING_DURATION_MS, stingForRoute, type RouteSting } from './game/config.ts';
+import { STING_DURATION_MS } from './game/config.ts';
+import { routeTransitionForChange, type RouteSnapshot, type RouteTransitionDecision } from './game/page-transition.ts';
 import { settleShift } from './game/engine.ts';
 import { hasProgress, store } from './game/store.ts';
 
@@ -74,27 +76,24 @@ function AppShell() {
     () => location.pathname === '/' && !hasProgress(store.getState()),
   );
   const [seqDone, setSeqDone] = useState(false);
-  // Page-transition swipes (9 Dec 2026): on a route *change*,
-  // show the mapped Cat/Gaz swipe for that route (ROUTE_STINGS in
-  // config.ts) on top of the newly mounted screen, for up to
-  // STING_DURATION_MS. The screen mounts immediately underneath —
-  // the sting never blocks or delays game state — and it is
-  // skippable by tap/click or Escape, and never plays under
-  // prefers-reduced-motion (StingOverlay handles both). The ref
-  // starts at the launch route, so the first load / launch intro
-  // never plays a sting; only an actual change does.
-  const prevPathRef = useRef(location.pathname);
-  const [sting, setSting] = useState<RouteSting | null>(null);
-  const clearSting = useCallback(() => setSting(null), []);
+  // Ordinary route changes use the CRT/VHS channel swap. Map/scouting and
+  // order-service flows keep their existing owned stings; the title-to-
+  // garage roller-door opening is also left alone. First load and first-
+  // customer reveals never get an extra route effect.
+  const previousLocationRef = useRef<RouteSnapshot>({ pathname: location.pathname, search: location.search });
+  const [routeTransition, setRouteTransition] = useState<RouteTransitionDecision>(null);
+  const clearRouteTransition = useCallback(() => setRouteTransition(null), []);
   useEffect(() => {
-    if (location.pathname === prevPathRef.current) return;
-    prevPathRef.current = location.pathname;
+    const previous = previousLocationRef.current;
+    const current = { pathname: location.pathname, search: location.search };
+    previousLocationRef.current = current;
+    if (location.pathname === previous.pathname) return;
     const orderId = new URLSearchParams(location.search).get('order');
     const order = orderId ? store.getState().orders.find((candidate) => candidate.id === orderId) : undefined;
     const firstCustomerOrder = location.pathname.startsWith('/minigames/')
       && order !== undefined
       && !store.getState().seenCustomerReveals.includes(order.regularId);
-    setSting(firstCustomerOrder ? null : stingForRoute(location.pathname));
+    setRouteTransition(routeTransitionForChange(previous, current, { firstCustomerOrder }));
   }, [location.pathname, location.search]);
   if (runSeq && !seqDone) {
     return (
@@ -109,12 +108,15 @@ function AppShell() {
   return (
     <CustomerDiscoveryProvider>
       <Suspense fallback={<RouteLoading />}>
-        {sting !== null && (
+        {routeTransition?.kind === 'channel-swap' && (
+          <ChannelSwapOverlay onDone={clearRouteTransition} />
+        )}
+        {routeTransition?.kind === 'route-sting' && (
           <StingOverlay
-            tone={sting.tone}
-            alt={sting.alt}
+            tone={routeTransition.sting.tone}
+            alt={routeTransition.sting.alt}
             durationMs={STING_DURATION_MS}
-            onDone={clearSting}
+            onDone={clearRouteTransition}
           />
         )}
         <Routes>

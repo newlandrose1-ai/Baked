@@ -128,6 +128,40 @@ export const uiSfx = {
     }
   },
 
+  /** Two compact tuner hits with a short filtered static burst for CRT page swaps. */
+  channelSwap(): void {
+    const context = ensureAudio();
+    haptic([10, 18, 10, 18, 12]);
+    if (!context || !master) return;
+    const when = context.currentTime + 0.004;
+    sweep(context, when, 1480, 360, 0.11, 0.16);
+    tone(context, when + 0.23, 1480, 360, 0.11, 0.15, 'triangle');
+
+    const burst = (at: number, level: number) => {
+      const length = Math.max(1, Math.ceil(context.sampleRate * 0.055));
+      const buffer = context.createBuffer(1, length, context.sampleRate);
+      const samples = buffer.getChannelData(0);
+      for (let i = 0; i < length; i++) samples[i] = (Math.random() * 2 - 1) * (1 - i / length);
+      const source = context.createBufferSource();
+      const filter = context.createBiquadFilter();
+      const envelope = context.createGain();
+      source.buffer = buffer;
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(1850, at);
+      filter.frequency.exponentialRampToValueAtTime(720, at + 0.05);
+      filter.Q.value = 0.75;
+      envelope.gain.setValueAtTime(0.0001, at);
+      envelope.gain.exponentialRampToValueAtTime(level * (loadSettings().sfx / 100), at + 0.006);
+      envelope.gain.exponentialRampToValueAtTime(0.0001, at + 0.05);
+      source.connect(filter).connect(envelope).connect(master!);
+      source.start(at);
+      source.stop(at + 0.055);
+    };
+
+    burst(when + 0.01, 0.12);
+    burst(when + 0.24, 0.11);
+  },
+
   /** A dusty low rustle that establishes the Hard Rubbish search space. */
   rummageOpen(): void {
     const context = ensureAudio();

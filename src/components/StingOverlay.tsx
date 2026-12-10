@@ -2,12 +2,11 @@ import { useEffect } from 'react';
 import { uiSfx } from '../lib/ui-sfx.ts';
 
 /**
- * Route swipe overlay.
+ * Legacy Cat/Gaz route swipe, retained for protected service/map transitions.
  *
- * The old anime image stings are intentionally paused. This keeps the
- * transition language fast and grounded in Baked's physical world:
- * Cat actions cut pink, Gaz actions cut warm gold. The route mapping
- * remains in config so ownership can be changed without editing screens.
+ * Ordinary page changes use ChannelSwapOverlay instead. This component
+ * stays isolated so the reserved Cat (regular serving) and Gaz (map
+ * scouting) sequences can keep their own tone and timing.
  */
 export default function StingOverlay({
   tone,
