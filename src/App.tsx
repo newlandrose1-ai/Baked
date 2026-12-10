@@ -8,6 +8,8 @@ import { STING_DURATION_MS } from './game/config.ts';
 import { routeTransitionForChange, type RouteSnapshot, type RouteTransitionDecision } from './game/page-transition.ts';
 import { settleShift } from './game/engine.ts';
 import { hasProgress, store } from './game/store.ts';
+import { loadSettings } from './lib/menu-config.ts';
+import { gameMusic } from './lib/game-music.ts';
 
 // Route-level code splitting keeps the launch shell small. The minigames are
 // only downloaded when the player enters one, which also avoids loading three
@@ -83,6 +85,16 @@ function AppShell() {
   const previousLocationRef = useRef<RouteSnapshot>({ pathname: location.pathname, search: location.search });
   const [routeTransition, setRouteTransition] = useState<RouteTransitionDecision>(null);
   const clearRouteTransition = useCallback(() => setRouteTransition(null), []);
+
+  useEffect(() => {
+    gameMusic.setVolume(loadSettings().music);
+    return gameMusic.mount();
+  }, []);
+
+  useEffect(() => {
+    gameMusic.setGarageMode(location.pathname === '/garage');
+  }, [location.pathname]);
+
   useEffect(() => {
     const previous = previousLocationRef.current;
     const current = { pathname: location.pathname, search: location.search };

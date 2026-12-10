@@ -32,6 +32,7 @@ import GarageDoorTransition from "@/components/GarageDoorTransition";
 import { asset } from "@/lib/asset";
 import { setBakeryName } from "@/game/engine";
 import { store } from "@/game/store";
+import { gameMusic } from '../lib/game-music.ts';
 import {
   exportSaveFile,
   loadSettings,
@@ -156,6 +157,7 @@ export default function MenuScreen() {
   const updateSettings = (next: Settings) => {
     setSettings(next);
     saveSettings(next);
+    gameMusic.setVolume(next.music);
   };
 
   // Download the live save as a .baked.json file — the whole
@@ -323,6 +325,11 @@ export default function MenuScreen() {
             {open === "settings" && (
               <>
                 <h2 className="font-display text-2xl">Settings</h2>
+                <label className="mt-4 block text-sm">Music volume: {settings.music}%
+                  <span className="mt-1 flex min-h-[44px] items-center">
+                    <input type="range" min={0} max={100} value={settings.music} aria-label="Music volume" onChange={(e) => updateSettings({ ...settings, music: Number(e.target.value) })} className="w-full accent-primary" />
+                  </span>
+                </label>
                 {(["sfx"] as const).map((k) => (
                   <label key={k} className="mt-4 block text-sm">Sound effects: {settings[k]}
                     {/* 9 Dec 2026 mobile-format pass: the native

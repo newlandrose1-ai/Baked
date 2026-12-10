@@ -12,7 +12,7 @@ function visit(dir) {
     if (statSync(path).isDirectory()) visit(path);
     else if (/\.(tsx?|css)$/.test(entry)) {
       const text = readFileSync(path, 'utf8');
-      for (const match of text.matchAll(/(?:asset\(|url\()[`'\"]\/(art|video)\/([^`'\")]+)[`'\"]\)?/g)) {
+      for (const match of text.matchAll(/(?:asset\(|url\()[`'\"]\/(art|video|audio)\/([^`'\")]+)[`'\"]\)?/g)) {
         paths.add(`${match[1]}/${match[2]}`);
       }
     }
