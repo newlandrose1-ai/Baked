@@ -18,6 +18,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { DeskPanel, OvenPanel, RubbishPanel, WholesalerPanel } from '../components/GaragePanels.tsx';
+import { useCustomerDiscovery } from '../components/CustomerReveal.tsx';
 import { GarageZoneSheet } from '../components/GarageZoneSheet.tsx';
 import { Hud } from '../components/Hud.tsx';
 import WarRoomGarage from '../components/WarRoomGarage.tsx';
@@ -73,6 +74,7 @@ const GazAvatar = ({ className }: { className?: string }) => (
 
 export default function GarageScreen() {
   const nav = useNavigate();
+  const { startOrder } = useCustomerDiscovery();
   const location = useLocation();
   const { game } = useStore();
   const onboarding = useOnboarding();
@@ -299,7 +301,7 @@ export default function GarageScreen() {
                   {o.status === 'pending' ? (
                     <button
                       type="button"
-                      onClick={() => nav(o.kind === 'flour' ? `/minigames/flour?order=${o.id}` : `/minigames/salt?order=${o.id}`)}
+                      onClick={() => startOrder(o)}
                       className="btn-primary min-h-[44px] shrink-0 px-3"
                       aria-label={`Bake ${o.customerName}'s order`}
                     >

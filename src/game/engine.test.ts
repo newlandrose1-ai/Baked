@@ -724,6 +724,16 @@ test('old saves without optional ledger metadata still load', () => {
   assert.equal(loaded.ledger[0].workerId, undefined);
 });
 
+test('legacy saves without customer reveal history load with an empty list', () => {
+  const { seenCustomerReveals: _seen, ...legacy } = fresh();
+  const loaded = parseStoredSave(JSON.stringify(legacy));
+  assert.ok(loaded);
+  assert.deepEqual(loaded.seenCustomerReveals, []);
+  assert.equal(isValidGameState({ ...fresh(), seenCustomerReveals: ['wesley', 3] }), false);
+  const discovered = parseStoredSave(JSON.stringify({ ...fresh(), seenCustomerReveals: ['wesley', 'tony'] }));
+  assert.deepEqual(discovered?.seenCustomerReveals, ['wesley', 'tony']);
+});
+
 test('hasProgress is false on a fresh bake and true once anything happens', () => {
   assert.equal(hasProgress(fresh()), false);
   assert.equal(hasProgress(apply(fresh(), buySalt(fresh()))), true);

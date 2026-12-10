@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { HashRouter, Link, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import LaunchSequence from './components/LaunchSequence.tsx';
 import StingOverlay from './components/StingOverlay.tsx';
+import { CustomerDiscoveryProvider } from './components/CustomerReveal.tsx';
 import { STING_DURATION_MS, stingForRoute, type RouteSting } from './game/config.ts';
 import { settleShift } from './game/engine.ts';
 import { hasProgress, store } from './game/store.ts';
@@ -88,8 +89,13 @@ function AppShell() {
   useEffect(() => {
     if (location.pathname === prevPathRef.current) return;
     prevPathRef.current = location.pathname;
-    setSting(stingForRoute(location.pathname));
-  }, [location.pathname]);
+    const orderId = new URLSearchParams(location.search).get('order');
+    const order = orderId ? store.getState().orders.find((candidate) => candidate.id === orderId) : undefined;
+    const firstCustomerOrder = location.pathname.startsWith('/minigames/')
+      && order !== undefined
+      && !store.getState().seenCustomerReveals.includes(order.regularId);
+    setSting(firstCustomerOrder ? null : stingForRoute(location.pathname));
+  }, [location.pathname, location.search]);
   if (runSeq && !seqDone) {
     return (
       <LaunchSequence
@@ -101,49 +107,51 @@ function AppShell() {
     );
   }
   return (
-    <Suspense fallback={<RouteLoading />}>
-      {sting !== null && (
-        <StingOverlay
-          tone={sting.tone}
-          alt={sting.alt}
-          durationMs={STING_DURATION_MS}
-          onDone={clearSting}
-        />
-      )}
-      <Routes>
-        <Route path="/" element={<MenuScreen />} />
-        <Route path="/garage" element={<GarageScreen />} />
-        <Route path="/map" element={<WorldMapScreen />} />
-        <Route path="/minigames/aquarium" element={<AquariumScreen />} />
-        <Route path="/minigames/flour" element={<FlourPouringGame />} />
-        <Route path="/minigames/salt" element={<SaltBaggingGame />} />
-        <Route
-          path="/minigames/hiring"
-          element={
-            <HiringPileGame
-              onShiftEnd={(report) => {
-                // Kept resumes go on the Desk (Garage) and the
-                // unreviewed remainder stays in the folder — both
-                // through the engine, which owns the pile. Hiring
-                // itself happens on the Desk, via the engine, not
-                // in the minigame.
-                store.dispatch((g) => settleShift(g, report));
-              }}
-            />
-          }
-        />
-        <Route
-          path="*"
-          element={
-            <main style={{ padding: '2rem' }}>
-              <h1>Not found</h1>
-              <p>
-                <Link to="/">Back to the menu</Link>
-              </p>
-            </main>
-          }
-        />
-      </Routes>
-    </Suspense>
+    <CustomerDiscoveryProvider>
+      <Suspense fallback={<RouteLoading />}>
+        {sting !== null && (
+          <StingOverlay
+            tone={sting.tone}
+            alt={sting.alt}
+            durationMs={STING_DURATION_MS}
+            onDone={clearSting}
+          />
+        )}
+        <Routes>
+          <Route path="/" element={<MenuScreen />} />
+          <Route path="/garage" element={<GarageScreen />} />
+          <Route path="/map" element={<WorldMapScreen />} />
+          <Route path="/minigames/aquarium" element={<AquariumScreen />} />
+          <Route path="/minigames/flour" element={<FlourPouringGame />} />
+          <Route path="/minigames/salt" element={<SaltBaggingGame />} />
+          <Route
+            path="/minigames/hiring"
+            element={
+              <HiringPileGame
+                onShiftEnd={(report) => {
+                  // Kept resumes go on the Desk (Garage) and the
+                  // unreviewed remainder stays in the folder — both
+                  // through the engine, which owns the pile. Hiring
+                  // itself happens on the Desk, via the engine, not
+                  // in the minigame.
+                  store.dispatch((g) => settleShift(g, report));
+                }}
+              />
+            }
+          />
+          <Route
+            path="*"
+            element={
+              <main style={{ padding: '2rem' }}>
+                <h1>Not found</h1>
+                <p>
+                  <Link to="/">Back to the menu</Link>
+                </p>
+              </main>
+            }
+          />
+        </Routes>
+      </Suspense>
+    </CustomerDiscoveryProvider>
   );
 }

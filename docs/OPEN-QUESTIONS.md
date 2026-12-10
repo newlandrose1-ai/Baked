@@ -244,13 +244,10 @@ tests, lint and build pass.
     see `docs/art/ART.md`. Swap entries in `ROUTE_STINGS`; do not
     scatter sting logic through screens.
 
-16. **Intro video title — RESOLVED 8 Dec 2026: use it anyway.**
-    The supplied launch video is a Grey.Filter card that reads "THE
-    NEW BASELINE VELOCITY", not Baked. Hamish directed it to be used
-    as the app launch intro regardless, so `IntroVideo.tsx` plays it
-    before the Menu. If a corrected video arrives later, swap the
-    file at `public/video/intro/grey-filter-presents.webm`. It is
-    6 s, 640×360, VP9, no audio.
+16. **Intro video — RESOLVED.** The bundled launch clip is a 2-second,
+    1280×720 VP9 Baked title card with no audio. Its WebM and poster
+    filenames retain the older Grey.Filter label. `IntroVideo.tsx`
+    displays it before the Menu in an uncropped 16:9 frame.
 
 17. **Who is the man with the glasses? — RESOLVED 8 Dec 2026.**
     He is **Wesley — The Third Eye**, a starting regular. Renamed to

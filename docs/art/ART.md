@@ -69,52 +69,32 @@ Originals in `docs/incoming/art/` (images) and
 `docs/incoming/video/` (video); WebP copies in `public/art/` and
 `public/video/intro/`.
 
-### Intro video — wired in as the launch intro 8 Dec 2026
+### Intro video — current bundled clip
 
-`public/video/intro/grey-filter-presents.webm` — 6.0 s, 640×360,
-VP9, **no audio**. Frames checked at 0 s, 2 s, 4 s and 5.9 s: it is
-one title card, fading in, that reads
+`public/video/intro/grey-filter-presents.webm` is a 2.0-second,
+1280×720 VP9 clip with no audio. The video and its poster show a Baked
+title card. The filenames retain the older Grey.Filter label.
+`src/components/IntroVideo.tsx` presents it in a centered 16:9 frame,
+with letterboxing on narrow screens so the image is not cropped. Tap,
+click, Enter, Space or Escape skips it; reduced-motion users skip the
+launch sequence.
 
-> GREY.FILTER PRESENTS — THE NEW / BASELINE VELOCITY
+### Launch sequence — current flow
 
-with a red/black knife graphic. No Baked, no Gaz, no Cat, no bread
-anywhere in it. The bible's opening flow (§11) does start with a
-"Grey.Filter intro", so a Grey.Filter card is the right *kind* of
-thing — but this one names a different project, "The New Baseline
-Velocity". Hamish directed it to be used as the launch intro anyway
-(8 Dec 2026), so it is wired in: `src/components/IntroVideo.tsx`
-plays it once per page load before the Menu, skippable by tap or
-Escape, and skipped entirely for reduced-motion users. A poster
-frame is saved alongside it as
-`grey-filter-presents-poster.webp`. The title mismatch stands — if
-a corrected video arrives, swap the file and nothing else changes.
-The next beat in the flow, the closed-garage title scene
-(`garage-title.webp`), is now wired in as step 3 of the launch
-sequence (see below).
+`src/components/LaunchSequence.tsx` runs on a fresh app launch at `/`.
+It ends at the Menu, where the player chooses when to open the garage.
+Returning players and deep links skip the sequence.
 
-### Launch sequence — wired in 8 Dec 2026
+1. Baked intro video — `IntroVideo.tsx` (2.0 s).
+2. Closed exterior without title — `garage-hero.webp` (900 ms).
+3. Closed title scene — `garage-title.webp` (1.0 s).
 
-`src/components/LaunchSequence.tsx`, played on app launch when the
-app opens at `/`, then lands in the Garage (with its onboarding
-walkthrough) via `navigate('/garage', { replace: true })` so the
-back button does not replay it. Deep links skip it. Steps, all
-tap-to-skip, ~15 s at most:
-
-1. Intro video — `IntroVideo.tsx` (6 s Grey.Filter video)
-2. Garage ext — `garage-hero.webp`, closed door, no title (2.2 s)
-3. Garage ext logo — `garage-title.webp`, BAKED on the door (2.5 s)
-4. Garage open transition VFX — **no door-opening clip was
-   supplied**, so this is a CSS lift: the title shot slides up like
-   a roller door (`door-lift` in `src/index.css`, 1.5 s) to reveal
-   the open garage underneath. If a real clip arrives, swap this
-   step for it.
-5. Garage interior — `garage-interior.webp` (2.2 s)
-6. Onboarding — GarageScreen's walkthrough (inventory, then map),
-   which starts at step 0 by default.
-
-Reduced-motion users skip the whole sequence. It plays on every
-launch for now: there is no save system yet, so there is no
-"returning player" state to skip it for — see open question #19.
+The automatic sequence takes about 3.9 seconds. Each beat can be
+skipped. The garage-door transition is separate from launch: the Menu
+opens it on player input. `GarageDoorTransition.tsx` holds the exterior
+frame still, reveals the interior through a fixed aperture, and moves
+only the aperture-cropped shutter layer. There is no supplied door-
+opening clip.
 
 ### Transition stings — wired in (9 Dec 2026)
 

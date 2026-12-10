@@ -156,6 +156,7 @@ export interface GameState {
   /** Ledger (HANDOVER §18): one entry per economic or
       state-changing event, newest last. */
   ledger: LedgerEntry[];
+  seenCustomerReveals: string[]; // regular ids whose first-contact intro has played
 }
 
 /** Seed a fresh day-1 folder: PILE_START resumes, ids from 1. */
@@ -255,6 +256,7 @@ export const initialGameState: GameState = {
   nextResumeId: seed.nextId,
   heat: 0,
   ledger: [dayStartLedgerEntry()],
+  seenCustomerReveals: [],
 };
 
 export type ActionResult =
@@ -313,6 +315,7 @@ export function isValidGameState(value: unknown): value is GameState {
   }
   if (!(g.daySummary === null || Array.isArray(g.daySummary))) return false;
   if (typeof g.speakerFound !== 'boolean') return false;
+  if (g.seenCustomerReveals !== undefined && (!Array.isArray(g.seenCustomerReveals) || !g.seenCustomerReveals.every((id) => typeof id === 'string'))) return false;
   if (!Number.isInteger(g.shiftsToday) || !Number.isInteger(g.nextResumeId)) {
     return false;
   }

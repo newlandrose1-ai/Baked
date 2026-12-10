@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useCustomerDiscovery } from '../CustomerReveal.tsx';
 import { LEOPOLD_DAILY_SUPPLY, LOCATION_CATEGORY_META, REGULAR_STAT_META, regularById, SHIFT_AP_COST, SHIFTS_PER_DAY, SPEAKER_DAILY_BONUS, type LocationDef, type RegularDef } from '../../game/config.ts';
 import { canStartShift, scoutLocation, stationWorker } from '../../game/engine.ts';
 import { loyaltyStatus } from '../../game/rules.ts';
@@ -64,6 +65,7 @@ export function NodeSheet({
   onClose: () => void;
 }) {
   const nav = useNavigate();
+  const { startOrder } = useCustomerDiscovery();
   const [flash, setFlash] = useState<{ ok: boolean; text: string } | null>(null);
   const [stationOpen, setStationOpen] = useState(false);
   const [rummageOpen, setRummageOpen] = useState(false);
@@ -152,7 +154,7 @@ export function NodeSheet({
   const onBake = () => {
     if (!orderHere) return;
     uiSfx.select();
-    nav(orderHere.kind === 'flour' ? `/minigames/flour?order=${orderHere.id}` : `/minigames/salt?order=${orderHere.id}`);
+    startOrder(orderHere);
   };
 
   // Recruit Location (8 Dec 2026, Hiring Pile v2 merge): the hiring

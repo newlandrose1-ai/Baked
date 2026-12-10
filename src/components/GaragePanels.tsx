@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useCustomerDiscovery } from './CustomerReveal.tsx';
 import * as C from '../game/config.ts';
 import { loyaltyStatus } from '../game/rules.ts';
 import type { GameState, Order } from '../game/store.ts';
@@ -17,6 +17,7 @@ import type { GameState, Order } from '../game/store.ts';
 type BuyResult = { ok: boolean; text: string };
 
 function RegularDossier({ regular, game }: { regular: C.RegularDef; game: GameState }) {
+  const { replayIntroduction } = useCustomerDiscovery();
   const stats = C.REGULAR_STAT_META.map(({ key, label, shortLabel }) => ({
     key,
     label,
@@ -45,6 +46,16 @@ function RegularDossier({ regular, game }: { regular: C.RegularDef; game: GameSt
         ))}
       </div>
       <p className="mt-1 text-[11px] italic text-[#d9c4a6]">Signature: {regular.signature}</p>
+      {game.seenCustomerReveals.includes(regular.id) && (
+        <button
+          type="button"
+          onClick={() => replayIntroduction(regular.id)}
+          className="mt-1 min-h-[36px] rounded border border-[#73502f] px-2 text-[11px] font-semibold text-[#e8a33d] hover:border-[#e8a33d]"
+          data-testid={`replay-intro-${regular.id}`}
+        >
+          Replay introduction ↗
+        </button>
+      )}
       <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5">
         <span>Loyalty <span className="font-mono">{game.loyalty[regular.id] ?? 0}/100</span></span>
         <span>Services <span className="font-mono">{game.services[regular.id] ?? 0}</span></span>
@@ -138,7 +149,7 @@ export function WholesalerPanel({
 }
 
 export function OvenPanel({ orders }: { orders: Order[] }) {
-  const nav = useNavigate();
+  const { startOrder } = useCustomerDiscovery();
   const pending = orders.filter((o) => o.status === 'pending');
   const [activeBakes, setActiveBakes] = useState<Record<string, { startedAt: number; durationMs: number }>>(() => {
     try {
@@ -198,7 +209,7 @@ export function OvenPanel({ orders }: { orders: Order[] }) {
   };
 
   const openMinigame = (order: Order) => {
-    nav(order.kind === 'flour' ? `/minigames/flour?order=${order.id}` : `/minigames/salt?order=${order.id}`);
+    startOrder(order);
   };
 
   return (

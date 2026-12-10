@@ -5,23 +5,17 @@ import { uiSfx } from '../lib/ui-sfx.ts';
 /**
  * GarageDoorTransition — the roller door lifting open.
  *
- * Extracted from LaunchSequence.tsx (8 Dec 2026) so the same
- * transition is used in exactly one place: the launch sequence's
- * door step and the Menu's tap-to-open. There is no supplied video
- * of the door opening, so this is a CSS lift built from the two
- * stills we have — the closed door with BAKED painted on it
- * (garage-title.webp) on top, the open garage (garage-interior.webp)
- * underneath. If a real door-opening clip arrives, swap this
- * component for it.
+ * Used by the Menu's tap-to-open. There is no supplied door-opening
+ * clip, so a 16:9 stage composites the supplied closed and open stills:
+ * the exterior frame and interior stay fixed while only the shutter
+ * aperture is translated upward.
  *
- * What makes it feel like a door, not a slide:
+ * What makes it feel like a door, not a screen wipe:
  * - the lift eases like a roller door (slow jolt, then it runs),
  * - a shadow travels with the door's bottom edge, so the gap
  *   underneath reads as depth, not a flat wipe,
- * - the interior brightens as the door rises, like light spilling
- *   in from the workshop,
- * - a short rumble shake at the start, and a synthesised roller
- *   rumble (Web Audio, no files) while it lifts — a clunk, the
+ * - the revealed interior brightens without moving,
+ * - synthesised roller rumble (Web Audio, no files): a clunk, the
  *   scrape of the door, and a soft thud as it seats at the top.
  *
  * Behaviour: plays the 2.4 s lift with short mechanical pauses, then calls onDone (~2.55 s
@@ -143,56 +137,26 @@ export default function GarageDoorTransition({ onDone, muted = false }: { onDone
           finish(true);
         }
       }}
-      className="door-shake"
       style={{ position: 'fixed', inset: 0, zIndex: 200, background: '#000', cursor: 'pointer', overflow: 'hidden' }}
     >
-      {/* Open garage underneath — it brightens as the door rises,
-          like light spilling in from the workshop. */}
-      <img
-        src={asset('/art/garage-interior.webp')}
-        alt=""
-        className="door-light"
-        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
-      />
-      <div className="door-atmosphere" aria-hidden="true" />
-      {/* Closed door on top, lifting away like a roller door. The
-          shadow strip rides its bottom edge so the gap reads as
-          depth, and the bright line is the door's bottom bar
-          catching the light. */}
-      <div className="door-lift" style={{ position: 'absolute', inset: 0 }}>
+      <div className="garage-door-stage" aria-hidden="true">
+        {/* The full exterior remains fixed as the frame around the doorway. */}
         <img
           src={asset('/art/garage-title.webp')}
-          alt="The garage roller door lifting open"
-          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
+          alt=""
+          className="door-scene"
         />
-        <div
-          aria-hidden="true"
-          style={{
-            position: 'absolute',
-            left: 0,
-            right: 0,
-            bottom: 0,
-            height: '22%',
-            background: 'linear-gradient(to top, rgba(0,0,0,0.55), rgba(0,0,0,0))',
-          }}
-        />
-        <div
-          aria-hidden="true"
-          style={{
-            position: 'absolute',
-            left: 0,
-            right: 0,
-            bottom: 0,
-            height: 3,
-            background: 'rgba(255, 220, 150, 0.45)',
-          }}
-        />
+        {/* The interior is visible only through the fixed door opening. */}
+        <img src={asset('/art/garage-interior.webp')} alt="" className="door-light" />
+        <div className="door-atmosphere" />
+        {/* This crop alone moves; the shadow and bottom edge travel with it. */}
+        <div className="door-lift">
+          <img src={asset('/art/garage-title.webp')} alt="" />
+          <div className="door-panel-shadow" />
+          <div className="door-panel-edge" />
+        </div>
       </div>
-      {/* 9 Dec 2026 mobile-format pass: was 1rem/1.25rem — inside
-          the home-indicator zone on phones with a bottom inset. */}
-      <p style={{ position: 'absolute', bottom: 'max(1rem, env(safe-area-inset-bottom))', right: 'max(1.25rem, env(safe-area-inset-right))', margin: 0, color: '#f4efe6', opacity: 0.85, fontSize: '0.85rem' }}>
-        Tap to skip
-      </p>
+      <span className="launch-skip-prompt" aria-hidden="true">Tap to skip</span>
     </div>
   );
 }

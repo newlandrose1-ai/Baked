@@ -446,18 +446,10 @@
     radial-gradient(ellipse 90% 45% at 50% 0%, rgba(232, 160, 74, 0.08), transparent 70%);
   background-size: 100% 100%, 100% 100%;
 }
-/* Menu door masthead (Menu.tsx) — the BAKED word is painted into
-   garage-title.webp (bright bbox x 410–1569 of 1920, measured
-   8 Dec 2026). With object-cover it needs a viewport wider than
-   ~1.2:1 (the 6/5 query below) to show the whole word; a phone
-   (~0.5:1) showed only "AK". Below that aspect the image is
-   letterboxed (contain) so the full word fits at 360 px; wide
-   screens keep the full-bleed door (cover). The page behind is
-   black, so the bars blend in. */
+/* Keep the entire 16:9 menu artwork visible at every viewport ratio.
+   Letterboxing blends into the title-screen background; the old cover
+   override cropped the outer frame on tablets. */
 .menu-door-img { object-fit: contain; }
-@media (min-aspect-ratio: 6/5) {
-  .menu-door-img { object-fit: cover; }
-}
 
 /* Title screen: keep the supplied roller-door art, but make it feel like a
    cool night exterior rather than a warm image floating over a black void. */
@@ -477,6 +469,68 @@
 .title-menu-bar {
   background: linear-gradient(180deg, rgba(28, 28, 30, 0) 0%, rgba(28, 28, 30, 0.72) 34%, rgba(28, 28, 30, 0.98) 100%);
 }
+
+/* Launch media/stills use a centered 16:9 stage so phones letterbox
+   instead of cropping or stretching the supplied artwork. */
+.launch-video-screen,
+.launch-still-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  appearance: none;
+  border: 0;
+  padding: 0;
+  color: #f4efe6;
+  text-align: left;
+  background:
+    radial-gradient(ellipse 70% 60% at 50% 45%, rgba(112, 76, 43, 0.16), transparent 72%),
+    #090807;
+  cursor: pointer;
+}
+.launch-media-frame {
+  position: relative;
+  display: block;
+  width: min(100vw, 177.7778vh);
+  width: min(100vw, 177.7778dvh);
+  height: min(100vh, 56.25vw);
+  height: min(100dvh, 56.25vw);
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #090807;
+  box-shadow: 0 0 0 1px rgba(210, 167, 108, 0.2), 0 18px 56px rgba(0, 0, 0, 0.42);
+}
+.launch-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #090807;
+}
+.launch-skip-prompt {
+  position: absolute;
+  right: max(1.25rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  border: 1px solid rgba(244, 239, 230, 0.24);
+  border-radius: 9999px;
+  padding: 0.55rem 0.8rem;
+  color: #f4efe6;
+  background: rgba(18, 15, 12, 0.78);
+  font-size: 0.8rem;
+  line-height: 1;
+  opacity: 0.9;
+}
+.launch-video-screen:focus-visible,
+.launch-still-screen:focus-visible {
+  outline: 2px solid #e8a33d;
+  outline-offset: -4px;
+}
+.launch-still-image { object-fit: contain; }
 .title-action {
   position: relative;
   overflow: hidden;
@@ -762,15 +816,62 @@
 
   .stamp-in, .sheet-up, .node-flash, .chip-pop, .hotspot-ping, .war-room-ambient-light, .war-room-ember { animation: none; }
   .dust-mote { animation: none; }
-  .door-lift, .door-light, .door-atmosphere, .door-shake, .tap-hint { animation: none; }
+  .door-lift, .door-light, .door-atmosphere, .tap-hint { animation: none; }
   .map-surface { transition: none; transform: none; }
 }
 
-/* Garage door transition (GarageDoorTransition.tsx): the closed door
-   lifts like a heavy roller shutter. It breaks free, pauses between
-   sections, then continues upward. The room behind it has a restrained
-   parallax, light spill, and haze instead of a harsh brightness jump. */
-.door-lift { animation: baked-door-lift 2.4s linear forwards; will-change: transform; }
+/* Keep all launch artwork registered to one 16:9 stage. The exterior
+   frame and interior stay still; only the aperture-cropped door moves. */
+.garage-door-stage {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(100vw, 177.7778vh);
+  width: min(100vw, 177.7778dvh);
+  height: min(100vh, 56.25vw);
+  height: min(100dvh, 56.25vw);
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #090807;
+  transform: translate(-50%, -50%);
+}
+.door-scene,
+.door-light {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.door-light {
+  clip-path: inset(24% 9% 22% 9%);
+  animation: baked-door-light 2.4s ease-out both;
+}
+.door-lift {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(24% 9% 22% 9%);
+  animation: baked-door-lift 2.4s linear forwards;
+  will-change: transform;
+}
+.door-lift img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; }
+.door-panel-shadow {
+  position: absolute;
+  right: 9%;
+  bottom: 22%;
+  left: 9%;
+  height: 7%;
+  background: linear-gradient(to top, rgba(0,0,0,0.55), rgba(0,0,0,0));
+}
+.door-panel-edge {
+  position: absolute;
+  right: 9%;
+  bottom: 22%;
+  left: 9%;
+  height: 3px;
+  background: rgba(255, 220, 150, 0.45);
+}
 @keyframes baked-door-lift {
   0%, 10% { transform: translateY(0); }
   23% { transform: translateY(-14%); }
@@ -781,12 +882,11 @@
   88%, 92% { transform: translateY(-72%); }
   100% { transform: translateY(-102%); }
 }
-.door-light { animation: baked-door-light 2.4s cubic-bezier(0.2, 0.7, 0.2, 1) both; will-change: transform, filter; }
 @keyframes baked-door-light {
-  0% { transform: scale(1.045); filter: brightness(0.62) saturate(0.78) blur(1.5px); }
-  38% { transform: scale(1.035); filter: brightness(0.7) saturate(0.84) blur(1px); }
-  72% { transform: scale(1.02); filter: brightness(0.84) saturate(0.93) blur(0.4px); }
-  100% { transform: scale(1); filter: brightness(0.96) saturate(1) blur(0); }
+  0% { filter: brightness(0.62) saturate(0.78); }
+  38% { filter: brightness(0.7) saturate(0.84); }
+  72% { filter: brightness(0.84) saturate(0.93); }
+  100% { filter: brightness(0.96) saturate(1); }
 }
 .door-atmosphere {
   position: absolute; inset: 0; pointer-events: none;
@@ -800,14 +900,6 @@
   0%, 28% { opacity: 0.85; }
   58% { opacity: 0.62; }
   100% { opacity: 0.2; }
-}
-.door-shake { animation: baked-door-shake 0.3s linear both; }
-@keyframes baked-door-shake {
-  0% { transform: translate(0, 0); }
-  25% { transform: translate(-1.5px, 1px); }
-  50% { transform: translate(1.5px, -1px); }
-  75% { transform: translate(-1px, -0.5px); }
-  100% { transform: translate(0, 0); }
 }
 /* Menu door hint — a slow pulse that says "tap the door". */
 .tap-hint { animation: baked-tap-hint 2.2s ease-in-out infinite; }

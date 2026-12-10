@@ -1,0 +1,267 @@
+.customer-reveal-overlay {
+  --reveal-accent: #e8a33d;
+  position: fixed;
+  inset: 0;
+  z-index: 260;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  isolation: isolate;
+  color: #f8f0e4;
+  background: #080706;
+  animation: reveal-veil-in 260ms ease-out both;
+}
+
+.customer-reveal-backdrop {
+  position: absolute;
+  inset: -5%;
+  z-index: -2;
+  background-image: var(--reveal-image);
+  background-position: center;
+  background-size: cover;
+  filter: blur(22px) brightness(0.25) saturate(0.72);
+  transform: scale(1.06);
+}
+
+.customer-reveal-overlay::before {
+  position: absolute;
+  inset: -40%;
+  z-index: -1;
+  content: "";
+  pointer-events: none;
+  opacity: 0.48;
+  background: repeating-linear-gradient(
+    116deg,
+    transparent 0 9.5%,
+    color-mix(in srgb, var(--reveal-accent) 17%, transparent) 9.58% 9.68%,
+    transparent 9.76% 15.5%
+  );
+  transform: translateX(-34%);
+  animation: reveal-speed-pass 1.2s cubic-bezier(0.18, 0.72, 0.18, 1) both;
+}
+
+.customer-reveal-stage {
+  position: relative;
+  width: min(100vw, 56.25vh);
+  width: min(100vw, 56.25svh);
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+  isolation: isolate;
+  background: #17100b;
+  box-shadow: 0 0 0 1px rgb(232 163 61 / 40%), 0 0 64px rgb(0 0 0 / 70%);
+  animation: reveal-stage-impact 620ms cubic-bezier(0.18, 0.8, 0.18, 1) both;
+}
+
+.customer-reveal-art {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  filter: saturate(0.92) contrast(1.07);
+  animation: reveal-art-arrive 920ms cubic-bezier(0.15, 0.78, 0.18, 1) both;
+}
+
+.customer-reveal-wash {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgb(9 7 6 / 62%) 0%, transparent 18%, transparent 40%, rgb(8 7 6 / 36%) 56%, rgb(8 7 6 / 93%) 100%),
+    linear-gradient(90deg, rgb(9 7 6 / 14%), transparent 34%, transparent 80%, rgb(9 7 6 / 12%));
+}
+
+.customer-reveal-stage::before {
+  position: absolute;
+  inset: -25% -90%;
+  z-index: 1;
+  content: "";
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(112deg, transparent 45%, rgb(255 243 220 / 48%) 49%, rgb(255 255 255 / 8%) 50%, transparent 55%);
+  transform: translateX(-70%) rotate(-7deg);
+  animation: reveal-impact-slash 850ms 680ms cubic-bezier(0.2, 0.7, 0.15, 1) both;
+}
+
+.customer-reveal-topline,
+.customer-reveal-bottomline {
+  position: absolute;
+  left: 1.2rem;
+  right: 1.2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  color: rgb(249 237 216 / 84%);
+  font: 700 0.59rem/1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 8px #000;
+}
+
+.customer-reveal-topline {
+  top: max(1.2rem, env(safe-area-inset-top));
+  animation: reveal-copy-in 360ms 300ms ease-out both;
+}
+
+.customer-reveal-topline span:last-child {
+  color: var(--reveal-accent);
+  text-align: right;
+}
+
+.customer-reveal-impact {
+  position: absolute;
+  right: clamp(1.1rem, 6vw, 2rem);
+  bottom: max(5.3rem, calc(env(safe-area-inset-bottom) + 4.7rem));
+  left: clamp(1.1rem, 6vw, 2rem);
+  z-index: 2;
+  text-shadow: 0 2px 16px rgb(0 0 0 / 95%);
+}
+
+.customer-reveal-impact-kicker {
+  display: block;
+  color: var(--reveal-accent);
+  font: 800 clamp(0.7rem, 2.8vw, 0.85rem)/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  animation: reveal-copy-in 340ms 520ms cubic-bezier(0.16, 0.8, 0.2, 1) both;
+}
+
+.customer-reveal-name {
+  margin: 0.22rem 0 0;
+  color: #fff7e8;
+  font: 900 clamp(3rem, 14vw, 5rem)/0.92 Georgia, "Times New Roman", serif;
+  letter-spacing: -0.065em;
+  text-transform: uppercase;
+  animation: reveal-name-hit 520ms 720ms cubic-bezier(0.12, 0.86, 0.18, 1) both;
+}
+
+.customer-reveal-epithet {
+  margin: 0.48rem 0 0;
+  color: var(--reveal-accent);
+  font: 800 clamp(0.75rem, 3vw, 0.9rem)/1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  animation: reveal-copy-in 380ms 1.06s ease-out both;
+}
+
+.customer-reveal-line {
+  max-width: 24rem;
+  margin: 0.8rem 0 0;
+  color: #f0e7d7;
+  font: 500 clamp(0.94rem, 4vw, 1.08rem)/1.4 Georgia, "Times New Roman", serif;
+  animation: reveal-copy-in 420ms 1.28s ease-out both;
+}
+
+.customer-reveal-bottomline {
+  bottom: max(1.25rem, env(safe-area-inset-bottom));
+  z-index: 2;
+  color: rgb(249 237 216 / 58%);
+  font-size: 0.55rem;
+  animation: reveal-copy-in 360ms 1.55s ease-out both;
+}
+
+.customer-reveal-skip {
+  position: absolute;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(3rem, calc(env(safe-area-inset-bottom) + 2.5rem));
+  z-index: 4;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.55rem 0.85rem;
+  border: 1px solid rgb(248 240 228 / 42%);
+  border-radius: 999px;
+  color: #fff7e8;
+  background: rgb(8 7 6 / 72%);
+  font: 700 0.7rem/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+}
+
+.customer-reveal-skip:hover,
+.customer-reveal-skip:focus-visible {
+  border-color: var(--reveal-accent);
+  color: var(--reveal-accent);
+  outline: 2px solid var(--reveal-accent);
+  outline-offset: 2px;
+}
+
+.customer-reveal-progress {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 4;
+  height: 3px;
+  background: var(--reveal-accent);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--reveal-accent) 72%, transparent);
+  transform: scaleX(0);
+  transform-origin: left center;
+  animation: reveal-progress var(--reveal-duration) linear both;
+}
+
+@keyframes reveal-veil-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes reveal-speed-pass {
+  0% { transform: translateX(-34%); opacity: 0.08; }
+  38% { opacity: 0.62; }
+  100% { transform: translateX(34%); opacity: 0; }
+}
+
+@keyframes reveal-stage-impact {
+  0% { opacity: 0.35; transform: scale(0.965); filter: brightness(2.2); }
+  38% { opacity: 1; transform: scale(1.012); filter: brightness(1.3); }
+  100% { opacity: 1; transform: scale(1); filter: brightness(1); }
+}
+
+@keyframes reveal-art-arrive {
+  0% { opacity: 0.28; transform: scale(1.075) translateY(1.5%); }
+  36% { opacity: 1; transform: scale(1.012) translateY(0); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes reveal-impact-slash {
+  0% { opacity: 0; transform: translateX(-70%) rotate(-7deg); }
+  22% { opacity: 0.82; }
+  100% { opacity: 0; transform: translateX(72%) rotate(-7deg); }
+}
+
+@keyframes reveal-copy-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes reveal-name-hit {
+  0% { opacity: 0; transform: translateX(-14px) scale(0.94); filter: blur(3px); }
+  68% { opacity: 1; transform: translateX(2px) scale(1.015); filter: blur(0); }
+  100% { opacity: 1; transform: translateX(0) scale(1); filter: blur(0); }
+}
+
+@keyframes reveal-progress {
+  to { transform: scaleX(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .customer-reveal-overlay,
+  .customer-reveal-overlay::before,
+  .customer-reveal-stage,
+  .customer-reveal-art,
+  .customer-reveal-stage::before,
+  .customer-reveal-topline,
+  .customer-reveal-impact-kicker,
+  .customer-reveal-name,
+  .customer-reveal-epithet,
+  .customer-reveal-line,
+  .customer-reveal-bottomline {
+    animation: none !important;
+  }
+}
