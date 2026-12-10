@@ -1248,3 +1248,31 @@
   letter-spacing: 0.1em;
 }
 .map-register > :not(summary) { padding-inline: 0.5rem; }
+
+
+/* Optional soundtrack boost: a nearly transparent song-coloured wash.
+   The player sets these data attributes as the three-track playlist advances. */
+html::after {
+  content: '';
+  position: fixed;
+  z-index: 2147483647;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background-color: transparent;
+  mix-blend-mode: soft-light;
+  transition: opacity 700ms ease, background-color 700ms ease;
+}
+html[data-baked-music-boost='true']::after { opacity: 0.22; }
+html[data-baked-music-boost='true'][data-baked-music-track='industrial']::after {
+  background-color: rgba(100, 196, 160, 0.18);
+}
+html[data-baked-music-boost='true'][data-baked-music-track='cathedral']::after {
+  background-color: rgba(94, 112, 194, 0.2);
+}
+html[data-baked-music-boost='true'][data-baked-music-track='romance']::after {
+  background-color: rgba(238, 128, 178, 0.18);
+}
+@media (prefers-reduced-motion: reduce) {
+  html::after { transition: none; }
+}

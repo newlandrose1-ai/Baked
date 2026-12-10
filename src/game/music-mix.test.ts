@@ -16,3 +16,13 @@ test('music volume clamps to silence and the configured maximum', () => {
   assert.equal(getGameMusicMix(150, false).gain, 0.36);
   assert.equal(getGameMusicMix(Number.NaN, false).gain, 0);
 });
+
+test('soundtrack boost raises the music without removing the garage duck and filter', () => {
+  const normal = getGameMusicMix(70, false);
+  const boosted = getGameMusicMix(70, false, true);
+  const boostedGarage = getGameMusicMix(70, true, true);
+
+  assert.ok(boosted.gain > normal.gain);
+  assert.ok(boostedGarage.gain < boosted.gain);
+  assert.ok(boostedGarage.lowpassHz < boosted.lowpassHz);
+});

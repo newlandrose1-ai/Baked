@@ -74,6 +74,7 @@ export default function MenuScreen() {
   const [status, setStatus] = useState("");
   const [name, setName] = useState("My Bakery");
   const [settings, setSettings] = useState<Settings>(() => loadSettings());
+  const [musicBoost, setMusicBoost] = useState(() => gameMusic.isBoosted());
   const [doorOpening, setDoorOpening] = useState(false);
   const [newBakeOpening, setNewBakeOpening] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -330,6 +331,17 @@ export default function MenuScreen() {
                     <input type="range" min={0} max={100} value={settings.music} aria-label="Music volume" onChange={(e) => updateSettings({ ...settings, music: Number(e.target.value) })} className="w-full accent-primary" />
                   </span>
                 </label>
+                <div className="mt-2 flex min-h-[64px] items-center justify-between gap-3 rounded-xl border border-[var(--baked-border)] bg-black/15 px-3 py-2">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium">Soundtrack boost</p>
+                    <p className="text-xs text-muted-foreground">Louder music with a subtle tint for each song</p>
+                  </div>
+                  <button type="button" aria-pressed={musicBoost} onClick={() => {
+                    const next = !musicBoost;
+                    gameMusic.setBoosted(next);
+                    setMusicBoost(next);
+                  }} className={musicBoost ? "btn-primary" : "btn-ghost"}>{musicBoost ? "On" : "Off"}</button>
+                </div>
                 {(["sfx"] as const).map((k) => (
                   <label key={k} className="mt-4 block text-sm">Sound effects: {settings[k]}
                     {/* 9 Dec 2026 mobile-format pass: the native
