@@ -29,6 +29,7 @@ import { BenchDrawer } from './components/BenchDrawer';
 import { PhysicalSaltTray } from './components/PhysicalSaltTray';
 import { SaltPieceIcon } from './components/SaltPieceIcon';
 import { ToleranceGauge } from './components/ToleranceGauge';
+import { WorkbenchBackdrop } from './components/WorkbenchBackdrop';
 import {
   BagWeightStatus,
   createCustomerOrder,
@@ -49,7 +50,7 @@ import {
   SaltBaggingController,
   SaltBaggingSnapshot,
 } from './saltBagging/SaltBaggingController';
-import { createDefaultSaltPool } from './saltBagging/SaltPiece';
+import { createDefaultSaltPool, SaltPiece } from './saltBagging/SaltPiece';
 import { computePieceVisualRadius } from './saltBagging/trayPhysics';
 import { useBaggingHaptics } from './hooks/useBaggingHaptics';
 import { playTactileTone } from './utils/tactileSound';
@@ -73,6 +74,18 @@ interface BagTooltipState {
   weight: number;
   left: number;
   top: number;
+}
+
+interface TransferEffectState {
+  key: number;
+  piece: Readonly<SaltPiece>;
+  left: number;
+  top: number;
+  dx: number;
+  dy: number;
+  midX: number;
+  midY: number;
+  direction: 'into-bag' | 'out-of-bag';
 }
 
 type InspectedTarget = {
@@ -209,6 +222,9 @@ export default function SaltBaggingGame() {
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
   const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
   const [isDragOverBag, setIsDragOverBag] = useState<boolean>(false);
+  const [transferEffect, setTransferEffect] =
+    useState<TransferEffectState | null>(null);
+  const transferSequenceRef = useRef(0);
   const benchButtonRef = useRef<HTMLButtonElement | null>(null);
 
   const closeBenchDrawer = () => {
@@ -218,9 +234,16 @@ export default function SaltBaggingGame() {
 
   // Unified single-tooltip inspection state across both salt tray and baggie
   const bagZoneRef = useRef<HTMLDivElement | null>(null);
+  const trayZoneRef = useRef<HTMLDivElement | null>(null);
   const bagPointerTypeRef = useRef<string>('mouse');
   const [inspectedTarget, setInspectedTarget] = useState<InspectedTarget>(null);
   const [bagTooltip, setBagTooltip] = useState<BagTooltipState | null>(null);
+
+  useEffect(() => {
+    if (!transferEffect) return;
+    const timer = window.setTimeout(() => setTransferEffect(null), 500);
+    return () => window.clearTimeout(timer);
+  }, [transferEffect]);
 
   const bagPieceById = useMemo(
     () => new Map(snapshot.bag.map((p) => [p.id, p])),
@@ -375,6 +398,36 @@ export default function SaltBaggingGame() {
       : null;
   };
 
+  const animateSaltTransfer = (
+    piece: Readonly<SaltPiece>,
+    direction: TransferEffectState['direction']
+  ) => {
+    const fromElement =
+      direction === 'into-bag' ? trayZoneRef.current : bagZoneRef.current;
+    const toElement =
+      direction === 'into-bag' ? bagZoneRef.current : trayZoneRef.current;
+    const fromRect = fromElement?.getBoundingClientRect();
+    const toRect = toElement?.getBoundingClientRect();
+    if (!fromRect || !toRect) return;
+
+    const fromX = fromRect.left + fromRect.width / 2;
+    const fromY = fromRect.top + fromRect.height / 2;
+    const dx = toRect.left + toRect.width / 2 - fromX;
+    const dy = toRect.top + toRect.height / 2 - fromY;
+
+    setTransferEffect({
+      key: ++transferSequenceRef.current,
+      piece,
+      left: fromX - 18,
+      top: fromY - 18,
+      dx,
+      dy,
+      midX: dx * 0.58,
+      midY: dy * 0.58 - 18,
+      direction,
+    });
+  };
+
   const handleToggleModifier = (id: ModifierId) => {
     const active = snapshot.activeModifiers.some((m) => m.id === id);
     if (active) {
@@ -421,7 +474,7 @@ export default function SaltBaggingGame() {
     });
   };
 
-  const handleAddFromTray = (pieceId: string) => {
+  const handleAddFromTray = (pieceId: string, animateTransfer = true) => {
     const prevStatus = isCheapScaleActive
       ? snapshot.displayedOrderEvaluation?.status ?? null
       : snapshot.orderEvaluation?.status ?? null;
@@ -431,6 +484,9 @@ export default function SaltBaggingGame() {
       triggerHaptic('error');
     } else {
       setRecentlyAddedId(res.piece.id);
+      if (animateTransfer) {
+        animateSaltTransfer(res.piece, 'into-bag');
+      }
     }
     setInspectedTarget(null);
     syncAll(buildPieceFeedback('add', res, prevStatus));
@@ -443,6 +499,9 @@ export default function SaltBaggingGame() {
     const res = controller.removePieceFromBag(pieceId);
     playTactileTone(res.ok ? 'remove' : 'error', soundEnabled);
     triggerHaptic(res.ok ? 'remove' : 'error');
+    if (res.ok) {
+      animateSaltTransfer(res.piece, 'out-of-bag');
+    }
     if (res.ok && recentlyAddedId === res.piece.id) {
       setRecentlyAddedId(null);
     }
@@ -701,7 +760,9 @@ export default function SaltBaggingGame() {
     : '';
 
   return (
-    <div className="screen-frame bakery-worktop flex min-h-0 flex-col overflow-hidden text-[#e8e6e3]">
+    <div className="screen-frame salt-bagging-scene flex min-h-0 flex-col overflow-hidden text-[#e8e6e3]">
+      <WorkbenchBackdrop />
+      <div className="salt-bagging-content">
       <Hud game={game} />
       {/* Minimal Status Top Bar — the Hud above is the game's
           header (day/cash/salt/flour/AP); this row is the bench's
@@ -772,13 +833,13 @@ export default function SaltBaggingGame() {
       </header>
 
       <main className="mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col gap-2 overflow-hidden px-2.5 pb-1 pt-2 sm:gap-3.5 sm:px-5 sm:pb-5 sm:pt-4">
-        {/* Goal, Live Scale & Fill Progress */}
+        {/* Order target, tolerance band and live feedback */}
         {scaleEval && scaleStyle && (
           <section
-            aria-label="Customer request and scale"
+            aria-label="Customer request and tolerance"
             className="scratched-metal-tray shrink-0 space-y-1.5 rounded-xl border-2 border-[#261810] px-2.5 py-1.5 sm:space-y-2 sm:px-4 sm:py-3"
           >
-            <div className="grid grid-cols-[1fr_auto] gap-2.5 sm:gap-3 items-center">
+            <div className="grid grid-cols-1 gap-2.5 sm:gap-3 items-center">
               {/* Target Goal */}
               <div className="order-slate rounded-md px-2.5 py-1.5 sm:px-3 sm:py-2 min-w-0">
                 <div className="flex items-baseline gap-2 flex-wrap">
@@ -794,33 +855,6 @@ export default function SaltBaggingGame() {
                 </div>
               </div>
 
-              {/* Digital Scale LCD */}
-              <div className="scale-lcd rounded px-2.5 py-1.5 sm:px-4 sm:py-2 flex items-center gap-2.5 sm:gap-3">
-                <div>
-                  <div className="text-xs uppercase tracking-wider text-[#95a18e]">
-                    {isCheapScaleActive && !snapshot.hasSubmitted
-                      ? 'Cheap Scale'
-                      : snapshot.hasSubmitted
-                      ? 'Settled'
-                      : ''}
-                  </div>
-                  <div className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-[#dce5cf] leading-tight">
-                    {isCheapScaleActive && !snapshot.hasSubmitted && shownWeight > 0
-                      ? `~${shownWeight} g`
-                      : `${shownWeight} g`}
-                  </div>
-                </div>
-                <div className="border-l border-[#394236] pl-2 sm:pl-2.5 text-right">
-                  <div className={`text-xs font-semibold ${scaleStyle.textClass}`}>
-                    {scaleStyle.label}
-                  </div>
-                  <div className="text-xs font-mono tabular-nums text-[#a8b39f]">
-                    {scaleEval.deltaFromTarget >= 0
-                      ? `+${scaleEval.deltaFromTarget} g`
-                      : `${scaleEval.deltaFromTarget} g`}
-                  </div>
-                </div>
-              </div>
             </div>
 
             <ToleranceGauge
@@ -866,10 +900,10 @@ export default function SaltBaggingGame() {
         {/* PRIMARY WORKSPACE: Portrait puts Baggie upper-middle + Salt Tray in lower reach; Desktop side-by-side */}
         <section
           aria-label="Salt tray and baggie workspace"
-          className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(108px,0.85fr)_minmax(132px,1.15fr)] gap-2 overflow-hidden sm:grid-cols-2 sm:grid-rows-none sm:gap-4"
+          className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(130px,1.25fr)_minmax(130px,0.75fr)] gap-2 overflow-hidden sm:grid-cols-2 sm:grid-rows-none sm:gap-4"
         >
           {/* Transparent Zip-Top Baggie (Upper-Middle focal on portrait; Right on desktop) */}
-          <div className="relative order-1 flex min-h-0 min-w-0 flex-col justify-between overflow-hidden rounded-xl border-2 border-[#4d3420] bg-[#22150d]/85 p-2 sm:order-2 sm:p-4">
+          <div className="salt-bagging-panel relative order-1 flex min-h-0 min-w-0 flex-col justify-between overflow-hidden rounded-xl border-2 border-[#4d3420] p-2 sm:order-2 sm:p-4">
             {perfectBag && (
               <div className="pointer-events-none absolute left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2">
                 <PerfectCelebration label="Perfect bag" />
@@ -905,11 +939,12 @@ export default function SaltBaggingGame() {
                   clearBagTooltip();
                 }
               }}
-              className="relative min-h-0 flex-1 flex flex-col justify-center sm:mb-3"
-            >
-              <div
-                className={`transparent-baggie min-h-0 h-full overflow-hidden rounded-b-xl rounded-t-md flex flex-col transition-shadow duration-150 ${bagStatusFrameClass}`}
+                className="bag-scale-stage relative min-h-0 flex-1 sm:mb-3"
               >
+                <div className="bag-scale-stack relative flex h-full min-h-0 w-full flex-col items-center justify-end">
+                  <div
+                  className={`transparent-baggie min-h-0 w-[72%] max-w-[360px] flex flex-1 flex-col overflow-hidden rounded-b-xl rounded-t-md transition-shadow duration-150 sm:w-[82%] ${bagStatusFrameClass}`}
+                >
                 {/* Upper pouch lip + double-ridge zip-seal track */}
                 <div className="h-1.5 bg-white/10" aria-hidden="true" />
                 <div className="h-5 bg-gradient-to-b from-white/22 via-[#c9d7e2]/15 to-white/10 border-y-2 border-[#f2e8d8]/45 flex items-center justify-end px-3">
@@ -1004,6 +1039,39 @@ export default function SaltBaggingGame() {
                     </div>
                   )}
                 </div>
+                </div>
+
+                <div className="bag-scale-hardware" role="group" aria-label="Digital kitchen scale">
+                  <div className="bag-scale-deck" aria-hidden="true" />
+                  <div className="bag-scale-base">
+                    <div className="scale-lcd w-[84%] max-w-[240px] rounded px-2 py-1 flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="text-[9px] uppercase tracking-wider text-[#95a18e] leading-none">
+                          {isCheapScaleActive && !snapshot.hasSubmitted
+                            ? 'Cheap Scale'
+                            : snapshot.hasSubmitted
+                            ? 'Settled'
+                            : 'Live Weight'}
+                        </div>
+                        <div className="text-lg sm:text-xl font-bold font-mono tabular-nums text-[#dce5cf] leading-tight">
+                          {isCheapScaleActive && !snapshot.hasSubmitted && shownWeight > 0
+                            ? `~${shownWeight} g`
+                            : `${shownWeight} g`}
+                        </div>
+                      </div>
+                      <div className="border-l border-[#394236] pl-2 text-right shrink-0">
+                        <div className={`text-[10px] font-semibold ${scaleStyle?.textClass ?? 'text-[#d9cbb3]'}`}>
+                          {scaleStyle?.label ?? 'No order'}
+                        </div>
+                        <div className="text-[10px] font-mono tabular-nums text-[#a8b39f]">
+                          {(scaleEval?.deltaFromTarget ?? 0) >= 0
+                            ? `+${scaleEval?.deltaFromTarget ?? 0} g`
+                            : `${scaleEval?.deltaFromTarget ?? 0} g`}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </div>
 
               {/* Single reused weight tooltip inside baggie zone */}
@@ -1060,7 +1128,7 @@ export default function SaltBaggingGame() {
           </div>
 
           {/* Physical Salt Tray (Lower-Middle on portrait; Left on desktop) */}
-          <div className="order-2 flex min-h-0 flex-col sm:order-1">
+          <div ref={trayZoneRef} className="order-2 flex min-h-0 flex-col sm:order-1">
             <PhysicalSaltTray
               pieces={snapshot.pool}
               disabled={interactionDisabled}
@@ -1151,6 +1219,35 @@ export default function SaltBaggingGame() {
           </div>
         </div>
       </main>
+      </div>
+
+      {transferEffect && (
+        <div
+          key={transferEffect.key}
+          aria-hidden="true"
+          className="salt-transfer-fly"
+          style={{
+            left: `${transferEffect.left}px`,
+            top: `${transferEffect.top}px`,
+            '--transfer-x': `${transferEffect.dx}px`,
+            '--transfer-y': `${transferEffect.dy}px`,
+            '--transfer-mid-x': `${transferEffect.midX}px`,
+            '--transfer-mid-y': `${transferEffect.midY}px`,
+          } as CSSProperties}
+        >
+          <SaltPieceIcon
+            type={transferEffect.piece.type}
+            pieceId={transferEffect.piece.id}
+            highlighted
+            className="w-full h-full"
+          />
+          <span className="salt-transfer-fly__label">
+            {transferEffect.direction === 'into-bag'
+              ? `+${transferEffect.piece.weight} g`
+              : `−${transferEffect.piece.weight} g`}
+          </span>
+        </div>
+      )}
 
       {/* Collapsible Bottom Sheet / Drawer for Orders, Modifiers, Ledger, and Restock */}
       <BenchDrawer

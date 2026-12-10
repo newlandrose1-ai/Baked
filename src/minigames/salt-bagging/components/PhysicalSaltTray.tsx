@@ -24,7 +24,7 @@ interface PhysicalSaltTrayProps {
   shakyHandsActive: boolean;
   inspectedId: string | null;
   onInspectChange: (pieceId: string | null) => void;
-  onBagPiece: (pieceId: string) => void;
+  onBagPiece: (pieceId: string, animateTransfer?: boolean) => void;
   dropZoneRef?: RefObject<HTMLDivElement | null>;
   onDragOverDropZone?: (isOver: boolean) => void;
 }
@@ -318,7 +318,7 @@ export function PhysicalSaltTray({
       if (over) {
         onInspectChangeRef.current(null);
         setTooltip(null);
-        onBagPiece(piece.id);
+        onBagPiece(piece.id, false);
       }
     };
 
@@ -399,7 +399,7 @@ export function PhysicalSaltTray({
   };
 
   return (
-    <div className="scratched-metal-tray relative flex min-h-0 min-w-0 flex-col justify-between rounded-xl border-2 border-[#23150d] p-2 sm:p-4">
+    <div className="salt-tray-panel relative flex min-h-0 min-w-0 flex-col justify-between rounded-xl border-2 border-[#23150d] p-2 sm:p-4">
       {/* Corner tarnished brass rivets */}
       <span
         aria-hidden="true"
