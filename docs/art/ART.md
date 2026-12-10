@@ -251,3 +251,12 @@ sheets are duplicates of sheets already stored — catalogued only.
 | `12756_23_bmdk.jpg` | `stings/gaz-welding-back.webp` | 2048×1578 → WebP 154 KB | Same blast from behind Gaz, mask up, blowtorch sparking, Cat shocked on the right. | No — spare angle; the blast sting uses `gaz-welding-blast.webp`. |
 | `12753_24_ryu5.jpg` | — (duplicate) | 1024×1024 | Gaz pose sheet, 4×4 = 16 poses (front, walk, back, fighting stance, punch, block, kick, crouch, jump, leaning on wall, holding a bottle, holding a knife, sitting on a stool, collapsed on the floor). Same image as the stored `sprites/gaz-poses-3.webp` — pose-for-pose identical, PSNR ~42 dB against it (re-encode noise, not a new render). Checkerboard baked in, no transparency. | No — catalogued only; the stored sheet is already covered by the sprite-sheet rules above. |
 | `10724_25_iv61.jpg` | — (duplicate) | 1024×1024 | Cat pose sheet, 4×3 = 12 poses (front, walk, run, back, side walk, side walk, front, side, kneel, sit, lying down, crouch). Same image as the stored `sprites/cat-poses-3.webp` — pose-for-pose identical, PSNR ~42 dB against it. Checkerboard baked in, no transparency. | No — catalogued only; same as above. |
+
+## Day One garage arrival (10 Dec 2026)
+
+`characters/day-one-gaz.webp` is a transparent WebP cutout derived from
+`docs/incoming/art/gaz-fullbody.jpg`. `characters/day-one-cat.webp` is
+derived from `origin/gh-pages:art/cat-character.webp`. Both use the
+existing full-body character art; no new generated image was produced.
+`DayOneIntro.tsx` composes them over `garage-interior.webp` after a fresh
+Day 1 garage entry. The entry flag is transient router state, not save data.

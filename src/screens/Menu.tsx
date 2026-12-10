@@ -31,7 +31,7 @@ import { useNavigate } from "react-router-dom";
 import GarageDoorTransition from "@/components/GarageDoorTransition";
 import { asset } from "@/lib/asset";
 import { setBakeryName } from "@/game/engine";
-import { store } from "@/game/store";
+import { hasProgress, store } from "@/game/store";
 import { gameMusic } from '../lib/game-music.ts';
 import {
   exportSaveFile,
@@ -278,7 +278,14 @@ export default function MenuScreen() {
           has sound effects off. */}
       {doorOpening && (
         <GarageDoorTransition
-          onDone={() => nav("/garage", newBakeOpening ? { state: { initialStation: "oven" } } : undefined)}
+          onDone={() => {
+            const state = newBakeOpening
+              ? { initialStation: 'oven', firstDayIntro: true }
+              : !hasProgress(store.getState())
+                ? { firstDayIntro: true }
+                : undefined;
+            nav('/garage', state ? { state } : undefined);
+          }}
           muted={settings.sfx <= 0}
         />
       )}

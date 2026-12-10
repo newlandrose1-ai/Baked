@@ -15,8 +15,9 @@
  * flour/AP. First visit runs Gaz's short walkthrough
  * (src/game/onboarding.ts).
  */
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import DayOneIntro from '../components/DayOneIntro.tsx';
 import { DeskPanel, OvenPanel, RubbishPanel, WholesalerPanel } from '../components/GaragePanels.tsx';
 import { useCustomerDiscovery } from '../components/CustomerReveal.tsx';
 import { GarageZoneSheet } from '../components/GarageZoneSheet.tsx';
@@ -34,7 +35,7 @@ import {
   skipOnboarding,
   useOnboarding,
 } from '../game/onboarding.ts';
-import { store, useStore } from '../game/store.ts';
+import { hasProgress, store, useStore } from '../game/store.ts';
 
 /** Crop a rectangle (source pixels) out of a character sheet, as a CSS background. */
 function SheetCrop({ src, sheet, rect, className, label }: {
@@ -76,11 +77,16 @@ export default function GarageScreen() {
   const nav = useNavigate();
   const { startOrder } = useCustomerDiscovery();
   const location = useLocation();
+  const routeState = (location.state as { initialStation?: string; firstDayIntro?: boolean } | null) ?? null;
   const { game } = useStore();
   const onboarding = useOnboarding();
   const initialStationHandoffRef = useRef(
-    (location.state as { initialStation?: string } | null)?.initialStation === 'oven',
+    routeState?.initialStation === 'oven',
   );
+  const [firstDayIntroOpen, setFirstDayIntroOpen] = useState(
+    () => routeState?.firstDayIntro === true && !hasProgress(store.getState()),
+  );
+  const dismissDayOneIntro = useCallback(() => setFirstDayIntroOpen(false), []);
   const step = initialStationHandoffRef.current ? null : currentStep(onboarding);
   const onboardingActive = step !== null;
 
@@ -101,14 +107,15 @@ export default function GarageScreen() {
   const ctaRef = useRef<HTMLButtonElement>(null);
   const onboardingRef = useRef<HTMLElement>(null);
 
-  // New Bake hands the player through the door and directly to the first
-  // actionable station. The one-shot history state avoids changing normal
-  // title-screen entry, while replacing it prevents a browser-back replay.
+  // Consume the one-shot garage-entry state immediately so refresh/back
+  // cannot replay the first-day scene or the New Bake station handoff.
   useEffect(() => {
-    const state = location.state as { initialStation?: string } | null;
-    if (state?.initialStation !== 'oven') return;
-    setPanel('oven');
-    skipOnboarding();
+    const state = location.state as { initialStation?: string; firstDayIntro?: boolean } | null;
+    if (state?.initialStation !== 'oven' && state?.firstDayIntro !== true) return;
+    if (state?.initialStation === 'oven') {
+      setPanel('oven');
+      skipOnboarding();
+    }
     nav(location.pathname, { replace: true, state: null });
   }, [location.pathname, location.state, nav]);
 
@@ -116,7 +123,7 @@ export default function GarageScreen() {
   // not scroll), so there is nothing to scroll into view — just
   // focus the CTA.
   useEffect(() => {
-    if (!step) return;
+    if (!step || firstDayIntroOpen) return;
     const dialog = onboardingRef.current;
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     ctaRef.current?.focus({ preventScroll: true });
@@ -141,7 +148,7 @@ export default function GarageScreen() {
       dialog.removeEventListener('keydown', onKeyDown);
       previous?.focus({ preventScroll: true });
     };
-  }, [step]);
+  }, [step, firstDayIntroOpen]);
 
   useEffect(() => {
     if (!dayBeat) return;
@@ -411,7 +418,7 @@ export default function GarageScreen() {
       )}
 
       {/* Onboarding */}
-      {step && (
+      {step && !firstDayIntroOpen && (
         <>
           <div className="fade-in fixed inset-0 z-[45] bg-black/65" onClick={advance} data-testid="onboarding-scrim" aria-hidden="true" />
           <section
@@ -459,6 +466,7 @@ export default function GarageScreen() {
           </section>
         </>
       )}
+      {firstDayIntroOpen && <DayOneIntro onDone={dismissDayOneIntro} />}
     </div>
   );
 }
