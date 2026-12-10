@@ -51,16 +51,12 @@ export default function WorldMapScreen() {
       <header className="mb-2 flex shrink-0 items-end justify-between gap-4">
         <div className="min-w-0">
           <h1 className="font-display text-4xl font-bold tracking-wide text-paper sm:text-5xl">The Patch</h1>
-          {/* SEPARATED 8 Dec 2026 (visual-consistency sweep): the
-              two back links used to run together on one line
-              ("← Back to the Garage ← Back to the Menu"). They are
-              two distinct pill buttons now. */}
+          {/* The HUD already provides the global Menu escape. Keep only
+              the local parent action here so the route hierarchy reads
+              as Garage → Patch, not two competing exits. */}
           <div className="mt-2 flex flex-wrap gap-2">
             <Link to="/garage" className="btn-ghost min-h-[44px] px-3 text-sm">
               ← Back to the Garage
-            </Link>
-            <Link to="/" className="btn-ghost min-h-[44px] px-3 text-sm">
-              ← Back to the Menu
             </Link>
           </div>
         </div>
