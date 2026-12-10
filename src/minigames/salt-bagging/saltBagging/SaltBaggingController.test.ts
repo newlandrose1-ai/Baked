@@ -3,6 +3,7 @@ import test from 'node:test';
 import { SaltBaggingController } from './SaltBaggingController.ts';
 import {
   createDefaultSaltPool,
+  createSaltPoolForQuantity,
   createSaltPiece,
   SaltPieceType,
 } from './SaltPiece.ts';
@@ -23,6 +24,64 @@ test('SaltPiece validates discrete whole-gram weights and types', () => {
   assert.throws(() =>
     createSaltPiece({ id: 'bad-neg', type: SaltPieceType.Chunk, weight: -4 })
   );
+});
+
+test('inventory pool represents the exact available quantity with a compact whole-gram set', () => {
+  for (const grams of [0, 30, 73, 160, 200]) {
+    const pool = createSaltPoolForQuantity(grams);
+    assert.equal(pool.reduce((sum, piece) => sum + piece.weight, 0), grams);
+    assert.ok(pool.every((piece) => Number.isInteger(piece.weight) && piece.weight > 0));
+    assert.ok(pool.every((piece) => piece.inPool));
+    assert.equal(new Set(pool.map((piece) => piece.id)).size, pool.length);
+    assert.ok(pool.length <= Math.ceil(grams / 25));
+  }
+  assert.deepEqual(createSaltPoolForQuantity(-3), []);
+  assert.deepEqual(createSaltPoolForQuantity(Number.NaN), []);
+});
+
+test('splitting recursively makes smaller whole-gram pool pieces without losing mass', () => {
+  const controller = new SaltBaggingController(createSaltPoolForQuantity(25));
+  const originalId = controller.getPool()[0].id;
+
+  const split = controller.splitPiece(originalId);
+  assert.equal(split.ok, true);
+  if (!split.ok) return;
+  assert.deepEqual(split.pieces.map((piece) => piece.weight), [12, 13]);
+  assert.equal(controller.getPool().some((piece) => piece.id === originalId), false);
+
+  let smallestBranch = split.pieces[0];
+  while (smallestBranch.weight > 1) {
+    const next = controller.splitPiece(smallestBranch.id);
+    assert.equal(next.ok, true);
+    if (!next.ok) return;
+    assert.ok(next.pieces.every((piece) => piece.weight < smallestBranch.weight));
+    smallestBranch = next.pieces[0];
+  }
+
+  assert.equal(smallestBranch.weight, 1);
+  assert.equal(controller.splitPiece(smallestBranch.id).ok, false);
+  assert.equal(controller.getPool().reduce((sum, piece) => sum + piece.weight, 0), 25);
+  assert.equal(new Set(controller.getPool().map((piece) => piece.id)).size, controller.getPool().length);
+  assert.equal(controller.getRunningWeight(), 0);
+  controller.verifyInvariants();
+});
+
+test('splitting a piece already in the bag preserves exact scale weight and allows child removal', () => {
+  const controller = new SaltBaggingController(createSaltPoolForQuantity(25));
+  assert.equal(controller.addPieceToBag('salt-stock-001').ok, true);
+
+  const split = controller.splitPiece('salt-stock-001');
+  assert.equal(split.ok, true);
+  if (!split.ok) return;
+  assert.equal(split.inPool, false);
+  assert.deepEqual(split.pieces.map((piece) => piece.weight), [12, 13]);
+  assert.equal(controller.getRunningWeight(), 25);
+  assert.equal(controller.getBag().reduce((sum, piece) => sum + piece.weight, 0), 25);
+
+  assert.equal(controller.removePieceFromBag(split.pieces[0].id).ok, true);
+  assert.equal(controller.getRunningWeight(), 13);
+  assert.equal(controller.getPool().reduce((sum, piece) => sum + piece.weight, 0), 12);
+  controller.verifyInvariants();
 });
 
 test('Adding a piece increases running weight by exact piece weight and updates inPool', () => {

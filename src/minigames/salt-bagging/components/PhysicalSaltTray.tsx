@@ -25,6 +25,7 @@ interface PhysicalSaltTrayProps {
   inspectedId: string | null;
   onInspectChange: (pieceId: string | null) => void;
   onBagPiece: (pieceId: string, animateTransfer?: boolean) => void;
+  onSplitPiece: (pieceId: string) => void;
   dropZoneRef?: RefObject<HTMLDivElement | null>;
   onDragOverDropZone?: (isOver: boolean) => void;
 }
@@ -55,6 +56,7 @@ const TOOLTIP_WIDTH = 64;
 const TOOLTIP_HEIGHT = 28;
 const MIN_TOUCH_TARGET = 48;
 const DRAG_THRESHOLD_PX = 10;
+const DOUBLE_TAP_WINDOW_MS = 280;
 
 export function PhysicalSaltTray({
   pieces,
@@ -63,6 +65,7 @@ export function PhysicalSaltTray({
   inspectedId,
   onInspectChange,
   onBagPiece,
+  onSplitPiece,
   dropZoneRef,
   onDragOverDropZone,
 }: PhysicalSaltTrayProps) {
@@ -74,6 +77,12 @@ export function PhysicalSaltTray({
   const lastPointerTypeRef = useRef<string>('mouse');
   const suppressNextClickRef = useRef<boolean>(false);
   const dragCleanupRef = useRef<(() => void) | null>(null);
+  const lastTouchTapRef = useRef<{ pieceId: string; at: number } | null>(null);
+  const pendingMouseTapRef = useRef<{
+    pieceId: string;
+    at: number;
+    timer: number;
+  } | null>(null);
 
   const [bounds, setBounds] = useState<TrayBounds>(DEFAULT_TRAY_BOUNDS);
   const [renderedBodies, setRenderedBodies] = useState<TrayPhysicsBody[]>(() => {
@@ -81,6 +90,7 @@ export function PhysicalSaltTray({
     bodiesRef.current = initial;
     return initial;
   });
+  const [splitCandidateId, setSplitCandidateId] = useState<string | null>(null);
 
   const [tooltip, setTooltip] = useState<TooltipPlacement | null>(null);
   const [dragGhost, setDragGhost] = useState<DragGhostState | null>(null);
@@ -89,6 +99,7 @@ export function PhysicalSaltTray({
     () => new Map(pieces.map((p) => [p.id, p])),
     [pieces]
   );
+  const splitCandidate = splitCandidateId ? pieceById.get(splitCandidateId) : undefined;
 
   const applyBodyTransforms = (bodies: ReadonlyArray<TrayPhysicsBody>) => {
     for (const body of bodies) {
@@ -159,8 +170,20 @@ export function PhysicalSaltTray({
       observer.disconnect();
       stopPhysicsLoop();
       dragCleanupRef.current?.();
+      if (pendingMouseTapRef.current) {
+        window.clearTimeout(pendingMouseTapRef.current.timer);
+      }
     };
   }, []);
+
+  useEffect(() => {
+    if (!disabled) return;
+    if (pendingMouseTapRef.current) {
+      window.clearTimeout(pendingMouseTapRef.current.timer);
+      pendingMouseTapRef.current = null;
+    }
+    lastTouchTapRef.current = null;
+  }, [disabled]);
 
   const onInspectChangeRef = useRef(onInspectChange);
   onInspectChangeRef.current = onInspectChange;
@@ -208,6 +231,13 @@ export function PhysicalSaltTray({
     );
     bodiesRef.current = bodies;
     setRenderedBodies(bodies);
+    lastTouchTapRef.current = null;
+
+    const pendingTap = pendingMouseTapRef.current;
+    if (pendingTap && !pieces.some((piece) => piece.id === pendingTap.pieceId)) {
+      window.clearTimeout(pendingTap.timer);
+      pendingMouseTapRef.current = null;
+    }
 
     if (
       inspectedIdRef.current &&
@@ -216,11 +246,14 @@ export function PhysicalSaltTray({
       onInspectChangeRef.current(null);
       setTooltip(null);
     }
+    if (splitCandidateId && !pieces.some((piece) => piece.id === splitCandidateId)) {
+      setSplitCandidateId(null);
+    }
 
     if (wokeUp) {
       startPhysicsLoop();
     }
-  }, [pieces]);
+  }, [pieces, splitCandidateId]);
 
   // Apply transforms immediately after React renders updated body list
   useEffect(() => {
@@ -239,6 +272,7 @@ export function PhysicalSaltTray({
 
   const showInspectTooltip = (pieceId: string) => {
     onInspectChange(pieceId);
+    setSplitCandidateId(pieceId);
     setTooltip(computeTooltipForBody(pieceId));
   };
 
@@ -371,22 +405,67 @@ export function PhysicalSaltTray({
   ) => {
     if (disabled || suppressNextClickRef.current) return;
     if (e.detail === 0) {
+      if (pendingMouseTapRef.current) {
+        window.clearTimeout(pendingMouseTapRef.current.timer);
+        pendingMouseTapRef.current = null;
+      }
       onBagPiece(pieceId);
       return;
     }
     const pType = lastPointerTypeRef.current;
     if (pType === 'touch' || pType === 'pen') {
-      if (inspectedId !== pieceId) {
+      const now = Date.now();
+      const previousTap = lastTouchTapRef.current;
+      const isDoubleTap =
+        previousTap?.pieceId === pieceId &&
+        now - previousTap.at <= DOUBLE_TAP_WINDOW_MS;
+      const piece = pieceById.get(pieceId);
+      if (isDoubleTap && piece && piece.weight > 1) {
+        lastTouchTapRef.current = null;
+        onInspectChange(null);
+        setTooltip(null);
+        onSplitPiece(pieceId);
+        return;
+      }
+      if (previousTap?.pieceId !== pieceId) {
+        lastTouchTapRef.current = { pieceId, at: now };
         showInspectTooltip(pieceId);
         return;
       }
+      lastTouchTapRef.current = null;
       onInspectChange(null);
       setTooltip(null);
       onBagPiece(pieceId);
       return;
     }
 
-    onBagPiece(pieceId);
+    const now = Date.now();
+    const pending = pendingMouseTapRef.current;
+    if (
+      pending?.pieceId === pieceId &&
+      now - pending.at <= DOUBLE_TAP_WINDOW_MS
+    ) {
+      window.clearTimeout(pending.timer);
+      pendingMouseTapRef.current = null;
+      const piece = pieceById.get(pieceId);
+      if (piece && piece.weight > 1) onSplitPiece(pieceId);
+      else onBagPiece(pieceId);
+      return;
+    }
+
+    if (pending) {
+      window.clearTimeout(pending.timer);
+      pendingMouseTapRef.current = null;
+      onBagPiece(pending.pieceId);
+    }
+
+    const tap = { pieceId, at: now, timer: 0 };
+    tap.timer = window.setTimeout(() => {
+      if (pendingMouseTapRef.current !== tap) return;
+      pendingMouseTapRef.current = null;
+      onBagPiece(pieceId);
+    }, DOUBLE_TAP_WINDOW_MS);
+    pendingMouseTapRef.current = tap;
   };
 
   const handleTrayBackgroundPointerDown = (
@@ -422,9 +501,25 @@ export function PhysicalSaltTray({
         <h2 className="font-serif-baked text-sm sm:text-base font-bold text-[#f7ebd4]">
           Salt Tray
         </h2>
-        <span className="text-xs font-mono tabular-nums text-[#cbb79b] whitespace-nowrap">
-          {pieces.length} left
-        </span>
+        <div className="flex items-center gap-1.5">
+          {!disabled && splitCandidate && splitCandidate.weight > 1 && (
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={() => {
+                onSplitPiece(splitCandidate.id);
+                setSplitCandidateId(null);
+              }}
+              aria-label={`Split ${splitCandidate.weight} gram tray piece`}
+              className="min-h-[44px] rounded border border-[#b88a4a]/70 bg-[#2b1c11]/90 px-2 text-[10px] font-semibold text-[#f4dfbd] hover:text-white disabled:opacity-45 cursor-pointer sm:hidden"
+            >
+              Split
+            </button>
+          )}
+          <span className="text-[10px] sm:text-xs font-mono tabular-nums text-[#cbb79b] whitespace-nowrap">
+            {pieces.reduce((sum, piece) => sum + piece.weight, 0)}g left
+          </span>
+        </div>
       </div>
 
       {/* Physical Scattered Tray Playfield */}
@@ -459,8 +554,15 @@ export function PhysicalSaltTray({
               onPointerDown={(e) => handlePiecePointerDown(e, piece, diameter)}
               onFocus={() => showInspectTooltip(piece.id)}
               onBlur={() => hideInspectTooltip(piece.id)}
+              onKeyDown={(e) => {
+                if (e.key.toLowerCase() === 's' && piece.weight > 1) {
+                  e.preventDefault();
+                  onSplitPiece(piece.id);
+                }
+              }}
               onClick={(e) => handlePieceClick(e, piece.id)}
-              aria-label={`${piece.type} salt piece, ${piece.weight} grams`}
+              aria-label={`${piece.type} salt piece, ${piece.weight} grams${piece.weight > 1 ? '. Double-tap to split it, or press S to split with keyboard.' : ''}`}
+              aria-keyshortcuts={piece.weight > 1 ? 'S' : undefined}
               style={{
                 width: `${hitSize}px`,
                 height: `${hitSize}px`,

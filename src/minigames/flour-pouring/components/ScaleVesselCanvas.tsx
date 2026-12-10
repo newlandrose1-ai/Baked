@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { ModifierId, OrderInput } from '../minigame/types';
 import { computeToleranceBand } from '../minigame/rules';
 import { EngineSnapshot } from '../minigame/FlourPouringEngine';
@@ -7,6 +7,7 @@ interface ScaleVesselCanvasProps {
   order: OrderInput;
   modifiers: ModifierId[];
   snapshotRef: React.MutableRefObject<EngineSnapshot>;
+  displayedWeight: number;
   onTickFrame: (dtSeconds: number, nowMs: number) => void;
 }
 
@@ -28,31 +29,34 @@ interface DustPuff {
   alpha: number;
 }
 
+const DIAL_START_ANGLE = -Math.PI * 1.28;
+
 /**
  * Tactile 60fps Canvas presentation:
  * - Tilting burlap flour sack at top (quivers under ShakyHands)
  * - Dynamic powder ribbon + falling flour particles + impact dust
- * - Graduated measuring vessel with target & tolerance band markings
- * - Spring-mounted Baker's Scale platform + sweeping brass analog dial needle
+ * - Graduated measuring vessel and spring-mounted baker's scale
+ * - Readable gram graduations, on-scale tolerance arc, and live LCD reading
  */
 export const ScaleVesselCanvas: React.FC<ScaleVesselCanvasProps> = ({
   order,
   modifiers,
   snapshotRef,
+  displayedWeight,
   onTickFrame,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const particlesRef = useRef<PowderParticle[]>([]);
   const dustRef = useRef<DustPuff[]>([]);
   const tiltAngleRef = useRef<number>(0);
-  const needleAngleRef = useRef<number>(-Math.PI * 0.78);
+  const needleAngleRef = useRef<number>(DIAL_START_ANGLE);
   const panDipRef = useRef<number>(0);
   const prevPouringRef = useRef<boolean>(false);
   const lastTimeRef = useRef<number>(performance.now());
 
   const hasShaky = modifiers.includes('ShakyHands');
   const hasCheap = modifiers.includes('CheapScale');
-  const band = computeToleranceBand(order);
+  const band = useMemo(() => computeToleranceBand(order), [order]);
 
   // Reset visual particles cleanly when order resets
   useEffect(() => {
@@ -60,7 +64,7 @@ export const ScaleVesselCanvas: React.FC<ScaleVesselCanvasProps> = ({
     dustRef.current = [];
     tiltAngleRef.current = 0;
     panDipRef.current = 0;
-    needleAngleRef.current = -Math.PI * 0.78;
+    needleAngleRef.current = DIAL_START_ANGLE;
     prevPouringRef.current = false;
     lastTimeRef.current = performance.now();
   }, [order]);
@@ -126,6 +130,7 @@ export const ScaleVesselCanvas: React.FC<ScaleVesselCanvasProps> = ({
 
             const cx = width / 2;
             const maxCapacity = order.targetWeight * 1.32;
+            const scaleFactor = Math.min(1.65, Math.max(1, width / 450));
 
             // Warm overhead bakery lamp glow
             const glow = ctx.createRadialGradient(cx, 120, 15, cx, 180, width * 0.55);
@@ -142,21 +147,16 @@ export const ScaleVesselCanvas: React.FC<ScaleVesselCanvasProps> = ({
             const targetDip = Math.min(10, (snap.actualWeight / maxCapacity) * 10);
             panDipRef.current += (targetDip - panDipRef.current) * Math.min(1, dt * 12);
 
-            const scaleBaseY = height - 22;
-            const dialRadius = 46;
+            const scaleBaseY = height - 4;
+            const dialRadius = Math.min(66, Math.max(38, width * 0.09));
             const dialCx = cx;
-            const dialCy = scaleBaseY - 48;
-            const panY = dialCy - dialRadius - 18 + panDipRef.current;
+            const dialCy = scaleBaseY - 36 - dialRadius;
+            const panY = dialCy - dialRadius - 14 + panDipRef.current;
 
-            const vesselW = 134;
+            const vesselW = 134 * scaleFactor;
             const vesselBottomY = panY - 2;
-            // 9 Dec 2026 mobile-format pass: the vessel was a fixed
-            // 146 px tall, so on the 240 px phone canvas its top
-            // sat at y = -42 — brass lip, top edge, upper
-            // graduations and the tolerance-band window were drawn
-            // off-canvas. The height is driven by the space above
-            // the pan now (desktop 380 px keeps the full 146 px).
-            const vesselH = Math.min(146, vesselBottomY - 4);
+            // Keep the full vessel above the platform at phone and desktop sizes.
+            const vesselH = Math.min(300, height * 0.38, vesselBottomY - 4);
             const vesselTopY = vesselBottomY - vesselH;
 
             // ShakyHands spout tremor
@@ -305,39 +305,24 @@ export const ScaleVesselCanvas: React.FC<ScaleVesselCanvasProps> = ({
               ctx.restore();
             }
 
-            // Vessel graduation markings & Tolerance Band Zone on the glass wall
-            const bandMinRatio = Math.min(1, band.minWeight / maxCapacity);
-            const bandMaxRatio = Math.min(1, band.maxWeight / maxCapacity);
-            const targetRatio = Math.min(1, band.targetWeight / maxCapacity);
-
+            // Plain gram graduations on glass; no target-colored window here.
             const usableH = vesselH - 18;
             const yFromRatio = (r: number) => vesselBottomY - 8 - r * usableH;
-
-            const yBandTop = yFromRatio(bandMaxRatio);
-            const yBandBottom = yFromRatio(bandMinRatio);
-            const yTarget = yFromRatio(targetRatio);
-
-            // Subtle emerald tolerance window painted on glass edge
-            ctx.fillStyle = 'rgba(16, 185, 129, 0.16)';
-            ctx.fillRect(cx + vesselW / 2 - 22, yBandTop, 18, Math.max(2, yBandBottom - yBandTop));
-
-            // Target mark line
-            ctx.strokeStyle = '#F59E0B';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.moveTo(cx + vesselW / 2 - 28, yTarget);
-            ctx.lineTo(cx + vesselW / 2 - 2, yTarget);
-            ctx.stroke();
-
-            // Minor graduation ticks along vessel right side
-            ctx.strokeStyle = 'rgba(214, 211, 209, 0.35)';
+            ctx.strokeStyle = 'rgba(214, 211, 209, 0.5)';
             ctx.lineWidth = 1;
             for (let i = 1; i <= 8; i++) {
               const ty = yFromRatio(i / 8);
               ctx.beginPath();
-              ctx.moveTo(cx - vesselW / 2 + 6, ty);
-              ctx.lineTo(cx - vesselW / 2 + (i % 2 === 0 ? 18 : 12), ty);
+              ctx.moveTo(cx + vesselW / 2 - (i % 2 === 0 ? 22 : 13), ty);
+              ctx.lineTo(cx + vesselW / 2 - 5, ty);
               ctx.stroke();
+              if (i % 2 === 0) {
+                ctx.fillStyle = 'rgba(244, 239, 230, 0.72)';
+                ctx.font = `${7 * scaleFactor}px ui-monospace, monospace`;
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(`${Math.round((maxCapacity * i) / 8)}g`, cx + vesselW / 2 - 25, ty);
+              }
             }
 
             // Glass vessel outline & brass lip rim
@@ -372,24 +357,26 @@ export const ScaleVesselCanvas: React.FC<ScaleVesselCanvasProps> = ({
             ctx.strokeStyle = '#78716C';
             ctx.lineWidth = 3;
             ctx.beginPath();
-            ctx.moveTo(cx - 14, panY + 6);
-            ctx.lineTo(cx - 14, dialCy - dialRadius + 2);
-            ctx.moveTo(cx + 14, panY + 6);
-            ctx.lineTo(cx + 14, dialCy - dialRadius + 2);
+            ctx.moveTo(cx - 14 * scaleFactor, panY + 6);
+            ctx.lineTo(cx - 14 * scaleFactor, dialCy - dialRadius + 2);
+            ctx.moveTo(cx + 14 * scaleFactor, panY + 6);
+            ctx.lineTo(cx + 14 * scaleFactor, dialCy - dialRadius + 2);
             ctx.stroke();
 
             // Brass scale pan
             ctx.fillStyle = '#B89768';
             ctx.beginPath();
-            ctx.roundRect(cx - 94, panY, 188, 8, 3);
+            const panWidth = 188 * scaleFactor;
+            ctx.roundRect(cx - panWidth / 2, panY, panWidth, 8, 3);
             ctx.fill();
 
             // Scale cast-iron pedestal housing
             ctx.fillStyle = '#292524';
             ctx.strokeStyle = '#44403C';
             ctx.lineWidth = 1.5;
+            const housingWidth = Math.max(210 * scaleFactor, dialRadius * 2 + 30);
             ctx.beginPath();
-            ctx.roundRect(cx - 105, dialCy - dialRadius - 8, 210, dialRadius * 2 + 24, 14);
+            ctx.roundRect(cx - housingWidth / 2, dialCy - dialRadius - 8, housingWidth, dialRadius * 2 + 44, 14);
             ctx.fill();
             ctx.stroke();
 
@@ -405,16 +392,45 @@ export const ScaleVesselCanvas: React.FC<ScaleVesselCanvasProps> = ({
             ctx.arc(dialCx, dialCy, dialRadius, 0, Math.PI * 2);
             ctx.stroke();
 
-            // Dial sweep angles (-140deg to +140deg)
+            // Calibrated 280-degree dial sweep, labeled in grams.
             const startAng = -Math.PI * 0.78 - Math.PI * 0.5;
             const endAng = Math.PI * 0.78 - Math.PI * 0.5;
             const sweepSpan = endAng - startAng;
             const weightToAng = (w: number) =>
               startAng + Math.max(0, Math.min(1, w / maxCapacity)) * sweepSpan;
 
-            // Tolerance Band Arc on Dial Face
+            for (let i = 0; i <= 8; i++) {
+              const angle = startAng + (i / 8) * sweepSpan;
+              const major = i % 2 === 0;
+              ctx.strokeStyle = '#4b4033';
+              ctx.lineWidth = major ? 1.2 : 0.8;
+              ctx.beginPath();
+              ctx.moveTo(
+                dialCx + Math.cos(angle) * (dialRadius - (major ? 11 : 7)),
+                dialCy + Math.sin(angle) * (dialRadius - (major ? 11 : 7)),
+              );
+              ctx.lineTo(
+                dialCx + Math.cos(angle) * (dialRadius - 3),
+                dialCy + Math.sin(angle) * (dialRadius - 3),
+              );
+              ctx.stroke();
+              if (major) {
+                const labelRadius = dialRadius - 19;
+                ctx.fillStyle = '#4b4033';
+                ctx.font = `${7.5 * Math.min(scaleFactor, 1.35)}px ui-monospace, monospace`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(
+                  String(Math.round((maxCapacity * i) / 8)),
+                  dialCx + Math.cos(angle) * labelRadius,
+                  dialCy + Math.sin(angle) * labelRadius,
+                );
+              }
+            }
+
+            // The sole green band lives on the physical scale dial.
             ctx.strokeStyle = 'rgba(16, 185, 129, 0.45)';
-            ctx.lineWidth = 7;
+            ctx.lineWidth = 5;
             ctx.beginPath();
             ctx.arc(
               dialCx,
@@ -422,19 +438,6 @@ export const ScaleVesselCanvas: React.FC<ScaleVesselCanvasProps> = ({
               dialRadius - 9,
               weightToAng(band.minWeight),
               weightToAng(band.maxWeight)
-            );
-            ctx.stroke();
-
-            // Overfill Waste Arc on Dial Face
-            ctx.strokeStyle = 'rgba(220, 38, 38, 0.35)';
-            ctx.lineWidth = 7;
-            ctx.beginPath();
-            ctx.arc(
-              dialCx,
-              dialCy,
-              dialRadius - 9,
-              weightToAng(band.maxWeight),
-              endAng
             );
             ctx.stroke();
 
@@ -476,6 +479,24 @@ export const ScaleVesselCanvas: React.FC<ScaleVesselCanvasProps> = ({
             ctx.arc(dialCx, dialCy, 4.5, 0, Math.PI * 2);
             ctx.fill();
 
+            // Built-in scale LCD: the live reading is part of the instrument,
+            // not a separate mini-game readout or progress meter.
+            const lcdHeight = 18 * scaleFactor;
+            const lcdWidth = 86 * scaleFactor;
+            const lcdY = scaleBaseY - 25 * scaleFactor;
+            ctx.fillStyle = '#111810';
+            ctx.strokeStyle = '#544a39';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.roundRect(cx - lcdWidth / 2, lcdY, lcdWidth, lcdHeight, 3 * scaleFactor);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#b8d797';
+            ctx.font = `bold ${11 * scaleFactor}px ui-monospace, monospace`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(`${snap.displayedWeight.toFixed(1)} g`, cx, lcdY + lcdHeight / 2);
+
             ctx.restore();
           }
         }
@@ -488,17 +509,18 @@ export const ScaleVesselCanvas: React.FC<ScaleVesselCanvasProps> = ({
     return () => cancelAnimationFrame(rafId);
   }, [order, hasShaky, hasCheap, band, snapshotRef, onTickFrame]);
 
-  // The phone stage is deliberately compact: the artwork must leave room
-  // for the live readout, tolerance strip, and two thumb controls in one
-  // 9:16 viewport. The drawing reads its own clientHeight, so the vessel
-  // and dial stay composed at both sizes.
+  // Keep the measuring instrument large enough to read on phone and desktop.
   return (
-    <div className="relative h-[190px] w-full overflow-hidden rounded-xl border border-[#4c3420] bg-[#1a120b] sm:h-[380px]">
+    <div className="flour-scale-stage relative w-full overflow-hidden rounded-xl border border-[#4c3420] bg-[#1a120b]">
       <canvas
         ref={canvasRef}
-        className="w-full h-full block"
-        aria-label="Flour sack pouring into measuring vessel on spring baker scale"
+        role="img"
+        className="block h-full w-full"
+        aria-label={`Baker's scale reads ${displayedWeight.toFixed(1)} grams; target ${order.targetWeight} grams`}
       />
+      <output className="sr-only" aria-live="off">
+        {displayedWeight.toFixed(1)} grams
+      </output>
     </div>
   );
 };

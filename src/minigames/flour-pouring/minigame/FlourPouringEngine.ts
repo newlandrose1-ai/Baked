@@ -11,6 +11,10 @@ interface WeightSample {
   weight: number;
 }
 
+function clampPressure(pressure: number): number {
+  return Number.isFinite(pressure) ? Math.max(0, Math.min(1, pressure)) : 0.5;
+}
+
 export interface EngineSnapshot {
   actualWeight: number;
   displayedWeight: number;
@@ -62,6 +66,8 @@ export class FlourPouringEngine {
   private actualWeight: number = 0; // true ledger — always exact
   private pouring: boolean = false;
   private instantRate: number = 0;
+  /** Normalized physical pressure when the browser exposes it (0–1). */
+  private inputPressure: number = 0.5;
   /** ms of continuous hold in the current pour — the ramp clock.
       Resets on release, so every feathered tap starts slow. */
   private pourElapsedMs: number = 0;
@@ -106,16 +112,24 @@ export class FlourPouringEngine {
     this.actualWeight = 0;
     this.pouring = false;
     this.instantRate = 0;
+    this.inputPressure = 0.5;
     this.pourElapsedMs = 0;
     this.tremorPhase = 0;
     this.lastSampleTimeMs = initialTimeMs;
     this.weightHistory = [{ timeMs: initialTimeMs, weight: 0 }];
   }
 
-  public startPour(): void {
+  public startPour(pressure: number = 0.5): void {
     if (this.pouring) return;
+    this.inputPressure = clampPressure(pressure);
     this.pouring = true;
     this.callbacks.onPourStart?.();
+  }
+
+  /** Updates flow pressure during a captured touch/pen hold. */
+  public setPourPressure(pressure: number): void {
+    if (!this.pouring) return;
+    this.inputPressure = clampPressure(pressure);
   }
 
   public stopPour(): void {
@@ -137,7 +151,13 @@ export class FlourPouringEngine {
       // gets going (~6 g in 100 ms at the defaults); a full hold
       // runs away — see the pour-speed doctrine above.
       this.pourElapsedMs += dt * 1000;
-      let rate = this.baselineFlowRate * Math.pow(2, this.pourElapsedMs / this.rampDoublingMs);
+      // A soft touch starts below the neutral rate; firm pressure can
+      // nearly double it, and also shortens the ramp interval. Devices
+      // without pressure sensing use the neutral 0.5 fallback.
+      const pressureMultiplier = 0.55 + Math.pow(this.inputPressure, 1.7) * 1.45;
+      const pressureRamp = 0.75 + this.inputPressure * 0.5;
+      const rampInterval = this.rampDoublingMs / pressureRamp;
+      let rate = this.baselineFlowRate * pressureMultiplier * Math.pow(2, this.pourElapsedMs / rampInterval);
       rate = Math.min(rate, this.maxRate);
       if (this.hasModifier('ShakyHands')) {
         // Input noise: stream wobbles smoothly + stochastically without corrupting ledger accounting
@@ -146,6 +166,8 @@ export class FlourPouringEngine {
         const jitter = (Math.random() - 0.5) * 0.36;
         rate *= Math.max(0.45, 1 + surge + jitter);
       }
+      // ShakyHands must not punch through the hard flow ceiling.
+      rate = Math.min(rate, this.maxRate);
       this.instantRate = rate;
       this.actualWeight += rate * dt;
     } else {

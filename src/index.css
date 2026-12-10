@@ -67,6 +67,79 @@
     );
 }
 
+/* Flour gets a quieter back-workbench look: a pool of amber light, worn
+   timber grain, and a darker edge that keeps attention on the scale. */
+.flour-pour-scene {
+  position: relative;
+  isolation: isolate;
+  background-color: #140e0a;
+  background-image:
+    radial-gradient(ellipse 48% 35% at 50% 16%, rgba(214, 142, 66, 0.18), transparent 76%),
+    radial-gradient(ellipse 70% 55% at 50% 46%, rgba(37, 23, 15, 0.16), rgba(8, 6, 5, 0.52)),
+    repeating-linear-gradient(2deg, rgba(12, 7, 4, 0.24) 0 2px, rgba(95, 57, 31, 0.12) 2px 4px, transparent 4px 24px),
+    linear-gradient(180deg, #302015 0%, #21150e 48%, #120d09 100%);
+}
+
+.flour-order-chit {
+  color: #25190f;
+  background:
+    radial-gradient(ellipse at 18% 10%, rgba(255, 247, 219, 0.55), transparent 54%),
+    linear-gradient(110deg, #d7c49e 0%, #b69a6a 100%);
+  border: 1px solid rgba(54, 34, 18, 0.75);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 223, 0.45),
+    0 3px 8px rgba(0, 0, 0, 0.38);
+}
+
+.flour-scale-stage {
+  flex: 1 1 0%;
+  height: auto;
+  min-height: 260px;
+  background-color: #21150e;
+  background-image:
+    radial-gradient(ellipse 58% 40% at 50% 26%, rgba(202, 131, 62, 0.14), transparent 78%),
+    repeating-linear-gradient(4deg, rgba(8, 5, 3, 0.22) 0 2px, rgba(102, 63, 35, 0.11) 2px 4px, transparent 4px 23px),
+    linear-gradient(180deg, #2a1b11 0%, #1b120c 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 224, 175, 0.08),
+    0 12px 28px rgba(0, 0, 0, 0.38);
+}
+
+.pour-pressure-pad {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 243, 218, 0.4),
+    0 4px 10px rgba(0, 0, 0, 0.36);
+}
+
+.pour-pressure-pad[aria-pressed="true"] {
+  box-shadow:
+    inset 0 3px 7px rgba(36, 25, 17, 0.45),
+    0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+@media (min-width: 640px) {
+  .flour-scale-stage {
+    min-height: 360px;
+  }
+}
+
+@media (max-height: 900px) {
+  .flour-scale-stage {
+    flex: 0 1 auto;
+    height: min(70vh, 600px);
+    min-height: 220px;
+  }
+}
+
+@media (max-height: 620px) {
+  .flour-scale-stage {
+    flex: 0 1 auto;
+    height: min(46vh, 240px);
+    min-height: 170px;
+    max-height: 240px;
+  }
+}
+
 /* Brushed and lightly scratched stainless-steel prep tray with warm overhead rim catchlight */
 .scratched-metal-tray {
   background-color: #3f4349;
@@ -170,9 +243,9 @@
 /* Transparent zip-top plastic baggie on the worktop */
 .transparent-baggie {
   background:
-    linear-gradient(112deg, rgba(255, 255, 255, 0.21) 0%, rgba(255, 255, 255, 0.03) 19%, transparent 35%, rgba(230, 239, 236, 0.08) 62%, rgba(255, 255, 255, 0.18) 73%, rgba(255, 255, 255, 0.035) 100%),
-    repeating-linear-gradient(94deg, transparent 0 36px, rgba(255, 255, 255, 0.045) 37px 38px, transparent 39px 71px),
-    linear-gradient(180deg, rgba(224, 235, 231, 0.1), rgba(18, 25, 24, 0.12));
+    linear-gradient(106deg, rgba(255, 255, 255, 0.25) 0%, rgba(255, 255, 255, 0.035) 17%, transparent 32%, rgba(230, 239, 236, 0.09) 58%, rgba(255, 255, 255, 0.19) 73%, rgba(255, 255, 255, 0.025) 100%),
+    repeating-linear-gradient(94deg, transparent 0 30px, rgba(255, 255, 255, 0.055) 31px 32px, transparent 33px 62px),
+    linear-gradient(180deg, rgba(230, 238, 235, 0.16), rgba(18, 25, 24, 0.16));
   position: relative;
   border: 2px solid rgba(235, 240, 232, 0.62);
   box-shadow:
@@ -247,6 +320,120 @@
 
 .bag-scale-stack {
   padding: 0 0.15rem 0.15rem;
+  transform: perspective(1100px) rotateX(4deg) rotateY(-4deg);
+  transform-origin: 50% 82%;
+  transform-style: preserve-3d;
+}
+
+.bag-zipper-control {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  flex: 0 0 auto;
+  align-items: center;
+  overflow: hidden;
+  padding: 0 0.65rem;
+  border: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.4);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.36);
+  color: #f3e4cd;
+  background: linear-gradient(180deg, rgba(230, 239, 238, 0.2), rgba(88, 105, 108, 0.16) 46%, rgba(242, 232, 216, 0.2));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), inset 0 -1px 0 rgba(20, 25, 24, 0.32);
+  touch-action: pan-y;
+  user-select: none;
+  cursor: ew-resize;
+}
+
+.bag-zipper-control:focus-visible {
+  outline: 2px solid #e8a33d;
+  outline-offset: -3px;
+}
+
+.bag-zipper-control:disabled {
+  cursor: default;
+}
+
+.bag-zipper-ridge,
+.bag-zipper-progress {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  height: 6px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.bag-zipper-ridge {
+  right: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.48);
+  border-bottom: 1px solid rgba(20, 25, 24, 0.44);
+  background: linear-gradient(180deg, rgba(243, 248, 244, 0.27), rgba(46, 55, 57, 0.18));
+}
+
+.bag-zipper-progress {
+  width: var(--seal-progress, 0%);
+  border-top: 1px solid rgba(255, 255, 255, 0.74);
+  border-bottom: 1px solid rgba(20, 25, 24, 0.42);
+  background: linear-gradient(180deg, rgba(244, 247, 232, 0.62), rgba(208, 222, 218, 0.5));
+  transition: width 90ms linear;
+}
+
+.bag-zipper-pull {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  width: 18px;
+  height: 16px;
+  transform: translate(-50%, -50%);
+  border: 1px solid rgba(255, 250, 230, 0.84);
+  border-radius: 4px;
+  background: linear-gradient(180deg, #d8d6c7 0%, #777c77 54%, #414642 100%);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  transition: left 90ms linear;
+  pointer-events: none;
+}
+
+.bag-zipper-label,
+.bag-zipper-count {
+  position: relative;
+  z-index: 3;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+  pointer-events: none;
+}
+
+.bag-zipper-label {
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.bag-zipper-count {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.bag-is-sealed .bag-zipper-ridge {
+  background: linear-gradient(180deg, rgba(244, 247, 232, 0.46), rgba(162, 181, 171, 0.4));
+}
+
+.bag-is-sealed .bag-zipper-progress {
+  width: 100%;
+}
+
+.bag-is-sealed .bag-zipper-pull {
+  left: 100% !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bag-zipper-progress,
+  .bag-zipper-pull {
+    transition: none !important;
+  }
 }
 
 .transparent-baggie::before,
@@ -259,11 +446,14 @@
 }
 
 .transparent-baggie::before {
-  background: linear-gradient(105deg, transparent 0 17%, rgba(255, 255, 255, 0.15) 18%, transparent 21% 75%, rgba(255, 255, 255, 0.12) 77%, transparent 79%);
+  background:
+    linear-gradient(105deg, transparent 0 13%, rgba(255, 255, 255, 0.2) 14%, transparent 17% 72%, rgba(255, 255, 255, 0.16) 74%, transparent 77%),
+    linear-gradient(172deg, transparent 0 83%, rgba(255, 255, 255, 0.13) 84%, transparent 87%);
   opacity: 0.72;
 }
 
 .transparent-baggie::after {
+  background: linear-gradient(180deg, transparent 0 87%, rgba(231, 239, 233, 0.075) 88%, transparent 91%);
   border-right: 1px solid rgba(255, 255, 255, 0.18);
   border-bottom: 1px solid rgba(255, 255, 255, 0.13);
   border-left: 1px solid rgba(255, 255, 255, 0.08);
@@ -287,9 +477,10 @@
 .bag-scale-deck {
   z-index: 1;
   width: 100%;
-  height: 9px;
+  height: 11px;
   border: 1px solid rgba(218, 219, 208, 0.62);
-  border-radius: 5px 5px 3px 3px;
+  border-radius: 4px 4px 3px 3px;
+  clip-path: polygon(3% 0, 97% 0, 100% 100%, 0 100%);
   background: linear-gradient(180deg, #aaa99d 0%, #676c68 44%, #3a3d3b 100%);
   box-shadow: inset 0 1px 0 rgba(255, 255, 235, 0.48), inset 0 -2px 3px rgba(0, 0, 0, 0.48);
 }

@@ -50,9 +50,9 @@ function makeEngine(order: OrderInput = ORDER_500): FlourPouringEngine {
 }
 
 /** Hold for `ms` in 16 ms ticks; returns the snapshot of the last tick. */
-function holdFor(engine: FlourPouringEngine, ms: number) {
+function holdFor(engine: FlourPouringEngine, ms: number, pressure = 0.5) {
   let snap = null;
-  engine.startPour();
+  engine.startPour(pressure);
   for (let t = 16; t <= ms; t += 16) {
     snap = engine.tick(0.016, t);
   }
@@ -83,6 +83,53 @@ test('pour: starts at the start rate and doubles every ramp interval', () => {
   assert.ok(
     snap.instantRate >= 225 && snap.instantRate <= 260,
     `rate after 1600 ms is ${snap.instantRate} g/s, expected ~4× the start rate`,
+  );
+});
+
+test('pour: firmer pressure produces a much faster stream than a feather-light press', () => {
+  const soft = makeEngine();
+  const firm = makeEngine();
+  soft.startPour(0.12);
+  firm.startPour(0.92);
+  const softSnap = soft.tick(0.1, 100);
+  const firmSnap = firm.tick(0.1, 100);
+  assert.ok(
+    firmSnap.actualWeight > softSnap.actualWeight * 2,
+    `firm press poured ${firmSnap.actualWeight.toFixed(1)} g versus ${softSnap.actualWeight.toFixed(1)} g for a soft press`,
+  );
+  assert.ok(firmSnap.instantRate > softSnap.instantRate * 2);
+});
+
+test('pour: a longer hold keeps accelerating even at the same pressure', () => {
+  const shortHold = makeEngine();
+  const longHold = makeEngine();
+  const shortSnap = holdFor(shortHold, 120, 0.5);
+  const longSnap = holdFor(longHold, 1100, 0.5);
+  assert.ok(shortSnap && longSnap);
+  assert.ok(longSnap.actualWeight > shortSnap.actualWeight * 4);
+  assert.ok(longSnap.instantRate > shortSnap.instantRate * 2);
+});
+
+test('pour: increasing pressure during a hold immediately accelerates the stream', () => {
+  const engine = makeEngine();
+  engine.startPour(0.12);
+  const feathered = engine.tick(0.2, 200);
+  engine.setPourPressure(0.95);
+  const pressed = engine.tick(0.1, 300);
+  assert.ok(pressed.instantRate > feathered.instantRate * 2);
+  assert.ok(pressed.actualWeight > feathered.actualWeight);
+});
+
+test('pour: releasing resets the acceleration for the next careful tap', () => {
+  const engine = makeEngine();
+  engine.startPour(1);
+  engine.tick(0.6, 600);
+  engine.stopPour();
+  engine.startPour(0.5);
+  const nextTap = engine.tick(0.016, 616);
+  assert.ok(
+    nextTap.instantRate >= 55 && nextTap.instantRate <= 66,
+    `next tap restarted at ${nextTap.instantRate} g/s instead of the slow start rate`,
   );
 });
 
@@ -134,13 +181,30 @@ test('pour: feathering with short taps can land in the band', () => {
 
 test('pour: the rate is capped at the max, however long the hold', () => {
   const engine = makeEngine();
-  const snap = holdFor(engine, 5000);
+  const snap = holdFor(engine, 5000, 1);
   assert.ok(snap !== null);
   assert.ok(snap.instantRate <= POUR_MAX_RATE_G_PER_S, `rate ${snap.instantRate} g/s exceeds the cap`);
   assert.ok(
     snap.instantRate >= POUR_MAX_RATE_G_PER_S - 10,
     `rate ${snap.instantRate} g/s never reached the cap on a 5 s hold`,
   );
+});
+
+test('pour: Shaky Hands cannot exceed the hard flow-rate cap', () => {
+  const engine = new FlourPouringEngine(
+    ORDER_500,
+    ['ShakyHands'],
+    {
+      startRateGPerSec: POUR_START_RATE_G_PER_S,
+      rampDoublingMs: POUR_RAMP_DOUBLING_MS,
+      maxRateGPerSec: POUR_MAX_RATE_G_PER_S,
+    },
+    {},
+    0,
+  );
+  const snap = holdFor(engine, 5000, 1);
+  assert.ok(snap !== null);
+  assert.ok(snap.instantRate <= POUR_MAX_RATE_G_PER_S, `noisy rate ${snap.instantRate} g/s exceeds the cap`);
 });
 
 test('pour: a hold on a 250 g order enters the band in under 2 s', () => {

@@ -63,3 +63,32 @@ export function createDefaultSaltPool(): SaltPiece[] {
     createSaltPiece({ id: 'crystal-3', type: SaltPieceType.Crystal, weight: 1 }),
   ];
 }
+
+/** Builds a compact, whole-gram tray that accounts for all available stock. */
+export function createSaltPoolForQuantity(quantityGrams: number): SaltPiece[] {
+  let remainingGrams = Number.isFinite(quantityGrams)
+    ? Math.max(0, Math.floor(quantityGrams))
+    : 0;
+  const pieces: SaltPiece[] = [];
+
+  while (remainingGrams > 0) {
+    const weight = Math.min(25, remainingGrams);
+    const type =
+      weight <= 3
+        ? SaltPieceType.Crystal
+        : weight <= 10
+          ? SaltPieceType.Cube
+          : SaltPieceType.Chunk;
+    const sequence = String(pieces.length + 1).padStart(3, '0');
+    pieces.push(
+      createSaltPiece({
+        id: `salt-stock-${sequence}`,
+        type,
+        weight,
+      })
+    );
+    remainingGrams -= weight;
+  }
+
+  return pieces;
+}

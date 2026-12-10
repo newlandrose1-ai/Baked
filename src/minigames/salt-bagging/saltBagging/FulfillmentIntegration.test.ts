@@ -10,7 +10,7 @@ import {
   FulfillmentSettlementResult,
 } from './FulfillmentManager.ts';
 import { SaltBaggingController } from './SaltBaggingController.ts';
-import { createDefaultSaltPool } from './SaltPiece.ts';
+import { createDefaultSaltPool, createSaltPoolForQuantity } from './SaltPiece.ts';
 
 test('Selecting discrete pool pieces, adding selected piece, and removing restores exact weight', () => {
   const order = createSampleOrders()[0]; // 30g ±7.5% [27.75..32.25]
@@ -39,6 +39,22 @@ test('Selecting discrete pool pieces, adding selected piece, and removing restor
   assert.equal(controller.selectPoolPiece('cube-3'), true);
   assert.equal(controller.addSelectedPieceToBag().ok, true);
   assert.equal(controller.getRunningWeight(), 31);
+});
+
+test('inventory-backed pool exposes the full stock above the old 73g candidate limit', () => {
+  const order = createSampleOrders()[0];
+  const fulfillment = new FulfillmentManager({
+    inventoryByGoodId: { coarse_sea_salt: 200 },
+  });
+  const pool = fulfillment.buildInventoryBackedPool(
+    order,
+    createSaltPoolForQuantity(fulfillment.getInventory(order.goodId))
+  );
+
+  assert.equal(pool.reduce((sum, piece) => sum + piece.weight, 0), 200);
+  const check = fulfillment.canStartOrder(order, pool);
+  assert.equal(check.ok, true);
+  if (check.ok) assert.equal(check.maxPoolIngredient, 200);
 });
 
 test('Manual submit invokes FulfillmentManager.ProcessCompletedBag exactly once and defers trust calculation', () => {

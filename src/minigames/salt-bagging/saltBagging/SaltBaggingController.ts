@@ -20,6 +20,7 @@ import {
   assertWholeDiscreteWeight,
   createSaltPiece,
   SaltPiece,
+  SaltPieceType,
 } from './SaltPiece.ts';
 
 export interface SaltBaggingModifierState {
@@ -56,6 +57,26 @@ export type PieceActionResult =
       readonly fumbled?: boolean;
       readonly intendedPieceId?: string;
     };
+
+export type PieceSplitResult =
+  | {
+      readonly ok: true;
+      readonly original: Readonly<SaltPiece>;
+      readonly pieces: ReadonlyArray<Readonly<SaltPiece>>;
+      readonly inPool: boolean;
+      readonly runningWeight: number;
+    }
+  | {
+      readonly ok: false;
+      readonly reason: string;
+      readonly runningWeight: number;
+    };
+
+function getVisualPieceType(weight: number): SaltPieceType {
+  if (weight <= 3) return SaltPieceType.Crystal;
+  if (weight <= 10) return SaltPieceType.Cube;
+  return SaltPieceType.Chunk;
+}
 
 export interface BagFulfillmentPort<TResult = unknown> {
   canStartOrder?(
@@ -115,6 +136,7 @@ export class SaltBaggingController {
   private sessionBlockedReason: string | null = null;
   private hasSubmitted = false;
   private lastSubmission: BagSubmissionResult | null = null;
+  private nextSplitSequence = 0;
 
   constructor(
     initialPieces: ReadonlyArray<SaltPiece> = [],
@@ -422,6 +444,83 @@ export class SaltBaggingController {
     };
   }
 
+  /** Replaces one piece with two positive whole-gram pieces without changing mass. */
+  public splitPiece(pieceId: string): PieceSplitResult {
+    if (this.sessionBlockedReason) {
+      return {
+        ok: false,
+        reason: this.sessionBlockedReason,
+        runningWeight: this.runningWeight,
+      };
+    }
+    if (this.hasSubmitted) {
+      return {
+        ok: false,
+        reason: 'Cannot split a piece after submission.',
+        runningWeight: this.runningWeight,
+      };
+    }
+
+    const original = this.piecesById.get(pieceId);
+    if (!original) {
+      return {
+        ok: false,
+        reason: `SaltPiece "${pieceId}" does not exist.`,
+        runningWeight: this.runningWeight,
+      };
+    }
+    if (original.weight < 2) {
+      return {
+        ok: false,
+        reason: 'A 1g piece is already at the smallest whole-gram size.',
+        runningWeight: this.runningWeight,
+      };
+    }
+
+    const piecesInZone = original.inPool ? this.poolOrder : this.bagOrder;
+    const originalIndex = piecesInZone.indexOf(pieceId);
+    if (originalIndex < 0) {
+      return {
+        ok: false,
+        reason: `SaltPiece "${pieceId}" is not present in its expected location.`,
+        runningWeight: this.runningWeight,
+      };
+    }
+
+    const firstWeight = Math.floor(original.weight / 2);
+    const secondWeight = original.weight - firstWeight;
+    const first = createSaltPiece({
+      id: this.createSplitPieceId(pieceId, 'a'),
+      type: getVisualPieceType(firstWeight),
+      weight: firstWeight,
+      inPool: original.inPool,
+    });
+    const second = createSaltPiece({
+      id: this.createSplitPieceId(pieceId, 'b'),
+      type: getVisualPieceType(secondWeight),
+      weight: secondWeight,
+      inPool: original.inPool,
+    });
+
+    this.piecesById.delete(pieceId);
+    this.piecesById.set(first.id, first);
+    this.piecesById.set(second.id, second);
+    piecesInZone.splice(originalIndex, 1, first.id, second.id);
+    if (this.selectedPoolPieceId === pieceId) {
+      this.selectedPoolPieceId = null;
+    }
+
+    this.verifyInvariants();
+
+    return {
+      ok: true,
+      original: { ...original },
+      pieces: [{ ...first }, { ...second }],
+      inPool: original.inPool,
+      runningWeight: this.runningWeight,
+    };
+  }
+
   public removePieceFromBag(pieceId: string): PieceActionResult {
     if (this.sessionBlockedReason) {
       return {
@@ -709,6 +808,15 @@ export class SaltBaggingController {
 
     this.verifyInvariants();
     this.refreshScaleDisplayReading();
+  }
+
+  private createSplitPieceId(parentId: string, side: 'a' | 'b'): string {
+    let candidate: string;
+    do {
+      this.nextSplitSequence += 1;
+      candidate = `${parentId}-split-${this.nextSplitSequence}-${side}`;
+    } while (this.piecesById.has(candidate));
+    return candidate;
   }
 
   private getPieceOrThrow(id: string): SaltPiece {

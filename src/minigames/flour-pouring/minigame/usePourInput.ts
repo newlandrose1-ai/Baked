@@ -1,11 +1,18 @@
-import { useEffect, useCallback } from 'react';
+import { useEffect, useCallback, useRef } from 'react';
 
 interface UsePourInputOptions {
   enabled: boolean;
   canSubmit: boolean;
-  onPourStart: () => void;
+  onPourStart: (pressure: number) => void;
+  onPressureChange: (pressure: number) => void;
   onPourStop: () => void;
   onSubmit: () => void;
+}
+
+/** Mouse pressure is usually a fixed browser value; treat it as neutral. */
+export function resolvePointerPressure(pointerType: string, pressure: number): number {
+  if (pointerType === 'mouse' || !Number.isFinite(pressure) || pressure <= 0) return 0.5;
+  return Math.max(0, Math.min(1, pressure));
 }
 
 /**
@@ -16,9 +23,12 @@ export function usePourInput({
   enabled,
   canSubmit,
   onPourStart,
+  onPressureChange,
   onPourStop,
   onSubmit,
 }: UsePourInputOptions) {
+  const activePointerIdRef = useRef<number | null>(null);
+
   useEffect(() => {
     if (!enabled) return;
 
@@ -26,7 +36,7 @@ export function usePourInput({
       if (e.repeat) return;
       if (e.code === 'Space') {
         e.preventDefault();
-        onPourStart();
+        onPourStart(0.5);
       } else if (e.code === 'Enter' && canSubmit) {
         e.preventDefault();
         onSubmit();
@@ -74,14 +84,28 @@ export function usePourInput({
           // Capture can fail if the pointer is already gone; the
           // up/cancel handlers below still stop the pour.
         }
-        onPourStart();
+        activePointerIdRef.current = e.pointerId;
+        onPourStart(resolvePointerPressure(e.pointerType, e.pressure));
       },
       [enabled, onPourStart]
     ),
-    onPointerUp: useCallback(() => {
+    onPointerMove: useCallback((e: React.PointerEvent) => {
+      if (activePointerIdRef.current !== e.pointerId) return;
+      onPressureChange(resolvePointerPressure(e.pointerType, e.pressure));
+    }, [onPressureChange]),
+    onPointerUp: useCallback((e: React.PointerEvent) => {
+      if (activePointerIdRef.current !== e.pointerId) return;
+      activePointerIdRef.current = null;
       onPourStop();
     }, [onPourStop]),
-    onPointerCancel: useCallback(() => {
+    onPointerCancel: useCallback((e: React.PointerEvent) => {
+      if (activePointerIdRef.current !== e.pointerId) return;
+      activePointerIdRef.current = null;
+      onPourStop();
+    }, [onPourStop]),
+    onLostPointerCapture: useCallback((e: React.PointerEvent) => {
+      if (activePointerIdRef.current !== e.pointerId) return;
+      activePointerIdRef.current = null;
       onPourStop();
     }, [onPourStop]),
   };

@@ -5,6 +5,7 @@ export type BaggingHapticEvent =
   | 'pieceLand'
   | 'toleranceLand'
   | 'submitSuccess'
+  | 'split'
   | 'remove'
   | 'inspect'
   | 'error';
@@ -12,7 +13,8 @@ export type BaggingHapticEvent =
 export const BAGGING_HAPTIC_PATTERNS: Record<BaggingHapticEvent, number | number[]> = {
   pieceLand: [14],
   toleranceLand: [14, 24, 18],
-  submitSuccess: [18, 30, 26],
+  submitSuccess: [6, 10, 6, 10, 6],
+  split: [8, 12, 8],
   remove: 10,
   inspect: 8,
   error: [24, 20, 24],

@@ -1,6 +1,6 @@
-import { useState, useRef, useCallback, useEffect } from 'react';
+import { useState, useRef, useCallback, useEffect, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Check, Hand, Eye, Info, Volume2, VolumeX, RotateCcw } from 'lucide-react';
+import { ArrowLeft, Check, Hand, Eye, Volume2, VolumeX, RotateCcw } from 'lucide-react';
 import { BIBLE_TOLERANCE_FRACTION } from '../../game/rules.ts';
 import {
   POUR_MAX_RATE_G_PER_S,
@@ -9,17 +9,13 @@ import {
 } from '../../game/config.ts';
 import { settleOrder } from '../../game/engine.ts';
 import { store, useStore } from '../../game/store.ts';
-import { Hud } from '../../components/Hud.tsx';
-import { GarageZoneSheet } from '../../components/GarageZoneSheet.tsx';
 import { ORDER_PRESETS } from './minigame/presets';
 import {
   MODIFIER_CATALOG,
   MinigameResult,
   ModifierId,
-  OrderInput,
   ToleranceTier,
 } from './minigame/types';
-import { computeToleranceBand, type ToleranceBand } from './minigame/rules';
 import { EngineSnapshot, FlourPouringEngine } from './minigame/FlourPouringEngine';
 import { usePourInput } from './minigame/usePourInput';
 import { ScaleVesselCanvas } from './components/ScaleVesselCanvas';
@@ -31,100 +27,11 @@ import { soundEngine } from './audio/soundEngine';
     so the reset callback does not churn every render. */
 const EMPTY_MODIFIERS: ModifierId[] = [];
 
-/** The order ticket — target, band, price, rules. On desktop it
-    sits beside the scale; on phones it lives behind the ⓘ button
-    in the header (same content, one component). */
-function OrderTicket({
-  order,
-  band,
-  orderMode,
-  customerName,
-  day,
-  subtitle,
-  modifiers,
-}: {
-  order: OrderInput;
-  band: ToleranceBand;
-  orderMode: boolean;
-  customerName: string | null;
-  day: number | null;
-  subtitle: string;
-  modifiers: ModifierId[];
-}) {
-  return (
-    <div className="ticket-paper rounded-xl p-4 sm:p-6 border border-[#D6CFC2] flex flex-col justify-between">
-      <div>
-        <div className="flex items-center justify-between text-xs text-[#78716C] pb-3 border-b border-[#D6CFC2]">
-          <span className="font-semibold uppercase tracking-wide">Customer order</span>
-          <span>
-            {orderMode && customerName
-              ? `${customerName.toUpperCase()} · DAY ${day}`
-              : subtitle.toUpperCase()}
-          </span>
-        </div>
-
-        <h1 className="text-2xl font-display font-semibold text-[#1C1917] mt-4">
-          {orderMode && customerName
-            ? `${customerName}'s loaf`
-            : subtitle.split('·')[0].trim()}
-        </h1>
-
-        <dl className="mt-5 space-y-3 text-sm border-t border-[#D6CFC2] pt-4">
-          <div className="flex justify-between">
-            <dt className="text-[#57534E]">Target Weight</dt>
-            <dd className="font-mono font-semibold text-[#1C1917] tabular-nums">
-              {order.targetWeight} g
-            </dd>
-          </div>
-          <div className="flex justify-between">
-            <dt className="text-[#57534E]">Tolerance</dt>
-            <dd className="font-mono font-medium text-[#1C1917] tabular-nums">
-              ±{(order.tolerancePercentage * 100).toFixed(1)}% (±{band.toleranceGrams.toFixed(2)} g)
-            </dd>
-          </div>
-          <div className="flex justify-between">
-            <dt className="text-[#57534E]">Accept Range</dt>
-            <dd className="font-mono text-[#1C1917] tabular-nums">
-              {band.minWeight.toFixed(2)}–{band.maxWeight.toFixed(2)} g
-            </dd>
-          </div>
-          <div className="flex justify-between">
-            <dt className="text-[#57534E]">Fixed Sale Price</dt>
-            <dd className="font-mono font-semibold text-[#065F46] tabular-nums">
-              ${order.fixedSalePrice}
-            </dd>
-          </div>
-        </dl>
-      </div>
-
-      <div className="mt-6 pt-4 border-t border-[#D6CFC2] text-xs text-[#57534E] space-y-2.5 leading-relaxed">
-        <p>
-          <strong className="text-[#1C1917]">Fixed price:</strong> Overfilling consumes extra ingredients with zero extra pay.
-        </p>
-        <p>No auto-success — press Submit when ready.</p>
-        <p>
-          <strong className="text-[#1C1917]">Feather it:</strong> the stream speeds up while held — use short taps to walk up to the line.
-        </p>
-        {modifiers.length > 0 && (
-          <div className="pt-2 border-t border-[#E5DEC9] space-y-1.5">
-            {modifiers.map((m) => (
-              <p key={m} className="text-[#92400E]">
-                <strong>{MODIFIER_CATALOG[m].label}:</strong> {MODIFIER_CATALOG[m].summary}
-              </p>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
 export default function FlourPouringGame() {
   const [presetIndex, setPresetIndex] = useState<number>(1); // Standard Tolerance default
   const [modifiers, setModifiers] = useState<ModifierId[]>([]);
   const [muted, setMuted] = useState<boolean>(false);
   const [settlementMessage, setSettlementMessage] = useState<string | null>(null);
-  const [infoOpen, setInfoOpen] = useState<boolean>(false);
   const nav = useNavigate();
   const [searchParams] = useSearchParams();
   const { game } = useStore();
@@ -149,15 +56,17 @@ export default function FlourPouringGame() {
   const effectiveModifiers = orderMode ? EMPTY_MODIFIERS : modifiers;
 
   const activePreset = ORDER_PRESETS[presetIndex];
-  const order = gameOrder
-    ? {
-        targetWeight: gameOrder.targetWeight,
-        tolerancePercentage: BIBLE_TOLERANCE_FRACTION,
-        fixedSalePrice: gameOrder.price,
-        ingredientPerGram: 1.0,
-      }
-    : activePreset.order;
-  const band = computeToleranceBand(order);
+  const order = useMemo(
+    () => gameOrder
+      ? {
+          targetWeight: gameOrder.targetWeight,
+          tolerancePercentage: BIBLE_TOLERANCE_FRACTION,
+          fixedSalePrice: gameOrder.price,
+          ingredientPerGram: 1.0,
+        }
+      : activePreset.order,
+    [gameOrder, activePreset],
+  );
 
   const engineRef = useRef<FlourPouringEngine>(
     new FlourPouringEngine(
@@ -183,6 +92,7 @@ export default function FlourPouringGame() {
 
   const [displayedWeight, setDisplayedWeight] = useState<number>(0);
   const [isPouring, setIsPouring] = useState<boolean>(false);
+  const [pressForce, setPressForce] = useState<number>(0.5);
   const [hasPoured, setHasPoured] = useState<boolean>(false);
   const [submittedResult, setSubmittedResult] = useState<MinigameResult | null>(null);
   /** Order mode: did the engine accept the settlement? A failed
@@ -205,6 +115,7 @@ export default function FlourPouringGame() {
       lastStepRef.current = 0;
       setDisplayedWeight(0);
       setIsPouring(false);
+      setPressForce(0.5);
       setHasPoured(false);
       setSubmittedResult(null);
       setSettledOk(false);
@@ -244,19 +155,26 @@ export default function FlourPouringGame() {
     setMuted(next);
   };
 
-  const handlePourStart = useCallback(() => {
+  const handlePourStart = useCallback((pressure: number) => {
     if (submittedResult || isPouring) return;
-    engineRef.current.startPour();
+    engineRef.current.startPour(pressure);
+    setPressForce(pressure);
     setIsPouring(true);
     setHasPoured(true);
     soundEngine.triggerHaptic('pourStart');
     soundEngine.startPourSound();
   }, [isPouring, submittedResult]);
 
+  const handlePressureChange = useCallback((pressure: number) => {
+    engineRef.current.setPourPressure(pressure);
+    setPressForce(pressure);
+  }, []);
+
   const handlePourStop = useCallback(() => {
     if (!engineRef.current.isPouring()) return;
     engineRef.current.stopPour();
     setIsPouring(false);
+    setPressForce(0.5);
     soundEngine.triggerHaptic('pourStop');
     soundEngine.stopPourSound();
   }, []);
@@ -295,6 +213,7 @@ export default function FlourPouringGame() {
     enabled: submittedResult === null,
     canSubmit: hasPoured && submittedResult === null,
     onPourStart: handlePourStart,
+    onPressureChange: handlePressureChange,
     onPourStop: handlePourStop,
     onSubmit: handleManualSubmit,
   });
@@ -323,63 +242,21 @@ export default function FlourPouringGame() {
     resetMinigame(ORDER_PRESETS[nextIdx].order, modifiers);
   };
 
-  const hasCheapScale = effectiveModifiers.includes('CheapScale');
-  const maxGauge = order.targetWeight * 1.32;
-  const pct = (w: number) => Math.max(0, Math.min(100, (w / maxGauge) * 100));
-  const needlePct = pct(displayedWeight);
-  const bandMinPct = pct(band.minWeight);
-  const bandMaxPct = pct(band.maxWeight);
-  const targetPct = pct(band.targetWeight);
-
-  const liveRate = snapshotRef.current.instantRate;
-  const rateLabel = !isPouring
-    ? 'Ready'
-    : liveRate < 120
-      ? 'Feathering'
-      : liveRate < 300
-        ? 'Building speed'
-        : 'Rushing';
-  const ratePct = isPouring
-    ? Math.max(4, Math.min(100, (liveRate / POUR_MAX_RATE_G_PER_S) * 100))
-    : 0;
-  const rateTone = rateLabel === 'Rushing'
-    ? 'bg-[#c0452f]'
-    : rateLabel === 'Building speed'
-      ? 'bg-[#e8a33d]'
-      : 'bg-[#8fd18b]';
-
-  const displayOver = displayedWeight > band.maxWeight;
-  const displayInBand =
-    displayedWeight >= band.minWeight && displayedWeight <= band.maxWeight;
-
   return (
-    <div className="screen-frame bakery-worktop flex min-h-0 flex-col overflow-hidden text-[#e8e6e3]">
-      <Hud game={game} />
-
-      {/* Header — the shared game-screen header: title, order (or
-          practice presets), info, sound, reset, and a way back to
-          the garage before anything is poured. "Bread Dealer" and
-          "Flour Pouring Prototype" are gone from the screen (8 Dec
-          2026 sweep) — the codename stays in docs/repo names only. */}
-      <header className="border-b border-[#4c3420] bg-[#1e120a]/90 shrink-0">
-        <div className="mx-auto flex min-w-0 max-w-[1200px] flex-nowrap items-center gap-x-2 gap-y-2 overflow-hidden px-2.5 py-1.5 sm:flex-wrap sm:gap-x-3 sm:px-6 sm:py-2.5">
+    <div className="screen-frame bakery-worktop flour-pour-scene flex min-h-0 flex-col overflow-hidden text-[#e8e6e3]">
+      <header className="shrink-0 border-b border-[#4c3420]/70 bg-[#1e120a]/75">
+        <div className="mx-auto flex min-w-0 max-w-[1200px] items-center gap-2 px-2.5 py-1.5 sm:px-6 sm:py-2">
           <button
             type="button"
             onClick={() => nav('/garage')}
-            className="btn-ghost min-h-[44px] shrink-0 px-2.5 text-xs sm:px-3 sm:text-sm"
+            aria-label="Return to the garage"
+            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg border border-[#4c3420] bg-[#241a12]/80 text-[#f6ead5] transition-colors hover:border-[#e8a33d]"
           >
-            ← Garage
+            <ArrowLeft className="h-4 w-4" />
           </button>
-            <span className="shrink-0 whitespace-nowrap font-serif-baked text-lg font-bold tracking-tight text-[#f6ead5] sm:text-xl">
-            Flour Pouring
-          </span>
 
-          {orderMode && gameOrder ? (
-            <span className="hidden truncate text-sm font-medium text-[#e8a33d] sm:inline">
-              {gameOrder.customerName} · Day {gameOrder.day} order · ${gameOrder.price}
-            </span>
-          ) : (
-            <nav aria-label="Practice orders" className="flex min-w-0 items-center gap-x-2 overflow-hidden text-xs font-medium sm:gap-x-4 sm:text-sm">
+          {!orderMode && (
+            <nav aria-label="Practice orders" className="hidden shrink-0 items-center gap-3 text-xs font-medium sm:flex">
               {ORDER_PRESETS.map((preset) => {
                 const active = preset.id === activePreset.id;
                 return (
@@ -388,10 +265,8 @@ export default function FlourPouringGame() {
                     type="button"
                     onClick={() => handleSelectPreset(preset.id)}
                     aria-pressed={active}
-                    className={`inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap px-1 py-1 transition-colors cursor-pointer sm:py-2 ${
-                      active
-                        ? 'text-[#e8a33d] border-b border-[#e8a33d]'
-                        : 'text-[#a89a80] hover:text-[#f6ead5]'
+                    className={`min-h-[40px] whitespace-nowrap border-b px-1 transition-colors ${
+                      active ? 'border-[#e8a33d] text-[#e8a33d]' : 'border-transparent text-[#a89a80] hover:text-[#f6ead5]'
                     }`}
                   >
                     {preset.label}
@@ -401,30 +276,22 @@ export default function FlourPouringGame() {
             </nav>
           )}
 
-          <span className="ml-auto flex shrink-0 items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setInfoOpen(true)}
-              aria-label="About this order"
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[#4c3420] bg-[#241a12] text-[#f6ead5] cursor-pointer"
-            >
-              <Info className="w-4 h-4" />
-            </button>
+          <span className="ml-auto flex shrink-0 items-center gap-1.5">
             <button
               type="button"
               onClick={handleToggleMute}
               aria-label={muted ? 'Enable sound' : 'Mute sound'}
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[#4c3420] bg-[#241a12] text-[#f6ead5] cursor-pointer"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[#4c3420] bg-[#241a12]/80 text-[#f6ead5]"
             >
-              {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+              {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
             </button>
             <button
               type="button"
               onClick={() => resetMinigame()}
-              className="inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#4c3420] bg-[#241a12] px-3 py-2 text-xs font-semibold text-[#f6ead5] transition-colors hover:border-[#e8a33d] cursor-pointer"
+              aria-label="Reset the pour"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[#4c3420] bg-[#241a12]/80 text-[#f6ead5] transition-colors hover:border-[#e8a33d]"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Reset Pour</span>
+              <RotateCcw className="h-4 w-4" />
             </button>
           </span>
         </div>
@@ -435,12 +302,24 @@ export default function FlourPouringGame() {
           toggles, nothing between the player and the pour. */}
       {!orderMode && (
         <div className="shrink-0 border-b border-[#4c3420] bg-[#1e120a]/80">
-          <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-2 px-2.5 py-1.5 text-xs sm:flex-wrap sm:gap-4 sm:px-6 sm:py-2.5">
-            <div className="flex flex-wrap items-center gap-3 text-[#a89a80]">
-              <span className="hidden font-mono tabular-nums sm:inline">
-                Fixed Price ${order.fixedSalePrice}
-              </span>
-            </div>
+          <div className="mx-auto flex max-w-[1200px] flex-col gap-2 px-2.5 py-1.5 sm:flex-row sm:items-center sm:justify-end sm:gap-4 sm:px-6 sm:py-2">
+            <nav aria-label="Practice orders" className="flex gap-2 overflow-x-auto sm:hidden">
+              {ORDER_PRESETS.map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => handleSelectPreset(preset.id)}
+                  aria-pressed={preset.id === activePreset.id}
+                  className={`min-h-[40px] shrink-0 rounded border px-2 text-[11px] ${
+                    preset.id === activePreset.id
+                      ? 'border-[#e8a33d] text-[#e8a33d]'
+                      : 'border-[#4c3420] text-[#a89a80]'
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </nav>
 
             <div className="flex flex-wrap items-center gap-2">
               {(Object.keys(MODIFIER_CATALOG) as ModifierId[]).map((modId) => {
@@ -473,10 +352,7 @@ export default function FlourPouringGame() {
         </div>
       )}
 
-      {/* Main Stage — one phone viewport: readout, vessel, band,
-          pour + submit. The order ticket is a side column on
-          desktop and an info sheet on phones. */}
-      <main className="mx-auto min-h-0 w-full max-w-[1200px] flex-1 overflow-hidden px-2.5 py-2 sm:px-6 sm:py-6">
+      <main className="mx-auto flex min-h-0 w-full max-w-[1200px] flex-1 flex-col overflow-hidden px-2.5 py-2 sm:px-6 sm:py-3">
         {submittedResult ? (
           <ResultPanel
             order={order}
@@ -488,178 +364,64 @@ export default function FlourPouringGame() {
             nextLabel={orderMode ? 'Back to Garage' : undefined}
           />
         ) : (
-          <div className="grid min-h-0 grid-cols-1 items-stretch gap-2 lg:grid-cols-12 lg:gap-6">
-            {/* Scale, Vessel & Controls */}
-            <div className="flex min-h-0 flex-col justify-between gap-2 rounded-xl border border-[#4c3420] bg-[#241a12] p-2.5 sm:gap-3 sm:p-5 lg:col-span-8">
-              {/* Scale Live Readout Row */}
-              <div className="flex flex-wrap items-end justify-between gap-2 border-b border-[#4c3420] pb-2 sm:gap-4 sm:pb-3">
-                <div>
-                  {hasCheapScale && (
-                    <div className="text-xs text-[#a89a80]">10 g steps · lagged</div>
-                  )}
-                  <div className="flex items-end gap-3">
-                    <div className="mt-0.5 text-3xl font-mono font-semibold tabular-nums text-[#fbf0db] sm:text-4xl">
-                      {hasCheapScale
-                        ? `${displayedWeight.toFixed(0)} g`
-                        : `${displayedWeight.toFixed(1)} g`}
-                    </div>
-                    <div className="pb-1 text-xs text-[#a89a80]" aria-live="polite">
-                      <div className="font-semibold text-[#e8a33d]">{rateLabel}</div>
-                      <div className="font-mono tabular-nums">
-                        {isPouring ? `${Math.round(liveRate)} g/s` : '0 g/s'}
-                      </div>
-                      <div
-                        className="mt-1 h-1.5 w-20 overflow-hidden rounded-full bg-[#3b2a1b]"
-                        aria-label={`Pour speed ${Math.round(ratePct)} percent`}
-                      >
-                        <div
-                          className={`h-full rounded-full transition-[width,background-color] duration-100 ${rateTone}`}
-                          style={{ width: `${ratePct}%` }}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </div>
+          <div className="mx-auto flex min-h-0 w-full max-w-[1040px] flex-1 flex-col gap-2">
+            <div className="flour-order-chit flex min-h-[42px] shrink-0 items-center justify-between gap-3 rounded-lg px-3 py-1.5 sm:min-h-[48px] sm:px-5">
+              <span className="truncate font-serif-baked text-sm font-semibold uppercase tracking-[0.12em] sm:text-base">
+                {orderMode && gameOrder ? gameOrder.customerName : activePreset.subtitle.split('·')[0].trim()}
+              </span>
+              <span className="shrink-0 font-mono text-xl font-bold tabular-nums sm:text-2xl">
+                {order.targetWeight} g
+              </span>
+            </div>
 
-                <div className="text-right">
-                  <div className="text-xs text-[#a89a80]">Target &amp; Band</div>
-                  <div className="mt-0.5 text-base font-medium text-[#e8a33d] sm:text-lg">
-                    <span className="font-mono tabular-nums">{order.targetWeight} g</span>
-                    <span className="text-sm text-[#d9c4a6] ml-2 font-mono tabular-nums">
-                      ({band.minWeight.toFixed(1)}–{band.maxWeight.toFixed(1)} g)
-                    </span>
-                  </div>
-                </div>
-              </div>
+            <ScaleVesselCanvas
+              order={order}
+              modifiers={effectiveModifiers}
+              snapshotRef={snapshotRef}
+              displayedWeight={displayedWeight}
+              onTickFrame={handleTickFrame}
+            />
 
-              {/* Physical Sack + Stream + Graduated Vessel + Analog Dial Canvas */}
-              <ScaleVesselCanvas
-                order={order}
-                modifiers={effectiveModifiers}
-                snapshotRef={snapshotRef}
-                onTickFrame={handleTickFrame}
-              />
-
-              {/* Tolerance Band Track */}
-              <div className="shrink-0">
-                <div className="mb-1 flex items-center justify-between text-xs">
-                  <span className="font-mono tabular-nums text-[#a89a80]">0 g</span>
-                  <span
-                    role="status"
-                    aria-live="polite"
-                    aria-atomic="true"
-                    className={
-                      displayOver
-                        ? 'text-[#f87171] font-semibold'
-                        : displayInBand
-                          ? 'text-[#8fd18b] font-semibold'
-                          : 'text-[#d9c4a6]'
-                    }
-                  >
-                    {displayOver
-                      ? 'Overfill'
-                      : displayInBand
-                        ? 'In band'
-                        : 'Pouring'}
-                  </span>
-                  <span className="font-mono tabular-nums text-[#a89a80]">{maxGauge.toFixed(0)} g</span>
-                </div>
-
-                <div className="relative h-5 overflow-hidden rounded-md border border-[#4c3420] bg-[#1a120b]">
-                  <div
-                    className="absolute inset-y-0 bg-[#8fd18b]/25 border-x border-[#8fd18b]/70"
-                    style={{
-                      left: `${bandMinPct}%`,
-                      width: `${bandMaxPct - bandMinPct}%`,
-                    }}
-                  />
-                  <div
-                    className="absolute inset-y-0 right-0 bg-[#c0452f]/25"
-                    style={{ left: `${bandMaxPct}%` }}
-                  />
-                  <div
-                    className="absolute inset-y-0 w-0.5 bg-[#e8a33d]"
-                    style={{ left: `${targetPct}%` }}
-                  />
-                  <div
-                    className="absolute inset-y-0 w-1 bg-[#fbf0db] shadow-[0_0_8px_rgba(255,255,255,0.6)]"
-                    style={{ left: `calc(${needlePct}% - 2px)` }}
-                  />
-                </div>
-              </div>
-
-              {/* Hold to Pour + Manual Submit Controls */}
-              <div className="minigame-dock sticky bottom-0 z-20 -mx-2.5 px-2.5 pb-[max(0.2rem,env(safe-area-inset-bottom))] pt-1.5 sm:static sm:mx-0 sm:px-0 sm:pb-0 sm:pt-1">
-                <div className="grid grid-cols-2 gap-2 sm:gap-3">
+            <div className="minigame-dock shrink-0 pt-1 pb-[max(0.2rem,env(safe-area-inset-bottom))]">
+              <div className="mx-auto grid max-w-[420px] grid-cols-[1fr_58px] gap-2 sm:gap-3">
                 <button
                   type="button"
                   {...pointerHandlers}
-                  aria-label={isPouring ? 'Release to stop pouring flour' : 'Hold to pour flour'}
-                  className={`min-h-[50px] px-2 py-2 text-sm rounded-lg font-semibold select-none transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e8a33d] cursor-pointer touch-none sm:min-h-[52px] sm:px-6 sm:py-3 sm:text-base ${
+                  aria-label={isPouring ? 'Release to stop pouring flour' : 'Press gently to pour; hold to increase the flow'}
+                  aria-pressed={isPouring}
+                  style={{
+                    transform: isPouring
+                      ? `translateY(${pressForce * 3}px) scale(${1 - pressForce * 0.018})`
+                      : undefined,
+                  }}
+                  className={`pour-pressure-pad inline-flex min-h-[56px] select-none items-center justify-center rounded-xl border transition-[background-color,box-shadow,transform] duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e8a33d] touch-none ${
                     isPouring
-                      ? 'baked-plaque-active text-[#fffbeb] border-[#e8a33d]'
-                      : 'bg-[#e8a33d] hover:bg-[#d18f2e] text-[#241914] border border-[#e8a33d]'
+                      ? 'baked-plaque-active border-[#e8a33d] text-[#fffbeb]'
+                      : 'border-[#e8a33d] bg-[#e8a33d] text-[#241914] hover:bg-[#d18f2e]'
                   }`}
                 >
-                  {isPouring ? 'Release to stop' : 'Hold to pour'}
+                  <Hand aria-hidden="true" className="h-6 w-6" />
+                  <span className="sr-only">{isPouring ? 'Release to stop' : 'Press to pour'}</span>
                 </button>
 
                 <button
                   type="button"
                   disabled={!hasPoured}
                   onClick={handleManualSubmit}
-                  aria-label="Submit flour pour"
-                  className={`min-h-[50px] px-2 py-2 text-sm rounded-lg font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8fd18b] sm:min-h-[52px] sm:px-6 sm:py-3 sm:text-base ${
+                  aria-label="Weigh and finish this pour"
+                  className={`inline-flex min-h-[56px] items-center justify-center rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8fd18b] ${
                     hasPoured
-                      ? 'baked-plaque text-[#f6ead5] cursor-pointer hover:brightness-110'
-                      : 'bg-[#2a2018] text-[#78716c] cursor-not-allowed border border-[#4c3420]'
+                      ? 'baked-plaque text-[#f6ead5] hover:brightness-110'
+                      : 'cursor-not-allowed border-[#4c3420] bg-[#2a2018] text-[#78716c]'
                   }`}
                 >
-                  <Check className="w-4 h-4" />
-                  <span>Submit</span>
+                  <Check aria-hidden="true" className="h-5 w-5" />
                 </button>
-                </div>
               </div>
-            </div>
-
-            {/* Order ticket — desktop side column only; phones get
-                the same ticket from the ⓘ sheet. */}
-            <div className="hidden lg:col-span-4 lg:flex flex-col">
-              <OrderTicket
-                order={order}
-                band={band}
-                orderMode={orderMode}
-                customerName={gameOrder?.customerName ?? null}
-                day={gameOrder?.day ?? null}
-                subtitle={activePreset.subtitle}
-                modifiers={effectiveModifiers}
-              />
             </div>
           </div>
         )}
       </main>
-
-      {/* Order ticket sheet (phones): the same ticket, behind one
-          info button — the screen fits one viewport without it. */}
-      {infoOpen && (
-        <GarageZoneSheet
-          title="The order"
-          tagline={orderMode && gameOrder ? `${gameOrder.customerName} · Day ${gameOrder.day}` : 'Practice pour'}
-          accent="#e8a33d"
-          backLabel="← Back to pouring"
-          onClose={() => setInfoOpen(false)}
-        >
-          <OrderTicket
-            order={order}
-            band={band}
-            orderMode={orderMode}
-            customerName={gameOrder?.customerName ?? null}
-            day={gameOrder?.day ?? null}
-            subtitle={activePreset.subtitle}
-            modifiers={effectiveModifiers}
-          />
-        </GarageZoneSheet>
-      )}
     </div>
   );
 }

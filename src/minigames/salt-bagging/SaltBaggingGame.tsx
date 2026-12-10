@@ -50,7 +50,7 @@ import {
   SaltBaggingController,
   SaltBaggingSnapshot,
 } from './saltBagging/SaltBaggingController';
-import { createDefaultSaltPool, SaltPiece } from './saltBagging/SaltPiece';
+import { createSaltPoolForQuantity, SaltPiece } from './saltBagging/SaltPiece';
 import { computePieceVisualRadius } from './saltBagging/trayPhysics';
 import { useBaggingHaptics } from './hooks/useBaggingHaptics';
 import { playTactileTone } from './utils/tactileSound';
@@ -60,6 +60,18 @@ const INITIAL_INVENTORY: Record<string, number> = {
   brining_salt: 180,
   flaky_finishing_salt: 100,
 };
+
+const DOUBLE_TAP_WINDOW_MS = 280;
+const SEAL_ANIMATION_MS = 220;
+
+interface SealSwipeGesture {
+  pointerId: number;
+  startX: number;
+  startY: number;
+  startRatio: number;
+  width: number;
+  moved: boolean;
+}
 
 type FeedbackKind = 'info' | 'add' | 'remove' | 'tolerance' | 'overfill' | 'submit' | 'warn';
 
@@ -100,6 +112,19 @@ function hashPieceUnit(pieceId: string, salt: number): number {
     h = Math.imul(h, 16777619);
   }
   return (h >>> 0) / 4294967296;
+}
+
+function buildFullStockPool(
+  fulfillment: FulfillmentManager,
+  order: CustomerOrder
+): SaltPiece[] {
+  const availableGrams = Math.floor(
+    fulfillment.getInventory(order.goodId) / order.ingredientPerGram
+  );
+  return fulfillment.buildInventoryBackedPool(
+    order,
+    createSaltPoolForQuantity(availableGrams)
+  );
 }
 
 function getPieceSettleVars(pieceId: string): CSSProperties {
@@ -188,10 +213,7 @@ export default function SaltBaggingGame() {
   const controllerRef = useRef<SaltBaggingController | null>(null);
   if (!controllerRef.current) {
     const firstOrder = SAMPLE_ORDERS[0];
-    const backedPool = fulfillment.buildInventoryBackedPool(
-      firstOrder,
-      createDefaultSaltPool()
-    );
+    const backedPool = buildFullStockPool(fulfillment, firstOrder);
     controllerRef.current = new SaltBaggingController(
       backedPool,
       {},
@@ -217,7 +239,7 @@ export default function SaltBaggingGame() {
     // The two-tap rule lives here now (8 Dec 2026 sweep): the strip
     // used to render the title only, so the rule was nowhere on
     // the main screen — only in the drawer's fine print.
-    detail: 'Tap a piece to weigh it, tap again to bag it.',
+    detail: 'Double-tap a chunk to split it; click or drag pieces into the bag.',
   });
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
   const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
@@ -226,11 +248,57 @@ export default function SaltBaggingGame() {
     useState<TransferEffectState | null>(null);
   const transferSequenceRef = useRef(0);
   const benchButtonRef = useRef<HTMLButtonElement | null>(null);
+  const [sealProgress, setSealProgress] = useState(0);
+  const [isSealing, setIsSealing] = useState(false);
+  const [isSealed, setIsSealed] = useState(false);
+  const [sealSucceeded, setSealSucceeded] = useState(false);
+  const isSealingRef = useRef(false);
+  const sealGestureRef = useRef<SealSwipeGesture | null>(null);
+  const suppressSealClickRef = useRef(false);
+  const sealTimerRef = useRef<number | null>(null);
+  const lastBagTouchTapRef = useRef<{ pieceId: string; at: number } | null>(null);
+  const pendingBagTapRef = useRef<{
+    pieceId: string;
+    at: number;
+    timer: number;
+  } | null>(null);
 
   const closeBenchDrawer = () => {
     setDrawerOpen(false);
     window.requestAnimationFrame(() => benchButtonRef.current?.focus());
   };
+
+  const resetSealState = () => {
+    if (sealTimerRef.current !== null) {
+      window.clearTimeout(sealTimerRef.current);
+      sealTimerRef.current = null;
+    }
+    isSealingRef.current = false;
+    sealGestureRef.current = null;
+    suppressSealClickRef.current = false;
+    setIsSealing(false);
+    setIsSealed(false);
+    setSealSucceeded(false);
+    setSealProgress(0);
+  };
+
+  const clearPendingBagTap = () => {
+    if (pendingBagTapRef.current) {
+      window.clearTimeout(pendingBagTapRef.current.timer);
+      pendingBagTapRef.current = null;
+    }
+    lastBagTouchTapRef.current = null;
+  };
+
+  useEffect(
+    () => () => {
+      if (sealTimerRef.current !== null) window.clearTimeout(sealTimerRef.current);
+      if (pendingBagTapRef.current) {
+        window.clearTimeout(pendingBagTapRef.current.timer);
+      }
+    },
+    []
+  );
 
   // Unified single-tooltip inspection state across both salt tray and baggie
   const bagZoneRef = useRef<HTMLDivElement | null>(null);
@@ -238,6 +306,7 @@ export default function SaltBaggingGame() {
   const bagPointerTypeRef = useRef<string>('mouse');
   const [inspectedTarget, setInspectedTarget] = useState<InspectedTarget>(null);
   const [bagTooltip, setBagTooltip] = useState<BagTooltipState | null>(null);
+  const [splitCandidateBagPieceId, setSplitCandidateBagPieceId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!transferEffect) return;
@@ -249,6 +318,9 @@ export default function SaltBaggingGame() {
     () => new Map(snapshot.bag.map((p) => [p.id, p])),
     [snapshot.bag]
   );
+  const splitCandidateBagPiece = splitCandidateBagPieceId
+    ? bagPieceById.get(splitCandidateBagPieceId) ?? null
+    : null;
   const trayPieceById = useMemo(
     () => new Map(snapshot.pool.map((p) => [p.id, p])),
     [snapshot.pool]
@@ -271,9 +343,7 @@ export default function SaltBaggingGame() {
     bagCount: snapshot.bag.length,
     bagStatus: scaleEval?.status ?? null,
     hasSubmitted: snapshot.hasSubmitted,
-    submissionSucceeded: Boolean(
-      snapshot.hasSubmitted && (!lastSettlement || lastSettlement.ok)
-    ),
+    submissionSucceeded: Boolean(snapshot.hasSubmitted && sealSucceeded),
   });
 
   useEffect(() => {
@@ -428,6 +498,28 @@ export default function SaltBaggingGame() {
     });
   };
 
+  const handleSplitPiece = (pieceId: string) => {
+    clearPendingBagTap();
+    const result = controller.splitPiece(pieceId);
+    playTactileTone(result.ok ? 'select' : 'error', soundEnabled);
+    triggerHaptic(result.ok ? 'split' : 'error');
+    setRecentlyAddedId(null);
+    setInspectedTarget(null);
+    setBagTooltip(null);
+
+    if (!result.ok) {
+      syncAll({ kind: 'warn', title: 'Cannot split piece', detail: result.reason });
+      return;
+    }
+
+    const childWeights = result.pieces.map((piece) => `${piece.weight}g`).join(' + ');
+    syncAll({
+      kind: 'info',
+      title: `Split ${result.original.weight}g piece`,
+      detail: `${childWeights} · no salt added or lost.`,
+    });
+  };
+
   const handleToggleModifier = (id: ModifierId) => {
     const active = snapshot.activeModifiers.some((m) => m.id === id);
     if (active) {
@@ -445,10 +537,7 @@ export default function SaltBaggingGame() {
   };
 
   const handleSelectOrder = (order: CustomerOrder) => {
-    const backedPool = fulfillment.buildInventoryBackedPool(
-      order,
-      createDefaultSaltPool()
-    );
+    const backedPool = buildFullStockPool(fulfillment, order);
     const check = fulfillment.canStartOrder(order, backedPool);
     if (!check.ok) {
       playTactileTone('error', soundEnabled);
@@ -460,6 +549,8 @@ export default function SaltBaggingGame() {
       return;
     }
 
+    resetSealState();
+    clearPendingBagTap();
     controller.reset(backedPool, order);
     setLastSettlement(null);
     setDisplayedAtSubmit(null);
@@ -493,6 +584,7 @@ export default function SaltBaggingGame() {
   };
 
   const handleRemoveFromBag = (pieceId: string) => {
+    clearPendingBagTap();
     const prevStatus = isCheapScaleActive
       ? snapshot.displayedOrderEvaluation?.status ?? null
       : snapshot.orderEvaluation?.status ?? null;
@@ -511,11 +603,14 @@ export default function SaltBaggingGame() {
   };
 
   const handleSubmitBag = () => {
+    clearPendingBagTap();
+    setSealSucceeded(false);
     const readingBeforeSubmit = controller.getDisplayedWeight();
     const res = controller.submitBag();
     if (res.ok) {
       setDisplayedAtSubmit(readingBeforeSubmit);
       const settlement = res.fulfillmentResult as FulfillmentSettlementResult | null;
+      let settlementSucceeded = !settlement || settlement.ok;
       setLastSettlement(settlement);
       setInspectedTarget(null);
       setBagTooltip(null);
@@ -530,16 +625,26 @@ export default function SaltBaggingGame() {
           const settled = store.dispatch((g) =>
             settleOrder(g, gameOrder.id, r.finalWeight),
           );
+          settlementSucceeded = settled.ok;
           detail = settled.ok
             ? (settled.message ?? detail)
             : `Game settlement failed: ${settled.reason}`;
         }
+        setIsSealed(settlementSucceeded);
+        setSealSucceeded(settlementSucceeded);
+        setSealProgress(settlementSucceeded ? 100 : 0);
+        setIsSealing(false);
+        isSealingRef.current = false;
         syncAll({
           kind: r.wasOverfilled ? 'overfill' : 'submit',
           title: `Submitted ${r.finalWeight}g (${r.bagStatus})`,
           detail,
         });
       } else if (settlement && !settlement.ok) {
+        setIsSealed(false);
+        setSealProgress(0);
+        setIsSealing(false);
+        isSealingRef.current = false;
         triggerHaptic('error');
         syncAll({
           kind: 'warn',
@@ -547,6 +652,11 @@ export default function SaltBaggingGame() {
           detail: settlement.reason,
         });
       } else {
+        setIsSealed(true);
+        setSealSucceeded(true);
+        setSealProgress(100);
+        setIsSealing(false);
+        isSealingRef.current = false;
         syncAll({
           kind: 'submit',
           title: `Submitted ${res.result.finalWeight}g`,
@@ -554,6 +664,10 @@ export default function SaltBaggingGame() {
         });
       }
     } else {
+      setIsSealed(false);
+      setSealProgress(0);
+      setIsSealing(false);
+      isSealingRef.current = false;
       playTactileTone('error', soundEnabled);
       triggerHaptic('error');
       syncAll({
@@ -562,6 +676,123 @@ export default function SaltBaggingGame() {
         detail: res.reason,
       });
     }
+  };
+
+  const handleSealAndSubmit = () => {
+    if (
+      controller.getHasSubmitted() ||
+      snapshot.sessionBlockedReason ||
+      snapshot.bag.length === 0 ||
+      isSealingRef.current
+    ) {
+      return;
+    }
+    clearPendingBagTap();
+    isSealingRef.current = true;
+      setIsSealing(true);
+      setIsSealed(false);
+      setSealSucceeded(false);
+      setSealProgress(100);
+      const sealDelay = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+        ? 0
+        : SEAL_ANIMATION_MS;
+      sealTimerRef.current = window.setTimeout(() => {
+        sealTimerRef.current = null;
+        handleSubmitBag();
+      }, sealDelay);
+    };
+
+  const handleSealPointerDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    if (
+      !e.isPrimary ||
+      (e.pointerType === 'mouse' && e.button !== 0) ||
+      isSealingRef.current ||
+      snapshot.sessionBlockedReason ||
+      snapshot.bag.length === 0
+    ) {
+      return;
+    }
+    const rect = e.currentTarget.getBoundingClientRect();
+    const startRatio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    sealGestureRef.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      startRatio,
+      width: rect.width,
+      moved: false,
+    };
+    setSealProgress(startRatio * 100);
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Pointer capture is an enhancement; the pointer handlers still work in place.
+    }
+  };
+
+  const handleSealPointerMove = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    const gesture = sealGestureRef.current;
+    if (!gesture || gesture.pointerId !== e.pointerId) return;
+    const dx = e.clientX - gesture.startX;
+    const dy = e.clientY - gesture.startY;
+    if (Math.hypot(dx, dy) >= 6) gesture.moved = true;
+    if (gesture.startRatio > 0.25 || dx < 0) {
+      setSealProgress(0);
+      return;
+    }
+    const endRatio = Math.max(0, Math.min(1, gesture.startRatio + dx / gesture.width));
+    setSealProgress(endRatio * 100);
+  };
+
+  const handleSealPointerUp = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    const gesture = sealGestureRef.current;
+    if (!gesture || gesture.pointerId !== e.pointerId) return;
+    sealGestureRef.current = null;
+
+    const dx = e.clientX - gesture.startX;
+    const dy = e.clientY - gesture.startY;
+    const endRatio = gesture.startRatio + dx / gesture.width;
+    const completed =
+      gesture.startRatio <= 0.25 &&
+      dx >= gesture.width * 0.58 &&
+      endRatio >= 0.82 &&
+      Math.abs(dy) <= 24;
+
+    if (completed) {
+      suppressSealClickRef.current = true;
+      window.setTimeout(() => {
+        suppressSealClickRef.current = false;
+      }, 0);
+      handleSealAndSubmit();
+      return;
+    }
+
+    setSealProgress(0);
+    if (gesture.moved || Math.hypot(dx, dy) >= 6) {
+      suppressSealClickRef.current = true;
+      window.setTimeout(() => {
+        suppressSealClickRef.current = false;
+      }, 0);
+    }
+  };
+
+  const handleSealPointerCancel = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    const gesture = sealGestureRef.current;
+    if (!gesture || gesture.pointerId !== e.pointerId) return;
+    sealGestureRef.current = null;
+    setSealProgress(0);
+    suppressSealClickRef.current = true;
+    window.setTimeout(() => {
+      suppressSealClickRef.current = false;
+    }, 0);
+  };
+
+  const handleSealClick = () => {
+    if (suppressSealClickRef.current) {
+      suppressSealClickRef.current = false;
+      return;
+    }
+    handleSealAndSubmit();
   };
 
   const handleResetActiveOrder = () => {
@@ -576,10 +807,9 @@ export default function SaltBaggingGame() {
       });
       return;
     }
-    const backedPool = fulfillment.buildInventoryBackedPool(
-      snapshot.order,
-      createDefaultSaltPool()
-    );
+    const backedPool = buildFullStockPool(fulfillment, snapshot.order);
+    resetSealState();
+    clearPendingBagTap();
     controller.reset(backedPool, snapshot.order);
     setLastSettlement(null);
     setDisplayedAtSubmit(null);
@@ -601,10 +831,9 @@ export default function SaltBaggingGame() {
     });
     fulfillmentRef.current = freshFulfillment;
     const firstOrder = SAMPLE_ORDERS[0];
-    const backedPool = freshFulfillment.buildInventoryBackedPool(
-      firstOrder,
-      createDefaultSaltPool()
-    );
+    const backedPool = buildFullStockPool(freshFulfillment, firstOrder);
+    resetSealState();
+    clearPendingBagTap();
     controller.setFulfillmentPort(freshFulfillment);
     controller.reset(backedPool, firstOrder);
     setLastSettlement(null);
@@ -654,6 +883,7 @@ export default function SaltBaggingGame() {
       Math.min(Math.min(Math.max(6, zoneRect.height - tipH - 6), maxViewportTop), rawTop)
     );
 
+    setSplitCandidateBagPieceId(pieceId);
     setInspectedTarget({ zone: 'bag', pieceId });
     triggerHaptic('inspect');
     setBagTooltip({
@@ -699,22 +929,64 @@ export default function SaltBaggingGame() {
     e: ReactMouseEvent<HTMLButtonElement>,
     pieceId: string
   ) => {
-    if (snapshot.hasSubmitted || Boolean(snapshot.sessionBlockedReason)) return;
+    if (snapshot.hasSubmitted || snapshot.sessionBlockedReason || isSealing) return;
     if (e.detail === 0) {
+      clearPendingBagTap();
       handleRemoveFromBag(pieceId);
       return;
     }
     const pType = bagPointerTypeRef.current;
     if (pType === 'touch' || pType === 'pen') {
-      const isAlreadyInspected =
-        inspectedTarget?.zone === 'bag' && inspectedTarget.pieceId === pieceId;
-      if (!isAlreadyInspected) {
+      const now = Date.now();
+      const previousTap = lastBagTouchTapRef.current;
+      const isDoubleTap =
+        previousTap?.pieceId === pieceId &&
+        now - previousTap.at <= DOUBLE_TAP_WINDOW_MS;
+      const piece = bagPieceById.get(pieceId);
+      if (isDoubleTap && piece && piece.weight > 1) {
+        clearPendingBagTap();
+        handleSplitPiece(pieceId);
+        return;
+      }
+      if (previousTap?.pieceId !== pieceId) {
+        lastBagTouchTapRef.current = { pieceId, at: now };
         playTactileTone('select', soundEnabled);
         showBagTooltip(e.currentTarget, pieceId);
         return;
       }
+      lastBagTouchTapRef.current = null;
+      clearBagTooltip(pieceId);
+      handleRemoveFromBag(pieceId);
+      return;
     }
-    handleRemoveFromBag(pieceId);
+
+    const now = Date.now();
+    const pending = pendingBagTapRef.current;
+    if (
+      pending?.pieceId === pieceId &&
+      now - pending.at <= DOUBLE_TAP_WINDOW_MS
+    ) {
+      window.clearTimeout(pending.timer);
+      pendingBagTapRef.current = null;
+      const piece = bagPieceById.get(pieceId);
+      if (piece && piece.weight > 1) handleSplitPiece(pieceId);
+      else handleRemoveFromBag(pieceId);
+      return;
+    }
+
+    if (pending) {
+      window.clearTimeout(pending.timer);
+      pendingBagTapRef.current = null;
+      handleRemoveFromBag(pending.pieceId);
+    }
+
+    const tap = { pieceId, at: now, timer: 0 };
+    tap.timer = window.setTimeout(() => {
+      if (pendingBagTapRef.current !== tap) return;
+      pendingBagTapRef.current = null;
+      handleRemoveFromBag(pieceId);
+    }, DOUBLE_TAP_WINDOW_MS);
+    pendingBagTapRef.current = tap;
   };
 
   const nextAvailableOrder =
@@ -729,7 +1001,7 @@ export default function SaltBaggingGame() {
     Math.max(0, Math.round((shownWeight / bagTargetWeight) * 100)),
   );
   const interactionDisabled =
-    snapshot.hasSubmitted || Boolean(snapshot.sessionBlockedReason);
+    snapshot.hasSubmitted || Boolean(snapshot.sessionBlockedReason) || isSealing;
   const perfectBag =
     snapshot.hasSubmitted &&
     scaleEval?.status === BagWeightStatus.WithinTolerance &&
@@ -743,6 +1015,7 @@ export default function SaltBaggingGame() {
     inspectedTarget?.zone === 'bag'
       ? bagPieceById.get(inspectedTarget.pieceId) ?? null
       : null;
+  const lastBagSplitCandidate = splitCandidateBagPiece;
   const lastBagPiece =
     snapshot.bag.length > 0 ? snapshot.bag[snapshot.bag.length - 1] : null;
 
@@ -914,12 +1187,27 @@ export default function SaltBaggingGame() {
                 <h2 className="font-serif-baked text-sm sm:text-base font-bold text-[#f7ebd4]">
                   Baggie
                 </h2>
-                {isDragOverBag && (
-                  <span className="text-xs text-[#9bd896]">
-                    Drop to bag
-                  </span>
+              {isDragOverBag && (
+                <span className="text-xs text-[#9bd896]">
+                  Drop to bag
+                </span>
+              )}
+            </div>
+              <div className="flex items-center gap-1">
+                {!interactionDisabled && lastBagSplitCandidate && lastBagSplitCandidate.weight > 1 && (
+                  <button
+                    type="button"
+                    disabled={interactionDisabled}
+                    onClick={() => {
+                      handleSplitPiece(lastBagSplitCandidate.id);
+                      setSplitCandidateBagPieceId(null);
+                    }}
+                    aria-label={`Split ${lastBagSplitCandidate.weight} gram bag piece`}
+                    className="inline-flex min-h-[44px] items-center rounded border border-[#b88a4a]/70 bg-[#2b1c11]/90 px-2 text-[10px] font-semibold text-[#f4dfbd] hover:text-white disabled:opacity-45 cursor-pointer sm:hidden"
+                  >
+                    Split
+                  </button>
                 )}
-              </div>
               <button
                 type="button"
                 onClick={handleResetActiveOrder}
@@ -929,6 +1217,7 @@ export default function SaltBaggingGame() {
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Empty</span>
               </button>
+              </div>
             </div>
 
             {/* Transparent Zip-Top Plastic Baggie Drop Zone */}
@@ -943,15 +1232,40 @@ export default function SaltBaggingGame() {
               >
                 <div className="bag-scale-stack relative flex h-full min-h-0 w-full flex-col items-center justify-end">
                   <div
-                  className={`transparent-baggie min-h-0 w-[72%] max-w-[360px] flex flex-1 flex-col overflow-hidden rounded-b-xl rounded-t-md transition-shadow duration-150 sm:w-[82%] ${bagStatusFrameClass}`}
+                  className={`transparent-baggie min-h-0 w-[72%] max-w-[360px] flex flex-1 flex-col overflow-hidden rounded-b-xl rounded-t-md transition-shadow duration-150 sm:w-[82%] ${bagStatusFrameClass} ${isSealed ? 'bag-is-sealed' : ''}`}
                 >
-                {/* Upper pouch lip + double-ridge zip-seal track */}
+                {/* Wide accessible hit target; the visible ridge stays narrow. */}
                 <div className="h-1.5 bg-white/10" aria-hidden="true" />
-                <div className="h-5 bg-gradient-to-b from-white/22 via-[#c9d7e2]/15 to-white/10 border-y-2 border-[#f2e8d8]/45 flex items-center justify-end px-3">
-                  <span className="text-xs font-mono tabular-nums text-[#f3e4cd]/85">
+                <button
+                  type="button"
+                  disabled={interactionDisabled || snapshot.bag.length === 0}
+                  onPointerDown={handleSealPointerDown}
+                  onPointerMove={handleSealPointerMove}
+                  onPointerUp={handleSealPointerUp}
+                  onPointerCancel={handleSealPointerCancel}
+                  onLostPointerCapture={handleSealPointerCancel}
+                  onClick={handleSealClick}
+                  aria-label={isSealed
+                    ? 'Bag is sealed and submitted'
+                    : 'Seal and submit bag by swiping left to right across the zipper, or activate this control'}
+                  aria-pressed={isSealed}
+                  style={{ '--seal-progress': `${sealProgress}%` } as CSSProperties}
+                  className={`bag-zipper-control ${isSealing ? 'is-sealing' : ''} ${isSealed ? 'is-sealed' : ''}`}
+                >
+                  <span className="bag-zipper-ridge" aria-hidden="true" />
+                  <span className="bag-zipper-progress" aria-hidden="true" />
+                  <span
+                    className="bag-zipper-pull"
+                    style={{ left: `${sealProgress}%` }}
+                    aria-hidden="true"
+                  />
+                  <span className="bag-zipper-label">
+                    {isSealed ? 'SEALED' : isSealing ? 'Zipping…' : '← Swipe right to seal'}
+                  </span>
+                  <span className="bag-zipper-count">
                     {snapshot.bag.length} inside
                   </span>
-                </div>
+                </button>
                 <div
                   className="h-1 bg-black/20"
                   role="progressbar"
@@ -1006,8 +1320,15 @@ export default function SaltBaggingGame() {
                             }}
                             onFocus={(e) => showBagTooltip(e.currentTarget, piece.id)}
                             onBlur={() => clearBagTooltip(piece.id)}
+                            onKeyDown={(e) => {
+                              if (e.key.toLowerCase() === 's' && piece.weight > 1) {
+                                e.preventDefault();
+                                handleSplitPiece(piece.id);
+                              }
+                            }}
                             onClick={(e) => handleBagPieceClick(e, piece.id)}
-                            aria-label={`${piece.type} salt piece in bag, ${piece.weight} grams`}
+                            aria-label={`${piece.type} salt piece in bag, ${piece.weight} grams${piece.weight > 1 ? '. Double-tap or press S to split it.' : ''}`}
+                            aria-keyshortcuts={piece.weight > 1 ? 'S' : undefined}
                             style={{
                               width: `${hitSize}px`,
                               height: `${hitSize}px`,
@@ -1095,12 +1416,12 @@ export default function SaltBaggingGame() {
             <div className="hidden sm:block space-y-2">
               <button
                 type="button"
-                onClick={handleSubmitBag}
-                disabled={interactionDisabled}
+                onClick={handleSealAndSubmit}
+                disabled={interactionDisabled || snapshot.bag.length === 0}
                 className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-serif-baked font-semibold rounded baked-plaque-active text-[#fbf0db] hover:brightness-110 disabled:opacity-45 disabled:cursor-not-allowed transition-all cursor-pointer whitespace-nowrap"
               >
                 <Check className="w-4 h-4" />
-                <span>{snapshot.hasSubmitted ? 'Bag Submitted' : 'Submit Bag'}</span>
+                <span>{snapshot.hasSubmitted ? 'Bag Submitted' : 'Seal & Submit'}</span>
               </button>
 
               {snapshot.hasSubmitted && nextAvailableOrder && (
@@ -1148,6 +1469,7 @@ export default function SaltBaggingGame() {
                 }
               }}
               onBagPiece={handleAddFromTray}
+              onSplitPiece={handleSplitPiece}
               dropZoneRef={bagZoneRef}
               onDragOverDropZone={setIsDragOverBag}
             />
@@ -1208,12 +1530,12 @@ export default function SaltBaggingGame() {
             ) : (
               <button
                 type="button"
-                onClick={handleSubmitBag}
-                disabled={interactionDisabled}
+                onClick={handleSealAndSubmit}
+                disabled={interactionDisabled || snapshot.bag.length === 0}
                 className="flex-1 min-h-[52px] px-4 rounded-lg baked-plaque-active text-[#fbf0db] font-serif-baked font-bold text-base inline-flex items-center justify-center gap-2 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer active:scale-[0.98] transition-transform"
               >
                 <Check className="w-5 h-5" />
-                <span>Submit Bag</span>
+                <span>Seal & Submit</span>
               </button>
             )}
           </div>

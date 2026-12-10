@@ -476,15 +476,31 @@
   position: relative;
   width: 112px;
   height: 118px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
   display: flex;
   flex-direction: column;
   align-items: center;
   cursor: grab;
   touch-action: none;
+  appearance: none;
 }
 
 .hp-string-zone:active {
   cursor: grabbing;
+}
+
+.hp-string-zone:focus-visible {
+  outline: 3px solid var(--hp-hazard);
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+
+.hp-string-zone:disabled {
+  opacity: 1;
+  cursor: default;
 }
 
 .hp-string-stud {
@@ -1584,17 +1600,20 @@
 .hp-actions {
   display: flex;
   justify-content: center;
-  gap: 52px;
+  gap: 40px;
   padding-bottom: 4px;
 }
 
 .hp-btn {
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
+  width: 88px;
+  height: 72px;
+  border-radius: 4px;
   border: 2px solid var(--hp-ink);
-  display: grid;
-  place-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   cursor: pointer;
   box-shadow:
     inset 0 1px 0 rgba(255, 246, 226, 0.45),
@@ -1604,13 +1623,19 @@
 }
 
 .hp-btn svg {
-  width: 26px;
-  height: 26px;
+  width: 22px;
+  height: 22px;
   fill: none;
   stroke: currentColor;
   stroke-width: 2.8;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+.hp-btn-label {
+  font: 700 9px/1 var(--hp-ui);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 .hp-btn.toss {
@@ -1816,6 +1841,35 @@
   .hp-btn,
   .hp-desk-a4-prop {
     transition: none;
+  }
+}
+
+@media (max-height: 700px) {
+  .hp-stage {
+    height: clamp(240px, 45svh, 330px);
+  }
+
+  .hp-play-screen {
+    gap: 6px;
+  }
+
+  .hp-stage-deck {
+    margin-block: 0 6px;
+  }
+
+  .hp-card {
+    gap: 8px;
+    padding: 14px;
+  }
+
+  .hp-card .hp-star {
+    width: 24px;
+    height: 24px;
+  }
+
+  .hp-btn {
+    width: 78px;
+    height: 60px;
   }
 }
 

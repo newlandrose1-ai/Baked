@@ -112,10 +112,12 @@ interface CoverProps {
 function SealedCover({ resumeId, skill, onOpened }: CoverProps) {
   const [pullY, setPullY] = useState(0);
   const [opening, setOpening] = useState(false);
+  const openingRef = useRef(false);
   const dragRef = useRef<{ id: number; startX: number; startY: number } | null>(null);
 
   const triggerOpen = () => {
-    if (opening) return;
+    if (openingRef.current) return;
+    openingRef.current = true;
     setOpening(true);
     if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
       navigator.vibrate([14, 16, 10]);
@@ -126,7 +128,7 @@ function SealedCover({ resumeId, skill, onOpened }: CoverProps) {
     }, 220);
   };
 
-  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+  const onPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (opening) return;
     e.stopPropagation();
     dragRef.current = { id: e.pointerId, startX: e.clientX, startY: e.clientY };
@@ -137,7 +139,7 @@ function SealedCover({ resumeId, skill, onOpened }: CoverProps) {
     }
   };
 
-  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+  const onPointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (!dragRef.current || dragRef.current.id !== e.pointerId || opening) return;
     e.stopPropagation();
     const dx = e.clientX - dragRef.current.startX;
@@ -150,7 +152,7 @@ function SealedCover({ resumeId, skill, onOpened }: CoverProps) {
     }
   };
 
-  const onPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+  const onPointerUp = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (!dragRef.current || dragRef.current.id !== e.pointerId) return;
     e.stopPropagation();
     const dx = e.clientX - dragRef.current.startX;
@@ -174,22 +176,21 @@ function SealedCover({ resumeId, skill, onOpened }: CoverProps) {
         <StarPip on />
       </div>
 
-      <div
-        className="hp-string-zone"
+      <button
+        type="button"
+        className={`hp-string-zone${opening ? ' is-opening' : ''}`}
         data-no-swipe="true"
-        role="button"
-        tabIndex={0}
+        disabled={opening}
         aria-label="Pull string to open dossier"
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            triggerOpen();
-          }
+        onPointerCancel={(e) => {
+          if (dragRef.current?.id !== e.pointerId) return;
+          dragRef.current = null;
+          setPullY(0);
         }}
+        onClick={triggerOpen}
       >
         <div className="hp-string-stud top" aria-hidden="true" />
         <div
@@ -209,7 +210,7 @@ function SealedCover({ resumeId, skill, onOpened }: CoverProps) {
         >
           <span className="hp-string-arrow" />
         </div>
-      </div>
+      </button>
     </div>
   );
 }

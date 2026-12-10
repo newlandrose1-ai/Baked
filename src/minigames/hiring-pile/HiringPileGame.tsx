@@ -190,6 +190,14 @@ export default function HiringPileGame({
 
       const intensity = nextCombo >= 5 ? 3 : nextCombo >= 3 ? 2 : 1;
 
+      if (
+        typeof navigator !== 'undefined' &&
+        typeof navigator.vibrate === 'function' &&
+        !(typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+      ) {
+        navigator.vibrate(dir === 'keep' ? (intensity >= 3 ? [8, 10, 6] : 7) : (intensity >= 3 ? [12, 8, 12] : 12));
+      }
+
       if (top && stage) {
         if (dir === 'keep') {
           if (currentResume && isTopTenEfficiency(currentResume)) {
@@ -272,7 +280,7 @@ export default function HiringPileGame({
 
   return (
     <div className="hp-scene screen-frame">
-      <Hud game={game} />
+      {!inPlayScreen && <Hud game={game} />}
       {/* Upper garage room visible over the back edge of the desk.
           The backdrop image is set here (not in hiring-pile.css) so
           asset() can prefix the served base path — a root-absolute
@@ -379,8 +387,8 @@ export default function HiringPileGame({
                   ? `Open folder — ${SHIFT_AP_COST} AP · ${totalInPile} resumes`
                   : (denied ?? gateNote ?? 'Folder empty — refills tomorrow')}
               </p>
-              <p className="mt-3 max-w-[20rem] text-center text-sm text-[#5d4a39]">
-                Swipe right to keep, left to toss. Sealed dossiers open when you pull the string.
+              <p className="mt-3 max-w-[20rem] text-center text-sm text-[#5d4a39]" aria-label="Swipe left to toss and right to keep. Pull the red string to open sealed dossiers.">
+                ← Toss · Keep → · Pull sealed strings
               </p>
             </section>
           )}
@@ -424,8 +432,6 @@ export default function HiringPileGame({
               <div className="hp-bar" aria-hidden="true">
                 <i className={low ? 'low' : undefined} style={{ width: `${pct}%` }} />
               </div>
-              <p className="mt-2 text-center text-xs text-[#e8dccb]">Swipe the dossier, or use the Keep / Toss buttons.</p>
-
               <div className="hp-stage-deck">
                 <div
                   className={`hp-desk-a4-prop${a4Flash ? ' is-receiving' : ''}`}
@@ -470,6 +476,7 @@ export default function HiringPileGame({
                   <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M6 6l12 12M18 6L6 18" />
                   </svg>
+                  <span className="hp-btn-label">Toss</span>
                 </button>
                 <button
                   type="button"
@@ -481,6 +488,7 @@ export default function HiringPileGame({
                   <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M5 12.5l4.5 4.5L19 7.5" />
                   </svg>
+                  <span className="hp-btn-label">Keep</span>
                 </button>
               </div>
             </section>

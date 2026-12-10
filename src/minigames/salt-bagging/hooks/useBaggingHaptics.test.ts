@@ -51,6 +51,12 @@ test('triggerNavigatorVibrate calls navigator.vibrate with expected patterns and
   );
 });
 
+test('split and zipper-submit haptics use brief tactile pulses', () => {
+  assert.deepEqual(BAGGING_HAPTIC_PATTERNS.split, [8, 12, 8]);
+  assert.deepEqual(BAGGING_HAPTIC_PATTERNS.submitSuccess, [6, 10, 6, 10, 6]);
+  assert.ok(BAGGING_HAPTIC_PATTERNS.submitSuccess.reduce((sum, pulse) => sum + pulse, 0) < 50);
+});
+
 test('resolveBaggingHapticTransition triggers pieceLand and toleranceLand when pieces enter baggie', () => {
   const initial = {
     bagCount: 0,
