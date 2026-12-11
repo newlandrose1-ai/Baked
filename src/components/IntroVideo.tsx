@@ -20,9 +20,17 @@ export default function IntroVideo({ onDone }: { onDone: () => void }) {
     };
     window.addEventListener('keydown', onKey);
     const fallback = window.setTimeout(onDone, 8000);
-    // Browsers may block autoplay with sound. Start muted for reliability;
-    // the clip remains visually complete even when audio is unavailable.
-    videoRef.current?.play().catch(() => onDone());
+    // Try the authored mix first. If autoplay with sound is blocked, fall
+    // back to muted playback instead of skipping the visual intro.
+    videoRef.current?.play().catch(() => {
+      const video = videoRef.current;
+      if (!video) {
+        onDone();
+        return;
+      }
+      video.muted = true;
+      video.play().catch(onDone);
+    });
     return () => {
       window.clearTimeout(fallback);
       window.removeEventListener('keydown', onKey);
@@ -42,7 +50,6 @@ export default function IntroVideo({ onDone }: { onDone: () => void }) {
           src={asset('/video/intro/anime-launch-intro.mp4')}
           poster={asset('/video/intro/anime-launch-intro-poster.webp')}
           autoPlay
-          muted
           playsInline
           onEnded={onDone}
           onError={onDone}
