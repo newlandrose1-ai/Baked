@@ -42,7 +42,7 @@ export default function IntroVideo({ onDone }: { onDone: () => void }) {
       type="button"
       aria-label="Skip intro video and continue"
       onClick={onDone}
-      className="launch-video-screen"
+      className="launch-video-screen launch-anime-screen"
     >
       <span className="launch-media-frame" aria-hidden="true">
         <video
