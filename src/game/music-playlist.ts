@@ -1,4 +1,6 @@
-export const GAME_MUSIC_TRACK_IDS = ['industrial', 'cathedral', 'romance'] as const;
+// The launch track is the first entry. Romance opens the app, cathedral
+// follows, and industrial now occupies the third slot before the loop wraps.
+export const GAME_MUSIC_TRACK_IDS = ['romance', 'cathedral', 'industrial'] as const;
 
 export type GameMusicTrackId = typeof GAME_MUSIC_TRACK_IDS[number];
 
