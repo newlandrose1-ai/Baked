@@ -252,16 +252,6 @@ export default function WarRoomGarage({
           : 'No shift left today',
   };
 
-  const sectionNotes: Record<WarRoomHotspotId, string> = {
-    oven: 'FORGE LINE',
-    map: 'OUTER MARCHES',
-    aquarium: 'GLASS RELIQUARY',
-    shop: 'SUPPLY DEPOT',
-    menu: 'ROLL-UP GATE',
-    collectibles: 'RECOVERY ZONE',
-    desk: 'COMMAND DESK',
-  };
-
   // The map hotspot keeps the old garage-map anchor (manual-check
   // anchor, see docs/AUDIT.md); the rest take war-room-hotspot-*.
   const testids: Record<WarRoomHotspotId, string> = {
@@ -367,9 +357,8 @@ export default function WarRoomGarage({
             (id === 'shop' && onboardingFocus === 'inventory') ||
             (id === 'map' && onboardingFocus === 'map');
           const highlighted = activeId === id || focus;
-          // The label chip sits above the marker, except on the
-          // top row (menu, map) where it would clip out of the
-          // image — there it hangs below instead.
+          // Labels are shown only on interaction so neighbouring pins
+          // remain readable on narrow screens.
           const chipBelow = hot.y < 30;
           // 9 Dec 2026 mobile-format pass: the chip is centred on
           // the hotspot, so the Menu chip (centre x 93%) ran ~13 px
@@ -471,10 +460,6 @@ export default function WarRoomGarage({
                 if (!focus) activate(id);
               }}
             >
-              <span className={`war-section-label pointer-events-none absolute z-[2] flex flex-col ${chipBelow ? 'top-full mt-1' : 'bottom-full mb-1'} ${chipAlign}`} aria-hidden="true">
-                <span className="war-section-label__name">{sectionNumber} // {hot.label}</span>
-                <span className="war-section-label__note">{sectionNotes[id]}</span>
-              </span>
               {/* Numbered station marker. The hit area is the whole %
                   rect; the marker is only the visual anchor. */}
               <span

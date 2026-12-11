@@ -26,12 +26,13 @@
        Safari) — without it those phones could scroll sideways. */
     overflow-x: hidden;
     overflow-x: clip;
-    min-height: 100svh;
+    min-height: 100dvh;
+    height: 100%;
     background: linear-gradient(180deg, var(--baked-base) 0%, var(--baked-base-mid) 100%);
     color: var(--baked-text);
   }
 
-  #root { min-height: 100svh; }
+  #root { min-height: 100dvh; height: 100%; }
 
   button, input, select, textarea { font: inherit; }
 
@@ -155,6 +156,15 @@
     height: min(46vh, 240px);
     min-height: 170px;
     max-height: 240px;
+  }
+}
+
+@media (min-height: 621px) and (max-height: 700px) {
+  .flour-scale-stage {
+    flex: 1 1 0%;
+    height: auto;
+    min-height: 190px;
+    max-height: 340px;
   }
 }
 
@@ -730,9 +740,100 @@
 /* Shared screen frame: one phone-height canvas. Longer content uses its
    own deliberate internal scroller instead of making the whole page jump. */
 .screen-frame {
-  min-height: 100svh;
-  height: 100svh;
+  min-height: 100dvh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
+}
+
+/* Shared compact mobile HUD. Keep every global stat in one predictable
+   row so the actual screen gets the available height. */
+.hud-topbar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 3.75rem;
+  padding: max(0.35rem, env(safe-area-inset-top)) max(0.5rem, env(safe-area-inset-right)) 0.35rem max(0.5rem, env(safe-area-inset-left));
+  color: #e8e6e3;
+  background: rgba(26, 18, 12, 0.97);
+  border-bottom: 1px solid #4a4a4c;
+  z-index: 20;
+}
+.hud-metrics {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
+}
+.hud-stat {
+  min-width: 0;
+  color: #f4c979;
+  font-size: 0.66rem;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+.hud-stat b { color: #fff0c9; font-size: 0.72rem; }
+.hud-stat small { color: #cbb79b; font-size: 0.58rem; }
+.hud-heat-label { display: none; }
+.hud-ap {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2.25rem;
+  padding: 0.25rem 0.35rem;
+  border: 1px solid rgba(232, 163, 61, 0.78);
+  border-radius: 0.5rem;
+  background: rgba(74, 39, 14, 0.9);
+}
+.hud-ap--critical { border-color: rgba(218, 75, 55, 0.9); }
+.hud-ap__label { color: #f4c979; font-size: 0.6rem; font-weight: 800; }
+.hud-ap__dots { display: inline-flex; gap: 0.12rem; }
+.hud-ap__dots i { width: 0.38rem; height: 0.38rem; border-radius: 999px; background: #5b432d; border: 1px solid #8c632f; }
+.hud-ap__dots i.is-full { background: #f4c979; box-shadow: 0 0 4px rgba(244, 201, 121, 0.7); }
+.hud-ap__count { color: #fff0c9; font-size: 0.66rem; }
+.hud-menu {
+  display: inline-flex;
+  flex: 0 0 auto;
+  min-height: 2.5rem;
+  min-width: 2.5rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #4a4a4c;
+  border-radius: 0.55rem;
+  color: #e8a04a;
+}
+.hud-menu:focus-visible { outline: 2px solid #e8a33d; outline-offset: 2px; }
+.garage-order-copy { display: flex; min-width: 0; flex: 1 1 auto; flex-direction: column; gap: 0.15rem; line-height: 1.15; }
+.garage-order-copy__title { overflow-wrap: anywhere; color: #fbe6cc; }
+.garage-order-copy__meta { color: #cbb79b; font-size: 0.72rem; }
+.garage-footer { box-shadow: 0 -8px 20px rgba(23, 16, 10, 0.45); }
+.patch-back {
+  display: inline-flex;
+  min-height: 2.5rem;
+  min-width: 2.5rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--baked-border);
+  border-radius: 0.55rem;
+  color: #f4c979;
+  background: rgba(42, 42, 44, 0.78);
+  font-size: 1.25rem;
+}
+.patch-back:focus-visible { outline: 2px solid #e8a33d; outline-offset: 2px; }
+
+@media (max-width: 380px) {
+  .hud-topbar { gap: 0.2rem; padding-inline: 0.35rem; }
+  .hud-metrics { gap: 0.12rem; }
+  .hud-stat { font-size: 0.58rem; }
+  .hud-stat b { font-size: 0.64rem; }
+  .hud-ap { gap: 0.15rem; padding-inline: 0.25rem; }
+  .hud-ap__dots { gap: 0.08rem; }
+  .hud-ap__dots i { width: 0.3rem; height: 0.3rem; }
 }
 
 /* Flour Pouring prototype helpers — merged here from the minigame's
@@ -1696,6 +1797,30 @@
   -webkit-backdrop-filter: blur(3px);
 }
 .map-neighbourhood-control:active { transform: translateY(1px) scale(0.985); }
+.map-neighbourhood-chips {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+}
+.map-neighbourhood-chips .map-neighbourhood-control { min-width: 0; }
+.map-neighbourhood-chips .map-neighbourhood-control span,
+.map-neighbourhood-chips .map-neighbourhood-control small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.map-neighbourhood-chips .map-neighbourhood-control small { margin-top: 0.15rem; color: #cbb79b; font-size: 0.6rem; font-weight: 400; letter-spacing: 0.04em; }
+.map-pin-legend {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 0.45rem;
+  overflow-x: auto;
+  padding: 0.15rem 0.1rem 0.35rem;
+  color: #bda889;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.62rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  scrollbar-width: thin;
+}
+.map-pin-legend span:first-child { color: #f4c979; }
 .map-register {
   border: 1px solid rgba(76, 52, 32, 0.9);
   border-radius: 0.8rem;

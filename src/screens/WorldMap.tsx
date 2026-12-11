@@ -48,19 +48,13 @@ export default function WorldMapScreen() {
     <div className="pixel-bg screen-frame flex flex-col overflow-hidden text-[#e8e6e3]">
       {game && <Hud game={game} />}
       <main className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 sm:px-6 sm:py-5">
-      <header className="mb-2 flex shrink-0 items-end justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="font-display text-4xl font-bold tracking-wide text-paper sm:text-5xl">The Patch</h1>
-          <p className="mt-1 max-w-md text-sm leading-snug text-[#f4c979]">Three live neighbourhoods, one AP budget: North expansion costs more, while the East remains on the horizon.</p>
-          {/* The HUD already provides the global Menu escape. Keep only
-              the local parent action here so the route hierarchy reads
-              as Garage → Patch, not two competing exits. */}
-          <div className="mt-2 flex flex-wrap gap-2">
-            <Link to="/garage" className="btn-ghost min-h-[44px] px-3 text-sm">
-              ← Back to the Garage
-            </Link>
-          </div>
-        </div>
+      <header className="patch-header mb-1 flex shrink-0 items-center justify-between gap-2">
+        <h1 className="font-display text-2xl font-bold tracking-wide text-paper sm:text-3xl">The Patch</h1>
+        {/* The HUD provides the global Menu escape; this is the local
+            parent action for the route hierarchy Garage → Patch. */}
+        <Link to="/garage" className="patch-back" aria-label="Back to the Garage" title="Back to the Garage">
+          ←
+        </Link>
       </header>
       <div className="map-screen-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain pb-3">
         <TerritoryMap initialNodeId={nodeId} />

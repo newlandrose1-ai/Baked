@@ -405,7 +405,7 @@ export default function FlourPouringGame() {
                   }`}
                 >
                   <Hand aria-hidden="true" className="h-6 w-6" />
-                  <span className="sr-only">{isPouring ? 'Release to stop' : 'Press to pour'}</span>
+                  <span className="ml-2 text-sm font-semibold">{isPouring ? 'Release to stop' : 'Hold to add'}</span>
                 </button>
 
                 <button

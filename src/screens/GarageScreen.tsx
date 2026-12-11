@@ -18,14 +18,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { DeskPanel, OvenPanel, RubbishPanel, WholesalerPanel } from '../components/GaragePanels.tsx';
-import { useCustomerDiscovery } from '../components/CustomerReveal.tsx';
 import { GarageZoneSheet } from '../components/GarageZoneSheet.tsx';
 import { Hud } from '../components/Hud.tsx';
 import WarRoomGarage from '../components/WarRoomGarage.tsx';
 import { asset } from '../lib/asset.ts';
 import { WAR_ROOM_HOTSPOTS, type WarRoomHotspotId } from '../game/config.ts';
 import * as C from '../game/config.ts';
-import { buyFlour, buySalt, canStartShift, endDay, hireWorker, rest, serveApCost, todaysOrders } from '../game/engine.ts';
+import { buyFlour, buySalt, canStartShift, endDay, hireWorker, rest, todaysOrders } from '../game/engine.ts';
 import {
   advanceOnboarding,
   currentStep,
@@ -74,7 +73,6 @@ const GazAvatar = ({ className }: { className?: string }) => (
 
 export default function GarageScreen() {
   const nav = useNavigate();
-  const { startOrder } = useCustomerDiscovery();
   const location = useLocation();
   const { game } = useStore();
   const onboarding = useOnboarding();
@@ -91,6 +89,7 @@ export default function GarageScreen() {
   // above End Day, so the feedback lands where the player is
   // looking.
   const [summaryOpen, setSummaryOpen] = useState(false);
+  const [endDayConfirmOpen, setEndDayConfirmOpen] = useState(false);
   // Onboarding re-point (8 Dec 2026, war-room pass): the
   // walkthrough's 'inventory' step now targets the shop hotspot
   // and 'map' the map hotspot — the refs live on the table's
@@ -275,55 +274,17 @@ export default function GarageScreen() {
           <p className="min-w-0 flex-1 text-[15px] italic leading-snug text-[#efdcbf]" data-testid="gaz-line">“{onboardingActive ? 'Hang on, let me show you round.' : idleLine}”</p>
         </div>
 
-        {/* Today's orders, as a compact strip — one line per order.
-            The order's name is the map link (tap it to see where
-            the customer is today); Bake it goes straight to the
-            minigame. Full detail (location, loyalty, tells) lives
-            in the Oven panel, one tap on the oven away. */}
+        {/* Orders belong to the Oven screen. Keep the home surface to a
+            compact hand-off so every order row gets room for its name,
+            item, price, and Serve action there. */}
         <section aria-label="Today's orders" data-testid="garage-orders" className="mt-3">
-          {orders.length === 0 && <p className="text-sm text-[#d9c4a6]">No orders today.</p>}
-            <ul className="space-y-2">
-            {orders.map((o) => {
-              const apCost = serveApCost(game, o);
-              const canAfford = game.ap >= apCost;
-              return (
-                <li key={o.id} className="neon-card rounded-xl px-2 py-1">
-                  <div className="flex min-h-[44px] items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => nav(`/map?node=${o.locationId}`)}
-                      // 9 Dec 2026 mobile-format pass: the button was
-                      // only ~20 px tall (its text) inside a 44 px
-                      // row. Now the full row height is tappable;
-                      // the inner span carries the truncation.
-                      className="flex min-h-[44px] min-w-0 flex-1 items-center py-1 text-left text-sm font-semibold text-[#fbe6cc]"
-                      aria-label={`${o.customerName}'s order at ${o.locationName} — show on map`}
-                    >
-                      <span className="min-w-0 flex-1 truncate">
-                        {o.customerName} · {o.targetWeight} g {o.kind === 'flour' ? 'loaf' : 'salt bag'} · <span className="font-mono">${o.price}</span> · <span className="font-mono text-[#f4c979]">{apCost === 0 ? 'FREE' : `${apCost} AP to serve`}</span>
-                      </span>
-                    </button>
-                    {o.status === 'pending' ? (
-                      <button
-                        type="button"
-                        onClick={() => startOrder(o)}
-                        disabled={!canAfford}
-                        className="btn-primary min-h-[44px] shrink-0 px-3 disabled:cursor-not-allowed disabled:opacity-45"
-                        aria-label={canAfford ? `Serve ${o.customerName}'s order for ${apCost} AP` : `Cannot serve ${o.customerName}; needs ${apCost} AP and only ${game.ap} remains`}
-                        title={canAfford ? `Serving this regular uses ${apCost} AP` : `Need ${apCost} AP to serve; only ${game.ap} left today`}
-                      >
-                        {canAfford ? `Serve · ${apCost} AP` : `Need ${apCost} AP`}
-                      </button>
-                    ) : (
-                      <span className="shrink-0 text-xs text-[#cbb79b]">
-                        {o.status}{o.deliveredGrams !== null ? ` · ${o.deliveredGrams} g · $${o.revenue ?? 0}` : ''}
-                      </span>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+          <button type="button" className="neon-card flex min-h-[64px] w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left" onClick={() => setPanel('oven')}>
+            <span className="min-w-0">
+              <strong className="block font-serif-baked text-lg text-[#fbe6cc]">Oven orders</strong>
+              <span className="block text-xs text-[#cbb79b]">{pendingOrders.length > 0 ? `${pendingOrders.length} waiting to be served` : 'No orders waiting'}</span>
+            </span>
+            <span className="shrink-0 text-sm font-semibold text-[#f4c979]">Open oven →</span>
+          </button>
         </section>
 
         {/* "Last night" — collapsed by default, directly above End
@@ -357,16 +318,8 @@ export default function GarageScreen() {
           viewport. The bar is opaque so content scrolls under it;
           the flash reads above Rest so it's seen, not missed
           below the fold). */}
-      <div className="sticky bottom-0 z-10 mx-auto w-full max-w-md border-t border-[#4c3420] bg-[#17100a] px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 lg:max-w-4xl">
+      <div className="garage-footer shrink-0 z-10 mx-auto w-full max-w-md border-t border-[#4c3420] bg-[#17100a] px-3 pb-[max(0.45rem,env(safe-area-inset-bottom))] pt-2 lg:max-w-4xl">
         {flashEl}
-        {pendingOrders.length > 0 && (
-          <p
-            className="mb-2 rounded-lg border border-[#8c4c32]/70 bg-[#3a2119]/85 px-3 py-2 text-xs leading-snug text-[#f3c4a8]"
-            data-testid="garage-pending-warning"
-          >
-            {pendingOrders.length} pending order{pendingOrders.length === 1 ? '' : 's'} — End Day will cost {pendingOrders.length * Math.abs(C.MISSED_DAY_LOYALTY)} loyalty and add {pendingOrders.length * C.HEAT_MISSED_REGULAR} heat.
-          </p>
-        )}
         <button
           type="button"
           onClick={onRest}
@@ -376,10 +329,25 @@ export default function GarageScreen() {
         >
           Rest — {C.REST_AP_COST} AP · −{Math.abs(C.HEAT_REST)} heat
         </button>
-        <button type="button" onClick={onEndDay} className="btn-ghost flex min-h-[56px] w-full items-center justify-center gap-2" data-testid="garage-end-day">
+        <button type="button" onClick={() => setEndDayConfirmOpen(pendingOrders.length > 0)} className="btn-ghost flex min-h-[52px] w-full items-center justify-center gap-2" data-testid="garage-end-day">
           End Day {game.day} → Day {game.day + 1}
         </button>
       </div>
+
+      {endDayConfirmOpen && (
+        <div className="fixed inset-0 z-[40] flex items-center justify-center bg-black/70 p-4" role="presentation">
+          <section className="neon-card w-full max-w-sm rounded-2xl p-4" role="dialog" aria-modal="true" aria-labelledby="end-day-title">
+            <h2 id="end-day-title" className="font-serif-baked text-xl font-bold text-[#fbe6cc]">End Day?</h2>
+            <p className="mt-2 text-sm leading-snug text-[#f3c4a8]">
+              {pendingOrders.length} pending order{pendingOrders.length === 1 ? '' : 's'} will cost {pendingOrders.length * Math.abs(C.MISSED_DAY_LOYALTY)} loyalty and add {pendingOrders.length * C.HEAT_MISSED_REGULAR} heat.
+            </p>
+            <div className="mt-4 flex gap-2">
+              <button type="button" className="btn-ghost min-w-0 flex-1" onClick={() => setEndDayConfirmOpen(false)}>Keep serving</button>
+              <button type="button" className="btn-primary min-w-0 flex-1" onClick={() => { setEndDayConfirmOpen(false); onEndDay(); }}>End Day</button>
+            </div>
+          </section>
+        </div>
+      )}
 
       {dayBeat && (
         <section className="day-beat fixed inset-x-3 top-1/2 z-[35] mx-auto max-w-md -translate-y-1/2 rounded-2xl border border-[#e8a04a]/70 bg-[#21150d]/95 p-5 text-center shadow-2xl" role="status" aria-live="polite" data-testid="day-beat">

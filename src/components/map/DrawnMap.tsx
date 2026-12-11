@@ -176,7 +176,7 @@ export function DrawnMap({
           <img
             src={asset('/art/map.webp')}
             alt="Hand-drawn map of Pane De-Casey: a parchment town with a river running through it and the bakery at the bottom"
-            className="absolute inset-0 h-full w-full object-cover"
+            className="absolute inset-0 h-full w-full object-contain"
             draggable={false}
           />
           {/* Red string: Home Base to every claimed node. Coordinates
@@ -212,31 +212,6 @@ export function DrawnMap({
             ))}
           </svg>
 
-          {/* Neighbourhood controls keep the overview readable on a phone. */}
-          {(['north', 'west', 'south'] as const).map((area) => (
-            <button
-              key={area}
-              type="button"
-              onClick={() => {
-                uiSfx.neighbourhoodExpand();
-                uiSfx.mapZoom('in');
-                onFocusArea(area);
-              }}
-              onPointerEnter={() => setHoverArea(area)}
-              onPointerLeave={() => setHoverArea(null)}
-              onFocus={() => setHoverArea(area)}
-              onBlur={() => setHoverArea(null)}
-              aria-label={`Expand ${area === 'north' ? 'North' : area === 'west' ? 'The West' : 'South-Land'} neighbourhood`}
-              className={`map-neighbourhood-control absolute z-20 ${area === 'north' ? 'left-[5%] top-[3%] w-[40%]' : area === 'west' ? 'left-[5%] top-[20%] w-[43%]' : 'right-[5%] bottom-[8%] w-[40%]'} ${hoverArea === area ? 'is-hovered' : ''}`}
-            >
-              <span className="block">{area === 'north' ? 'NORTH' : area === 'west' ? 'THE WEST' : 'SOUTH-LAND'}</span>
-              <span className="block text-[10px] font-normal tracking-[0.08em]">
-                {area === 'north' ? 'estates + gardens' : area === 'west' ? 'people + supply' : 'river + industry'} · {LOCATIONS.filter((loc) => loc.area === area).length} locations
-              </span>
-              <span className="mt-0.5 block text-[10px] font-normal normal-case tracking-normal opacity-80">Tap to open section</span>
-            </button>
-          ))}
-
           {/* Home Base — the bakery. Tapping it heads to the Garage. */}
           <button
             type="button"
@@ -251,13 +226,10 @@ export function DrawnMap({
             <span className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-[#e8a33d] bg-[#241a12]/90 text-[#e8a33d] shadow-lg transition-transform group-hover:scale-110">
               <NodeGlyph glyph="loaf" className="h-6 w-6" />
             </span>
-            <span className="whitespace-nowrap rounded bg-black/75 px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-[#f6ead5]">
-              Home Base
-            </span>
           </button>
 
           {/* Node pins. */}
-          {LOCATIONS.map((loc) => {
+          {LOCATIONS.map((loc, index) => {
             const scouted = game.scouted.includes(loc.id);
             const regularsHere = REGULARS.filter(
               (r) => game.regularLocations[r.id] === loc.id,
@@ -298,7 +270,7 @@ export function DrawnMap({
                     backgroundColor: scouted ? '#241a12ee' : '#241a12cc',
                   }}
                 >
-                  <NodeGlyph glyph={scouted ? loc.glyph : 'unknown'} className="h-6 w-6" />
+                  <span className="font-mono text-sm font-bold">{index + 1}</span>
                   {orderHere && (
                     <span
                       className="absolute -right-2 -top-2 flex min-h-6 min-w-6 items-center justify-center rounded-full border border-[#241914] bg-[#e8a33d] px-1 text-[11px] font-bold text-[#241914]"
@@ -316,7 +288,7 @@ export function DrawnMap({
                     </span>
                   )}
                 </button>
-                {(scouted || regularsHere.length > 0 || focusArea || dailyResource) && (
+                {(selected && (scouted || regularsHere.length > 0 || dailyResource)) && (
                   <span className="absolute left-1/2 top-full z-10 mt-1 flex -translate-x-1/2 flex-col items-center gap-1">
                     {(scouted || focusArea) && (
                       <span className="whitespace-nowrap rounded bg-black/75 px-1.5 py-0.5 text-[11px] font-bold text-[#f6ead5]">
@@ -351,6 +323,32 @@ export function DrawnMap({
       </div>
         <div aria-hidden="true" className={`pointer-events-none absolute inset-y-0 left-0 z-10 w-8 bg-gradient-to-r from-[#17100a] to-transparent transition-opacity ${atStart ? 'opacity-0' : 'opacity-100'}`} />
         <div aria-hidden="true" className={`pointer-events-none absolute inset-y-0 right-0 z-10 w-8 bg-gradient-to-l from-[#17100a] to-transparent transition-opacity ${atEnd ? 'opacity-0' : 'opacity-100'}`} />
+      </div>
+      <div className="map-neighbourhood-chips" aria-label="Patch neighbourhoods">
+        {(['north', 'west', 'south'] as const).map((area) => (
+          <button
+            key={area}
+            type="button"
+            onClick={() => {
+              uiSfx.neighbourhoodExpand();
+              uiSfx.mapZoom('in');
+              onFocusArea(area);
+            }}
+            onPointerEnter={() => setHoverArea(area)}
+            onPointerLeave={() => setHoverArea(null)}
+            onFocus={() => setHoverArea(area)}
+            onBlur={() => setHoverArea(null)}
+            aria-label={`Expand ${area === 'north' ? 'North' : area === 'west' ? 'The West' : 'South-Land'} neighbourhood`}
+            className={`map-neighbourhood-control ${hoverArea === area ? 'is-hovered' : ''}`}
+          >
+            <span>{area === 'north' ? 'NORTH' : area === 'west' ? 'THE WEST' : 'SOUTH-LAND'}</span>
+            <small>{area === 'north' ? 'estates + gardens' : area === 'west' ? 'people + supply' : 'river + industry'} · {LOCATIONS.filter((loc) => loc.area === area).length} locations</small>
+          </button>
+        ))}
+      </div>
+      <div className="map-pin-legend" aria-label="Map pin legend">
+        <span>H · Home Base</span>
+        {LOCATIONS.map((loc, index) => <span key={loc.id}>{index + 1} · {loc.name}</span>)}
       </div>
     </figure>
   );

@@ -90,7 +90,7 @@ export default function AquariumScreen() {
   return (
     <div className="pixel-bg screen-frame relative overflow-x-clip text-[#e8e6e3]" data-testid="aquarium">
       <Hud game={game} />
-      <main className="relative mx-auto w-full max-w-md px-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 lg:max-w-lg">
+      <main className="relative mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col overflow-y-auto px-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 lg:max-w-lg">
         <button
           type="button"
           onClick={() => {

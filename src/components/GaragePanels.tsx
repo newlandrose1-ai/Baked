@@ -231,17 +231,20 @@ export function OvenPanel({ orders, game }: { orders: Order[]; game: GameState }
             : 0;
           return (
           <li key={o.id} className="rounded-lg border border-[#4c3420] bg-black/35 p-2.5" data-testid={`workbench-order-${o.id}`}>
-            <p className="text-sm">
-              <strong>{o.customerName}</strong> · {o.targetWeight} g {o.kind === 'flour' ? 'loaf' : 'salt bag'} · ${o.price} · {o.locationName}
-            </p>
-            <p className={`mt-1 text-xs ${canAfford ? 'text-[#f4c979]' : 'text-[#ff9aa6]'}`}>
-              {apCost === 0 ? 'Free service opportunity' : `Serving this regular uses ${apCost} AP`} · {game.ap}/{C.MAX_AP} AP remaining
-            </p>
-            {!active && (
-              <button type="button" onClick={() => startBake(o.id)} disabled={!canAfford} className="btn-primary mt-2 min-h-[48px] px-4 disabled:cursor-not-allowed disabled:opacity-45" data-testid={`workbench-start-${o.id}`}>
-                {canAfford ? `Start serving · ${apCost} AP · ${C.BAKE_TIMER_MS / 1000}s` : `Need ${apCost} AP to serve`}
-              </button>
-            )}
+            <div className="flex items-start gap-2">
+              <div className="min-w-0 flex-1 text-sm leading-snug">
+                <strong className="block break-words text-[#fbe6cc]">{o.customerName} · {o.targetWeight} g {o.kind === 'flour' ? 'loaf' : 'salt bag'}</strong>
+                <span className="mt-0.5 block text-xs text-[#cbb79b]">${o.price} · {o.locationName}</span>
+                <span className={`mt-1 block text-xs ${canAfford ? 'text-[#f4c979]' : 'text-[#ff9aa6]'}`}>
+                  {apCost === 0 ? 'Free service opportunity' : `Serving uses ${apCost} AP`} · {game.ap}/{C.MAX_AP} AP left
+                </span>
+              </div>
+              {!active && (
+                <button type="button" onClick={() => startBake(o.id)} disabled={!canAfford} className="btn-primary min-h-[44px] shrink-0 px-2.5 text-xs disabled:cursor-not-allowed disabled:opacity-45" data-testid={`workbench-start-${o.id}`}>
+                  {canAfford ? 'Serve' : `Need ${apCost} AP`}
+                </button>
+              )}
+            </div>
             {active && (
               <div className="mt-2" data-testid={`workbench-timer-${o.id}`}>
                 <div className="flex items-center justify-between text-xs text-[#a8a6a3]" role="timer" aria-live="polite" aria-atomic="true">
