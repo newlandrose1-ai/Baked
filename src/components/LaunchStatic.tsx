@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { uiSfx } from '../lib/ui-sfx.ts';
 
 /** A short analog-TV tuning beat between the app shell and the anime intro. */
 export default function LaunchStatic({ onDone }: { onDone: () => void }) {
@@ -14,6 +15,9 @@ export default function LaunchStatic({ onDone }: { onDone: () => void }) {
   }, [onDone]);
 
   useEffect(() => {
+    if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      uiSfx.tvStatic();
+    }
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape' || event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();

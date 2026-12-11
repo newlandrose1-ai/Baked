@@ -40,6 +40,7 @@ export default function GarageDoorTransition({ onDone, muted = false }: { onDone
       finish();
       return;
     }
+    if (!muted) uiSfx.garageDoorOpen();
     const t = window.setTimeout(finish, 2550);
     return () => window.clearTimeout(t);
     // finish is stable by ref; onDone is a stable nav callback.

@@ -87,7 +87,47 @@ function sweep(
 }
 
 export const uiSfx = {
-  /** A crisp, low-volume tick for selecting a destination or item. */
+  /** A brief CRT hiss and tuner sweep for the app launch handoff. */
+  tvStatic(): void {
+    const context = ensureAudio();
+    if (!context || !master) return;
+    const when = context.currentTime + 0.004;
+    const length = Math.max(1, Math.ceil(context.sampleRate * 0.28));
+    const buffer = context.createBuffer(1, length, context.sampleRate);
+    const samples = buffer.getChannelData(0);
+    for (let i = 0; i < length; i += 1) {
+      const fade = Math.min(1, i / (context.sampleRate * 0.018), (length - i) / (context.sampleRate * 0.045));
+      samples[i] = (Math.random() * 2 - 1) * Math.max(0, fade);
+    }
+    const source = context.createBufferSource();
+    const filter = context.createBiquadFilter();
+    const envelope = context.createGain();
+    source.buffer = buffer;
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(1800, when);
+    filter.frequency.exponentialRampToValueAtTime(620, when + 0.26);
+    filter.Q.value = 0.7;
+    envelope.gain.setValueAtTime(0.0001, when);
+    envelope.gain.exponentialRampToValueAtTime(0.18 * (loadSettings().sfx / 100), when + 0.012);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, when + 0.28);
+    source.connect(filter).connect(envelope).connect(master);
+    source.start(when);
+    source.stop(when + 0.3);
+    sweep(context, when, 2200, 340, 0.24, 0.1);
+  },
+
+  /** A compact mechanical clunk and rising rail scrape as the garage door starts. */
+  garageDoorOpen(): void {
+    const context = ensureAudio();
+    haptic([10, 20, 12]);
+    if (!context) return;
+    const when = context.currentTime + 0.004;
+    tone(context, when, 118, 54, 0.16, 0.28, 'sine');
+    sweep(context, when + 0.045, 170, 720, 0.34, 0.16);
+    tone(context, when + 0.1, 620, 980, 0.22, 0.08, 'triangle');
+  },
+
+  /** A crisp, low-volume UI sound for selecting a destination or item. */
   select(): void {
     const context = ensureAudio();
     haptic(8);
