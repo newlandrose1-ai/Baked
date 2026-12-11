@@ -25,7 +25,7 @@ import WarRoomGarage from '../components/WarRoomGarage.tsx';
 import { asset } from '../lib/asset.ts';
 import { WAR_ROOM_HOTSPOTS, type WarRoomHotspotId } from '../game/config.ts';
 import * as C from '../game/config.ts';
-import { buyFlour, buySalt, canStartShift, endDay, hireWorker, rest, todaysOrders } from '../game/engine.ts';
+import { buyFlour, buySalt, canStartShift, endDay, hireWorker, rest, serveApCost, todaysOrders } from '../game/engine.ts';
 import {
   advanceOnboarding,
   currentStep,
@@ -282,39 +282,47 @@ export default function GarageScreen() {
             in the Oven panel, one tap on the oven away. */}
         <section aria-label="Today's orders" data-testid="garage-orders" className="mt-3">
           {orders.length === 0 && <p className="text-sm text-[#d9c4a6]">No orders today.</p>}
-          <ul className="space-y-2">
-            {orders.map((o) => (
-              <li key={o.id} className="neon-card rounded-xl px-2 py-1">
-                <div className="flex min-h-[44px] items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => nav(`/map?node=${o.locationId}`)}
-                    // 9 Dec 2026 mobile-format pass: the button was
-                    // only ~20 px tall (its text) inside a 44 px
-                    // row. Now the full row height is tappable;
-                    // the inner span carries the truncation.
-                    className="flex min-h-[44px] min-w-0 flex-1 items-center py-1 text-left text-sm font-semibold text-[#fbe6cc]"
-                    aria-label={`${o.customerName}'s order at ${o.locationName} — show on map`}
-                  >
-                    <span className="min-w-0 flex-1 truncate">{o.customerName} · {o.targetWeight} g {o.kind === 'flour' ? 'loaf' : 'salt bag'} · <span className="font-mono">${o.price}</span> · <span className="font-mono text-[#cbb79b]">{o.regularId === 'tony' ? 2 : 1} AP</span></span>
-                  </button>
-                  {o.status === 'pending' ? (
+            <ul className="space-y-2">
+            {orders.map((o) => {
+              const apCost = serveApCost(game, o);
+              const canAfford = game.ap >= apCost;
+              return (
+                <li key={o.id} className="neon-card rounded-xl px-2 py-1">
+                  <div className="flex min-h-[44px] items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => startOrder(o)}
-                      className="btn-primary min-h-[44px] shrink-0 px-3"
-                      aria-label={`Bake ${o.customerName}'s order`}
+                      onClick={() => nav(`/map?node=${o.locationId}`)}
+                      // 9 Dec 2026 mobile-format pass: the button was
+                      // only ~20 px tall (its text) inside a 44 px
+                      // row. Now the full row height is tappable;
+                      // the inner span carries the truncation.
+                      className="flex min-h-[44px] min-w-0 flex-1 items-center py-1 text-left text-sm font-semibold text-[#fbe6cc]"
+                      aria-label={`${o.customerName}'s order at ${o.locationName} — show on map`}
                     >
-                      Bake it
+                      <span className="min-w-0 flex-1 truncate">
+                        {o.customerName} · {o.targetWeight} g {o.kind === 'flour' ? 'loaf' : 'salt bag'} · <span className="font-mono">${o.price}</span> · <span className="font-mono text-[#f4c979]">{apCost === 0 ? 'FREE' : `${apCost} AP to serve`}</span>
+                      </span>
                     </button>
-                  ) : (
-                    <span className="shrink-0 text-xs text-[#cbb79b]">
-                      {o.status}{o.deliveredGrams !== null ? ` · ${o.deliveredGrams} g · $${o.revenue ?? 0}` : ''}
-                    </span>
-                  )}
-                </div>
-              </li>
-            ))}
+                    {o.status === 'pending' ? (
+                      <button
+                        type="button"
+                        onClick={() => startOrder(o)}
+                        disabled={!canAfford}
+                        className="btn-primary min-h-[44px] shrink-0 px-3 disabled:cursor-not-allowed disabled:opacity-45"
+                        aria-label={canAfford ? `Serve ${o.customerName}'s order for ${apCost} AP` : `Cannot serve ${o.customerName}; needs ${apCost} AP and only ${game.ap} remains`}
+                        title={canAfford ? `Serving this regular uses ${apCost} AP` : `Need ${apCost} AP to serve; only ${game.ap} left today`}
+                      >
+                        {canAfford ? `Serve · ${apCost} AP` : `Need ${apCost} AP`}
+                      </button>
+                    ) : (
+                      <span className="shrink-0 text-xs text-[#cbb79b]">
+                        {o.status}{o.deliveredGrams !== null ? ` · ${o.deliveredGrams} g · $${o.revenue ?? 0}` : ''}
+                      </span>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         </section>
 
@@ -396,7 +404,7 @@ export default function GarageScreen() {
       )}
       {panel === 'oven' && (
         <GarageZoneSheet title="Oven / Workbench" accent="#e8a33d" onClose={() => setPanel(null)}>
-          <OvenPanel orders={orders} />
+          <OvenPanel orders={orders} game={game} />
         </GarageZoneSheet>
       )}
       {panel === 'rubbish' && (

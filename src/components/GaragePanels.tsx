@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useCustomerDiscovery } from './CustomerReveal.tsx';
 import * as C from '../game/config.ts';
+import { serveApCost } from '../game/engine.ts';
 import { loyaltyStatus } from '../game/rules.ts';
 import type { GameState, Order } from '../game/store.ts';
 
@@ -148,7 +149,7 @@ export function WholesalerPanel({
   );
 }
 
-export function OvenPanel({ orders }: { orders: Order[] }) {
+export function OvenPanel({ orders, game }: { orders: Order[]; game: GameState }) {
   const { startOrder } = useCustomerDiscovery();
   const pending = orders.filter((o) => o.status === 'pending');
   const [activeBakes, setActiveBakes] = useState<Record<string, { startedAt: number; durationMs: number }>>(() => {
@@ -220,6 +221,8 @@ export function OvenPanel({ orders }: { orders: Order[] }) {
       <ul className="mt-3 space-y-2">
         {pending.map((o) => {
           const active = activeBakes[o.id];
+          const apCost = serveApCost(game, o);
+          const canAfford = game.ap >= apCost;
           const elapsed = active ? Math.max(0, now - active.startedAt) : 0;
           const remaining = active ? Math.max(0, active.durationMs - elapsed) : 0;
           const ready = Boolean(active && remaining === 0);
@@ -231,9 +234,12 @@ export function OvenPanel({ orders }: { orders: Order[] }) {
             <p className="text-sm">
               <strong>{o.customerName}</strong> · {o.targetWeight} g {o.kind === 'flour' ? 'loaf' : 'salt bag'} · ${o.price} · {o.locationName}
             </p>
+            <p className={`mt-1 text-xs ${canAfford ? 'text-[#f4c979]' : 'text-[#ff9aa6]'}`}>
+              {apCost === 0 ? 'Free service opportunity' : `Serving this regular uses ${apCost} AP`} · {game.ap}/{C.MAX_AP} AP remaining
+            </p>
             {!active && (
-              <button type="button" onClick={() => startBake(o.id)} className="btn-primary mt-2 min-h-[48px] px-4" data-testid={`workbench-start-${o.id}`}>
-                Start baking · {C.BAKE_TIMER_MS / 1000}s
+              <button type="button" onClick={() => startBake(o.id)} disabled={!canAfford} className="btn-primary mt-2 min-h-[48px] px-4 disabled:cursor-not-allowed disabled:opacity-45" data-testid={`workbench-start-${o.id}`}>
+                {canAfford ? `Start serving · ${apCost} AP · ${C.BAKE_TIMER_MS / 1000}s` : `Need ${apCost} AP to serve`}
               </button>
             )}
             {active && (

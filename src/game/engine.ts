@@ -318,6 +318,33 @@ export function rest(game: GameState): ActionResult {
 }
 
 /**
+ * The visible cost of serving an order. Keep this beside settlement so the
+ * Garage, Patch and minigames cannot drift from the rule that actually
+ * deducts AP. Wesley's bonus opportunity is free; Tony's mature Tell 3 can
+ * waive his usual 2 AP price.
+ */
+export function serveApCost(game: GameState, order: Order): number {
+  const regular = regularById(order.regularId);
+  if (order.bonus) return 0;
+  if (regular?.id === 'tony' && (game.tells.tony ?? 0) >= 3 && (game.loyalty.tony ?? 0) >= LOYALTY_MAX) {
+    return 0;
+  }
+  return regular?.serveAp ?? SERVE_AP;
+}
+
+/** Shared affordability gate for service buttons and deep-link entry points. */
+export function canServeOrder(game: GameState, order: Order): { ok: boolean; reason: string } {
+  const cost = serveApCost(game, order);
+  if (game.ap < cost) {
+    return {
+      ok: false,
+      reason: `Serving ${order.customerName} needs ${cost} AP — only ${game.ap} left today.`,
+    };
+  }
+  return { ok: true, reason: '' };
+}
+
+/**
  * Settle one order after a minigame reports its final weight.
  * Applies — exactly once — the ingredient consumption, the fixed
  * sale price, loyalty, AP, services and tell unlocks.
@@ -344,13 +371,9 @@ export function settleOrder(
 
   // --- AP cost (Tony's banter costs 2 AP; his Tell 3 removes it
   // at max loyalty; a Wesley bonus order costs no AP) ---
-  let apCost = order.bonus ? 0 : (regular?.serveAp ?? SERVE_AP);
-  if (regular?.id === 'tony' && tells >= 3 && loyaltyNow >= LOYALTY_MAX) {
-    apCost = 0;
-  }
-  if (game.ap < apCost) {
-    return { ok: false, reason: `Serving ${order.customerName} needs ${apCost} AP.` };
-  }
+  const apCost = serveApCost(game, order);
+  const serveGate = canServeOrder(game, order);
+  if (!serveGate.ok) return { ok: false, reason: serveGate.reason };
 
   // --- Ingredient (the poured amount is consumed, whatever happens) ---
   const stock = order.kind === 'flour' ? game.flourGrams : game.salt;

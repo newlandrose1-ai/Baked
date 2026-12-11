@@ -7,8 +7,9 @@ import {
   POUR_RAMP_DOUBLING_MS,
   POUR_START_RATE_G_PER_S,
 } from '../../game/config.ts';
-import { settleOrder } from '../../game/engine.ts';
+import { serveApCost, settleOrder } from '../../game/engine.ts';
 import { store, useStore } from '../../game/store.ts';
+import { Hud } from '../../components/Hud.tsx';
 import { ORDER_PRESETS } from './minigame/presets';
 import {
   MODIFIER_CATALOG,
@@ -45,6 +46,7 @@ export default function FlourPouringGame() {
     ? game.orders.find((o) => o.id === searchParams.get('order'))
     : undefined;
   const orderMode = Boolean(gameOrder);
+  const orderApCost = gameOrder ? serveApCost(game, gameOrder) : 0;
 
   // MODIFIERS REMOVED FROM THE ORDER PATH (8 Dec 2026,
   // visual-consistency sweep): Shaky Hands / Cheap Scale were a
@@ -244,6 +246,7 @@ export default function FlourPouringGame() {
 
   return (
     <div className="screen-frame bakery-worktop flour-pour-scene flex min-h-0 flex-col overflow-hidden text-[#e8e6e3]">
+      {orderMode && <Hud game={game} />}
       <header className="shrink-0 border-b border-[#4c3420]/70 bg-[#1e120a]/75">
         <div className="mx-auto flex min-w-0 max-w-[1200px] items-center gap-2 px-2.5 py-1.5 sm:px-6 sm:py-2">
           <button
@@ -369,8 +372,9 @@ export default function FlourPouringGame() {
               <span className="truncate font-serif-baked text-sm font-semibold uppercase tracking-[0.12em] sm:text-base">
                 {orderMode && gameOrder ? gameOrder.customerName : activePreset.subtitle.split('·')[0].trim()}
               </span>
-              <span className="shrink-0 font-mono text-xl font-bold tabular-nums sm:text-2xl">
-                {order.targetWeight} g
+              <span className="flex shrink-0 items-end gap-2">
+                {orderMode && <span className="font-mono text-xs font-bold uppercase tracking-wide text-[#6b3f18]">{orderApCost === 0 ? 'free serve' : `${orderApCost} AP to serve`}</span>}
+                <span className="font-mono text-xl font-bold tabular-nums sm:text-2xl">{order.targetWeight} g</span>
               </span>
             </div>
 

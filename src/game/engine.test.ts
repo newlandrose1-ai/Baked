@@ -12,6 +12,7 @@ import {
   keepResumes,
   rest,
   setBakeryName,
+  serveApCost,
   settleOrder,
   settleShift,
   scoutLocation,
@@ -128,6 +129,24 @@ test('buyFlour adds a kilo for $4', () => {
   const after = apply(game, buyFlour(game));
   assert.equal(after.money, 46);
   assert.equal(after.flourGrams, 13_500);
+});
+
+test('serveApCost exposes the same regular, Tony, bonus, and waiver costs as settlement', () => {
+  const game = fresh();
+  const wesley = game.orders.find((o) => o.regularId === 'wesley');
+  const tony = game.orders.find((o) => o.regularId === 'tony');
+  assert.ok(wesley);
+  assert.ok(tony);
+  assert.equal(serveApCost(game, wesley), 1);
+  assert.equal(serveApCost(game, tony), 2);
+  assert.equal(serveApCost(game, { ...wesley, bonus: true }), 0);
+
+  const matureTony = {
+    ...game,
+    tells: { ...game.tells, tony: 3 },
+    loyalty: { ...game.loyalty, tony: 100 },
+  };
+  assert.equal(serveApCost(matureTony, tony), 0);
 });
 
 test('perfect pour settles: fixed price, flour consumed, AP spent, loyalty and Tell 1', () => {

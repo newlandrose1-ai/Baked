@@ -46,6 +46,24 @@
   }
 }
 
+/* AP is the day's decision budget, not a footnote. Keep it visually
+   distinct from inventory so the player reads the service-versus-territory
+   trade before tapping into a minigame. */
+.baked-ap-meter {
+  border: 1px solid rgba(232, 163, 61, 0.78);
+  border-radius: 0.75rem;
+  padding: 0.55rem 0.7rem 0.5rem;
+  background:
+    linear-gradient(135deg, rgba(106, 61, 20, 0.72), rgba(40, 23, 12, 0.96)),
+    radial-gradient(circle at 90% 0%, rgba(255, 221, 141, 0.18), transparent 44%);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 201, 0.12), 0 3px 12px rgba(0, 0, 0, 0.3);
+}
+
+.baked-ap-meter--critical {
+  border-color: rgba(218, 75, 55, 0.9);
+  background: linear-gradient(135deg, rgba(91, 35, 23, 0.82), rgba(40, 18, 12, 0.97));
+}
+
 /* Worn dark wooden worktop with warm amber overhead lamp glow and light flour dusting */
 .bakery-worktop {
   background-color: var(--baked-base);

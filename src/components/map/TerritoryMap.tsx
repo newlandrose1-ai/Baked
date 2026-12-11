@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { LOCATION_CATEGORY_META, LOCATIONS, type LocationDef } from '../../game/config.ts';
-import { checklistProgress } from '../../game/engine.ts';
+import { LOCATION_CATEGORY_META, LOCATIONS, MAX_AP, SCOUT_AP, type LocationDef } from '../../game/config.ts';
+import { checklistProgress, serveApCost } from '../../game/engine.ts';
 import { useStore } from '../../game/store.ts';
 import { portraitUrls } from '../../lib/map/portraits.ts';
 import { uiSfx } from '../../lib/ui-sfx.ts';
@@ -123,12 +123,12 @@ function NodeCard({
             )}
             {orderHere && (
               <span className="inline-flex min-h-[28px] items-center rounded-full bg-[#e8a33d] px-2 text-xs font-semibold text-[#241914]">
-                Order: {orderHere.targetWeight} g · ${orderHere.price}
+                Order: {orderHere.targetWeight} g · ${orderHere.price} · {serveApCost(game, orderHere)} AP serve
               </span>
             )}
             {!scouted && (
               <span className="inline-flex min-h-[28px] items-center rounded-full border border-dashed border-[#6b5236] px-2 text-xs text-[#cbb79b]">
-                ? · {loc.scoutAp} AP to scout
+                LOCKED · unlock {loc.scoutAp} AP
               </span>
             )}
           </span>
@@ -160,6 +160,16 @@ export function TerritoryMap({ initialNodeId }: { initialNodeId?: string | null 
 
   const selected = selectedId ? LOCATIONS.find((l) => l.id === selectedId) ?? null : null;
   const standing = checklistProgress(game).standing;
+  const pendingOrders = game.orders.filter((order) => order.status === 'pending');
+  const regularServeCost = pendingOrders.reduce((total, order) => total + serveApCost(game, order), 0);
+  const planLine =
+    game.ap >= regularServeCost + SCOUT_AP
+      ? 'You can serve every regular and unlock one node today.'
+      : game.ap >= regularServeCost
+        ? `Serving every regular costs ${regularServeCost} AP — not enough remains for a ${SCOUT_AP} AP unlock.`
+        : game.ap >= SCOUT_AP
+          ? 'You cannot do everything: unlock turf now, or keep AP for the regulars.'
+          : 'No AP left — End Day resets the budget, but unfinished regulars take a loyalty hit.';
 
   const onSheetScouted = (id: string) => {
     // The sheet dispatches the scout itself; this just plays the
@@ -170,8 +180,28 @@ export function TerritoryMap({ initialNodeId }: { initialNodeId?: string | null 
   return (
     <section data-testid="territory-map">
       <DrawnMap game={game} selectedId={selectedId} onOpen={setSelectedId} focusArea={focusArea} onFocusArea={setFocusArea} />
+      <section className="ap-strategy-card mt-2 rounded-xl border border-[#e8a33d]/70 bg-[#3b2110]/85 px-3 py-3" data-testid="ap-strategy">
+        <div className="flex items-center justify-between gap-2">
+          <strong className="font-serif-baked text-lg text-[#fff0c9]">The daily trade-off</strong>
+          <span className="font-mono text-sm font-bold text-[#f4c979]">{game.ap}/{MAX_AP} AP left</span>
+        </div>
+        <p className="mt-1 text-sm leading-snug text-[#f0dcc0]">
+          Unlocking any new node costs <strong className="font-mono">{SCOUT_AP} AP</strong>. Serving today&apos;s regulars costs <strong className="font-mono">{regularServeCost} AP</strong> in total.
+        </p>
+        <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
+          <div className="rounded-lg border border-[#6d432c] bg-black/25 px-2 py-1.5">
+            <span className="block text-[#cbb79b]">All regulars</span>
+            <strong className="font-mono text-base text-[#f6ead5]">{regularServeCost} AP</strong>
+          </div>
+          <div className="rounded-lg border border-[#6d432c] bg-black/25 px-2 py-1.5">
+            <span className="block text-[#cbb79b]">One turf unlock</span>
+            <strong className="font-mono text-base text-[#f6ead5]">{SCOUT_AP} AP</strong>
+          </div>
+        </div>
+        <p className="mt-2 text-xs font-semibold text-[#f4c979]">{planLine}</p>
+      </section>
       <p className="mt-2 rounded-lg border border-[#4c3420] bg-[#1d130c]/75 px-3 py-2 text-xs text-[#d9c4a6]">
-        <span className="font-mono text-[#f6ead5]">{game.ap} AP</span> today · <span className="font-mono text-[#f6ead5]">{game.scouted.length}/{LOCATIONS.length}</span> claimed · standing <span className="font-mono text-[#e8a33d]">{standing}%</span>
+        <span className="font-mono text-[#f6ead5]">{game.ap} AP</span> remaining · <span className="font-mono text-[#f6ead5]">{game.scouted.length}/{LOCATIONS.length}</span> nodes unlocked · standing <span className="font-mono text-[#e8a33d]">{standing}%</span>
       </p>
 
       <details className="map-register mt-2" open={registerOpen} onToggle={(event) => setRegisterOpen(event.currentTarget.open)}>

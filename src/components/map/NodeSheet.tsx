@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCustomerDiscovery } from '../CustomerReveal.tsx';
 import { LEOPOLD_DAILY_SUPPLY, LOCATION_CATEGORY_META, REGULAR_STAT_META, regularById, SHIFT_AP_COST, SHIFTS_PER_DAY, SPEAKER_DAILY_BONUS, type LocationDef, type RegularDef } from '../../game/config.ts';
-import { canStartShift, scoutLocation, stationWorker } from '../../game/engine.ts';
+import { canStartShift, scoutLocation, serveApCost, stationWorker } from '../../game/engine.ts';
 import { loyaltyStatus } from '../../game/rules.ts';
 import { store, type GameState } from '../../game/store.ts';
 import { portraitUrls } from '../../lib/map/portraits.ts';
@@ -130,6 +130,7 @@ export function NodeSheet({
   const unstationed = game.workers.filter((w) => !w.stationedAt);
   const orderHere = game.orders.find((o) => o.locationId === loc.id && o.status === 'pending');
   const settledHere = game.orders.find((o) => o.locationId === loc.id && o.status !== 'pending');
+  const orderApCost = orderHere ? serveApCost(game, orderHere) : null;
 
   const onScout = () => {
     if (loc.category === 'hard-rubbish' && !rummageOpen) {
@@ -153,6 +154,11 @@ export function NodeSheet({
 
   const onBake = () => {
     if (!orderHere) return;
+    if (orderApCost !== null && game.ap < orderApCost) {
+      uiSfx.error();
+      setFlash({ ok: false, text: `Serving ${orderHere.customerName} needs ${orderApCost} AP — only ${game.ap} left today.` });
+      return;
+    }
     uiSfx.select();
     startOrder(orderHere);
   };
@@ -298,11 +304,23 @@ export function NodeSheet({
               </section>
             )}
 
+            {!scouted && (
+              <section className="rounded-lg border border-[#e8a33d]/60 bg-[#4a2b12]/45 p-3">
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#f4c979]">Locked turf</p>
+                <p className="mt-1 text-sm leading-snug text-[#f6ead5]">
+                  Unlocking this node costs <strong className="font-mono">{loc.scoutAp} AP</strong>. That comes from the same daily budget used to serve regulars.
+                </p>
+              </section>
+            )}
+
             {orderHere && (
               <section className="rounded-lg border border-[#4c3420] bg-black/35 p-3">
                 <p className="text-sm">
                   <strong>{orderHere.customerName}</strong> wants {orderHere.targetWeight} g{' '}
                   {orderHere.kind === 'flour' ? 'loaf' : 'salt bag'} · ${orderHere.price}
+                </p>
+                <p className="mt-1 text-xs font-semibold text-[#f4c979]">
+                  Serve cost: <span className="font-mono">{orderApCost === 0 ? 'FREE' : `${orderApCost} AP`}</span> · you have <span className="font-mono">{game.ap} AP</span>
                 </p>
               </section>
             )}
@@ -333,12 +351,12 @@ export function NodeSheet({
                 disabled={game.ap < loc.scoutAp || (loc.category === 'hard-rubbish' && rummageOpen)}
                 className="btn-primary flex min-h-[52px] w-full items-center justify-center gap-2 text-base disabled:opacity-50"
               >
-                {loc.category === 'hard-rubbish' ? (rummageOpen ? `Rummage complete · ${loc.scoutAp} AP` : `Rummage the pile · ${loc.scoutAp} AP`) : `Scout · ${loc.scoutAp} AP`} {game.ap < loc.scoutAp ? `(only ${game.ap} left)` : ''}
+                {loc.category === 'hard-rubbish' ? (rummageOpen ? `Rummage complete · ${loc.scoutAp} AP` : `Unlock by rummaging · ${loc.scoutAp} AP`) : `Unlock turf · ${loc.scoutAp} AP`} {game.ap < loc.scoutAp ? `(only ${game.ap} left)` : ''}
               </button>
             )}
             {scouted && orderHere && (
-              <button type="button" onClick={onBake} className="btn-primary flex min-h-[52px] w-full items-center justify-center gap-2 text-base">
-                Bake it · {orderHere.targetWeight} g
+              <button type="button" onClick={onBake} disabled={orderApCost !== null && game.ap < orderApCost} className="btn-primary flex min-h-[52px] w-full items-center justify-center gap-2 text-base disabled:cursor-not-allowed disabled:opacity-45">
+                {orderApCost !== null && game.ap < orderApCost ? `Need ${orderApCost} AP to serve` : `Serve order · ${orderApCost === 0 ? 'FREE' : `${orderApCost} AP`} · ${orderHere.targetWeight} g`}
               </button>
             )}
             {scouted && loc.id === 'recruit-location' && (
