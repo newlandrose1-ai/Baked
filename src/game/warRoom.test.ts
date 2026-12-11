@@ -206,3 +206,22 @@ test('map: every node stays inside its documented neighbourhood bounds', () => {
 
   assert.ok(MAP_AREA_BOUNDS.west.right < MAP_AREA_BOUNDS.south.left, 'West and South-Land placement fields must stay separated');
 });
+
+test('map: all planned neighbourhood boundaries are valid and non-overlapping', () => {
+  const entries = Object.entries(MAP_AREA_BOUNDS);
+  for (const [area, bounds] of entries) {
+    assert.ok(bounds.left >= 0 && bounds.right <= 100, `${area} x bounds must stay inside the map`);
+    assert.ok(bounds.top >= 0 && bounds.bottom <= 100, `${area} y bounds must stay inside the map`);
+    assert.ok(bounds.left < bounds.right, `${area} must have positive width`);
+    assert.ok(bounds.top < bounds.bottom, `${area} must have positive height`);
+  }
+
+  for (let i = 0; i < entries.length; i += 1) {
+    for (let j = i + 1; j < entries.length; j += 1) {
+      const [leftName, left] = entries[i];
+      const [rightName, right] = entries[j];
+      const overlaps = left.left < right.right && left.right > right.left && left.top < right.bottom && left.bottom > right.top;
+      assert.equal(overlaps, false, `${leftName} and ${rightName} neighbourhood bounds overlap`);
+    }
+  }
+});

@@ -263,11 +263,13 @@ export const HOME_BASE_MAP = { x: 50, y: 73 };
  * Neighbourhood placement contract for the supplied 1280×853 map art.
  *
  * These are percentage coordinates, not pixels. They describe the readable
- * pin field reserved for each section on the overview: West stays in the
- * west-side residential/rail district, while South-Land stays on the
+ * pin field reserved for each section on the overview: North is the upper
+ * estates strip, East is the far-side residential strip, West stays in the
+ * west-side residential/rail district, and South-Land stays on the
  * river-and-industry side. Keep the bounds slightly larger than the current
  * pins so individual nodes can move within their neighbourhood without
- * dissolving the section separation.
+ * dissolving the section separation. North and East are reserved for future
+ * content and intentionally have no LocationDef nodes yet.
  *
  * The bounds are presentation-only. They do not gate scouting or change the
  * game rules; tests use them to prevent future node edits from scattering a
@@ -280,8 +282,17 @@ export interface MapAreaBounds {
   bottom: number;
 }
 
-export const MAP_AREA_BOUNDS: Record<LocationDef['area'], MapAreaBounds> = {
+/** All planned neighbourhood sections, including future sections without nodes yet. */
+export type MapAreaId = 'north' | 'east' | 'west' | 'south';
+
+export const MAP_AREA_BOUNDS: Record<MapAreaId, MapAreaBounds> = {
+  // Reserved future section: the northern estates and upper map edge.
+  north: { left: 15, right: 52, top: 3, bottom: 13 },
+  // Reserved future section: the eastern residential strip beyond the river.
+  east: { left: 55, right: 92, top: 14, bottom: 37 },
+  // Current section: west-side residential streets and rail yards.
   west: { left: 15, right: 52, top: 15, bottom: 65 },
+  // Current section: river markets and the lower industrial strip.
   south: { left: 65, right: 87, top: 39, bottom: 72 },
 };
 
