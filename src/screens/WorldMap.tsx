@@ -51,7 +51,7 @@ export default function WorldMapScreen() {
       <header className="mb-2 flex shrink-0 items-end justify-between gap-4">
         <div className="min-w-0">
           <h1 className="font-display text-4xl font-bold tracking-wide text-paper sm:text-5xl">The Patch</h1>
-          <p className="mt-1 max-w-md text-sm leading-snug text-[#f4c979]">Every unlock spends the same AP you need to serve regulars.</p>
+          <p className="mt-1 max-w-md text-sm leading-snug text-[#f4c979]">Two neighbourhoods, one AP budget: follow the West for people and supply, or South-Land for river industry.</p>
           {/* The HUD already provides the global Menu escape. Keep only
               the local parent action here so the route hierarchy reads
               as Garage → Patch, not two competing exits. */}

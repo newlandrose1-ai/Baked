@@ -146,14 +146,13 @@ test('map: the surface opens zoomed in, centred on Home Base', () => {
   // 900 px surface, Home Base (x 50%) at 450 px. The framing
   // picks the offset nearest true centre that leaves Recruit
   // fully inside with clearance and no pin half-cut by either
-  // edge (9 Dec 2026 niggle fix — the old fixed 42 px bias
-  // left Landmark under the edge fade at 540 px and Riverside
-  // cut at 320 px).
-  assert.equal(mapInitialScrollLeft(900, 320), 225);
-  assert.equal(mapInitialScrollLeft(900, 360), 240);
-  assert.equal(mapInitialScrollLeft(900, 390), 227);
-  assert.equal(mapInitialScrollLeft(900, 430), 239);
-  assert.equal(mapInitialScrollLeft(900, 540), 202);
+  // edge. The tighter West/South-Land clusters change the
+  // nearest valid offsets at narrow widths.
+  assert.equal(mapInitialScrollLeft(900, 320), 231);
+  assert.equal(mapInitialScrollLeft(900, 360), 231);
+  assert.equal(mapInitialScrollLeft(900, 390), 218);
+  assert.equal(mapInitialScrollLeft(900, 430), 150);
+  assert.equal(mapInitialScrollLeft(900, 540), 150);
   assert.equal(mapInitialScrollLeft(900, 768), 66);
   const homeBasePx = (HOME_BASE_MAP.x / 100) * 900;
   const scrollLeft = mapInitialScrollLeft(900, 360);

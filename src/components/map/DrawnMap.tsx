@@ -227,10 +227,13 @@ export function DrawnMap({
               onFocus={() => setHoverArea(area)}
               onBlur={() => setHoverArea(null)}
               aria-label={`Expand ${area === 'west' ? 'The West' : 'South-Land'} neighbourhood`}
-              className={`map-neighbourhood-control absolute z-20 ${area === 'west' ? 'left-[7%] top-[7%] w-[38%]' : 'right-[7%] bottom-[7%] w-[38%]'} ${hoverArea === area ? 'is-hovered' : ''}`}
+              className={`map-neighbourhood-control absolute z-20 ${area === 'west' ? 'left-[5%] top-[8%] w-[43%]' : 'right-[5%] bottom-[8%] w-[40%]'} ${hoverArea === area ? 'is-hovered' : ''}`}
             >
               <span className="block">{area === 'west' ? 'THE WEST' : 'SOUTH-LAND'}</span>
-              <span className="block text-[10px] font-normal tracking-[0.08em]">{LOCATIONS.filter((loc) => loc.area === area).length} locations · expand</span>
+              <span className="block text-[10px] font-normal tracking-[0.08em]">
+                {area === 'west' ? 'people + supply' : 'river + industry'} · {LOCATIONS.filter((loc) => loc.area === area).length} locations
+              </span>
+              <span className="mt-0.5 block text-[10px] font-normal normal-case tracking-normal opacity-80">Tap to open section</span>
             </button>
           ))}
 

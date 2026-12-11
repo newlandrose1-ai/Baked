@@ -266,7 +266,9 @@ export const LOCATIONS: LocationDef[] = [
     glyph: 'loaf', accent: '#e8a33d',
     flavour: "The old bakery. Leopold still thinks you're a customer.",
     does: 'Optional daily supply — $12 a day, no AP, no loyalty. Guaranteed money, no mates made.',
-    map: { x: 48, y: 11 },
+    // West cluster: keep the bakery and its regular close to the west-side
+    // residential streets instead of floating at the top edge of the board.
+    map: { x: 34, y: 27 },
   },
   {
     // 9 Dec 2026 text sweep: flavour/does/note are blank on
@@ -278,7 +280,8 @@ export const LOCATIONS: LocationDef[] = [
     flavour: '',
     does: '',
     image: asset('/art/locations/hard-rubbish.webp'),
-    map: { x: 20, y: 68 },
+    // West cluster: the rubbish pile sits down by the west rail yards.
+    map: { x: 20, y: 60 },
   },
   {
     id: 'auto-farm', name: 'Auto Farm', category: 'customer', area: 'west',
@@ -286,7 +289,9 @@ export const LOCATIONS: LocationDef[] = [
     glyph: 'cards', accent: '#7fb069',
     flavour: "Trading cards. Hot models. Don't ask what the cards are for.",
     does: 'Trading cards — not in this slice.',
-    map: { x: 86, y: 17 },
+    // West cluster: Auto Farm stays west of the river, near the customer
+    // streets and close enough to read as the same neighbourhood.
+    map: { x: 39, y: 42 },
   },
   {
     id: 'landmark', name: 'Landmark Location', category: 'landmark', area: 'west',
@@ -294,7 +299,8 @@ export const LOCATIONS: LocationDef[] = [
     glyph: 'landmark', accent: '#6fa8a0',
     flavour: 'The highest point in the patch. From here you can see the whole board.',
     does: 'The Landmark Board.',
-    map: { x: 71, y: 38 },
+    // West cluster: the overlook anchors the upper edge of the district.
+    map: { x: 47, y: 20 },
   },
   {
     id: 'recruit-location', name: 'Recruit Location', category: 'hiring', area: 'west',
@@ -302,7 +308,8 @@ export const LOCATIONS: LocationDef[] = [
     glyph: 'clipboard', accent: '#9b7ec4',
     flavour: 'People drift through looking for work. Some of them can hold a bag.',
     does: 'Hiring shifts: sort the resume folder, keep the ones worth their day rate.',
-    map: { x: 30, y: 42 },
+    // West cluster: hiring remains on the central-west approach to Home Base.
+    map: { x: 29, y: 43 },
   },
   // PROVISIONAL South-Land nodes (TUNABLE names/effects).
   {
@@ -311,7 +318,9 @@ export const LOCATIONS: LocationDef[] = [
     glyph: 'stall', accent: '#d97b2f',
     flavour: "Stalls, shouting, and the smell of fried things that aren't bread.",
     does: 'Busy stalls — nothing to buy here yet.',
-    map: { x: 47, y: 47 },
+    // South-Land cluster: markets follow the east bank and sit above the
+    // industrial strip, giving the section a clear entry point.
+    map: { x: 70, y: 44 },
   },
   {
     id: 'old-mill', name: 'The Old Mill', category: 'ambient', area: 'south',
@@ -319,7 +328,8 @@ export const LOCATIONS: LocationDef[] = [
     glyph: 'mill', accent: '#6f87a8',
     flavour: "Disused. The wheel still turns when nobody's watching.",
     does: 'Disused mill.',
-    map: { x: 88, y: 71 },
+    // South-Land cluster: the old mill anchors the lower-right industry.
+    map: { x: 82, y: 67 },
   },
   {
     id: 'riverside-stalls', name: 'Riverside Stalls', category: 'ambient', area: 'south',
@@ -327,7 +337,8 @@ export const LOCATIONS: LocationDef[] = [
     glyph: 'waves', accent: '#4fa3a5',
     flavour: "Traders by the water. Everything's a bit damp, including the deals.",
     does: 'Riverside traders.',
-    map: { x: 63, y: 58 },
+    // South-Land cluster: riverside stalls bridge the market and mill.
+    map: { x: 72, y: 56 },
   },
 ];
 
