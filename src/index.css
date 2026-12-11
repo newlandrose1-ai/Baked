@@ -884,6 +884,68 @@
   outline-offset: -4px;
 }
 .launch-still-image { object-fit: contain; }
+.launch-static-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 210;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  border: 0;
+  padding: 0;
+  color: #f4efe6;
+  background: #080808;
+  cursor: pointer;
+}
+.launch-static-noise,
+.launch-static-scanlines {
+  position: absolute;
+  inset: -12%;
+  pointer-events: none;
+}
+.launch-static-noise {
+  opacity: 0.82;
+  background:
+    repeating-radial-gradient(circle at 17% 31%, rgba(255,255,255,.86) 0 1px, transparent 1px 3px),
+    repeating-radial-gradient(circle at 73% 66%, rgba(0,0,0,.9) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(7deg, #eee 0 2px, #191919 2px 5px, #8a8a8a 5px 7px, #050505 7px 11px);
+  filter: contrast(1.75) grayscale(1);
+  animation: launch-static-jitter 90ms steps(2, end) infinite;
+}
+.launch-static-scanlines {
+  opacity: .3;
+  background: repeating-linear-gradient(0deg, transparent 0 3px, rgba(255,255,255,.36) 3px 4px, rgba(0,0,0,.72) 4px 6px);
+  mix-blend-mode: screen;
+  animation: launch-static-roll 260ms linear infinite;
+}
+.launch-static-label {
+  position: relative;
+  z-index: 1;
+  padding: .55rem .8rem;
+  border: 1px solid rgba(255,255,255,.44);
+  background: rgba(0,0,0,.6);
+  color: rgba(255,255,255,.9);
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: .75rem;
+  letter-spacing: .22em;
+  text-shadow: 0 0 9px rgba(255,255,255,.8);
+}
+.launch-static-screen:focus-visible { outline: 2px solid #e8a33d; outline-offset: -4px; }
+@keyframes launch-static-jitter {
+  0% { transform: translate3d(-2%, 1%, 0) scale(1.08); }
+  50% { transform: translate3d(2%, -1%, 0) scale(1.1); }
+  100% { transform: translate3d(0, 2%, 0) scale(1.08); }
+}
+@keyframes launch-static-roll {
+  from { transform: translateY(-10%); }
+  to { transform: translateY(10%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .launch-static-noise,
+  .launch-static-scanlines { animation: none; }
+}
 .title-action {
   position: relative;
   overflow: hidden;

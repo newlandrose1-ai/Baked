@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
+import LaunchStatic from './LaunchStatic.tsx';
 import IntroVideo from './IntroVideo.tsx';
 import { asset } from '../lib/asset.ts';
 
 /**
  * App launch sequence — the opening flow, before the Menu.
  *
- * Order (Hamish, 8 Dec 2026), matching bible §11:
- *   1. Baked intro video — IntroVideo, 2 s, skippable
- *   2. Garage ext — closed roller door, no title (`garage-hero.webp`)
- *   3. Garage ext logo — closed door with BAKED painted on it
+ * Order:
+ *   1. TV static tuning beat — short, skippable
+ *   2. Anime launch intro — generated portrait clip, skippable
+ *   3. Garage ext — closed roller door, no title (`garage-hero.webp`)
+ *   4. Garage ext logo — closed door with BAKED painted on it
  *      (`garage-title.webp`)
  *   → then the Menu, which IS the closed-garage title scene: the
  *     garage exterior is the way in, and tapping it plays the
@@ -31,18 +33,18 @@ import { asset } from '../lib/asset.ts';
  * resolved 8 Dec 2026) — a player with a bakery going lands
  * straight on the Menu.
  */
-const STEPS = ['video', 'ext', 'logo'] as const;
+const STEPS = ['static', 'video', 'ext', 'logo'] as const;
 type Step = (typeof STEPS)[number];
 
-// Auto-advance time per still step (ms). The 2 s video step runs on
-// the video itself. Still cards are deliberately brief so launch
+// Auto-advance time per still step (ms). The static and video steps run
+// on their own media. Still cards are deliberately brief so launch
 // hands control to the player quickly.
-const STEP_MS: Record<Exclude<Step, 'video'>, number> = {
+const STEP_MS: Record<Exclude<Step, 'static' | 'video'>, number> = {
   ext: 900,
   logo: 1000,
 };
 
-const STILL_SRC: Record<Exclude<Step, 'video'>, { src: string; alt: string }> = {
+const STILL_SRC: Record<Exclude<Step, 'static' | 'video'>, { src: string; alt: string }> = {
   ext: { src: asset('/art/garage-hero.webp'), alt: 'Gaz’s garage, roller door closed' },
   logo: { src: asset('/art/garage-title.webp'), alt: 'Gaz’s garage with BAKED painted across the roller door' },
 };
@@ -57,7 +59,7 @@ export default function LaunchSequence({ onDone }: { onDone: () => void }) {
   }, [onDone, step]);
 
   useEffect(() => {
-    if (step === 'video') return;
+    if (step === 'static' || step === 'video') return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       event.preventDefault();
@@ -72,10 +74,14 @@ export default function LaunchSequence({ onDone }: { onDone: () => void }) {
       onDone();
       return;
     }
-    if (step === 'video') return; // IntroVideo drives itself.
+    if (step === 'static' || step === 'video') return; // Media drives itself.
     const t = window.setTimeout(next, STEP_MS[step]);
     return () => window.clearTimeout(t);
   }, [next, step]);
+
+  if (step === 'static') {
+    return <LaunchStatic onDone={next} />;
+  }
 
   if (step === 'video') {
     return <IntroVideo onDone={next} />;
