@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
+import { BAKE_TIMER_MS, SCOUT_AP } from './config.ts';
 
 /**
  * The walkthrough is deliberately short. Each CTA performs the action it
- * names instead of advancing a passive slideshow. Gaz points to the map and
- * stock; the Oven becomes the handoff into the first playable order.
+ * names instead of advancing a passive slideshow. Gaz points to the market
+ * and map; the Oven keeps its first-bake guidance beside the real controls.
  */
 export type OnboardingTarget = 'inventory' | 'map' | 'oven';
+export type FirstBakeGuidePhase = 'start' | 'complete';
 
 export interface OnboardingStep {
   id: string;
@@ -13,6 +15,13 @@ export interface OnboardingStep {
   line: string;
   cta: string;
   target: OnboardingTarget;
+}
+
+export function firstBakeGuideLine(phase: FirstBakeGuidePhase): string {
+  if (phase === 'start') {
+    return `Choose an order and tap Start baking. Its ${BAKE_TIMER_MS / 1000}-second timer begins. When it ends, tap Complete bake to weigh the ingredients.`;
+  }
+  return 'When the timer reaches 00:00, tap Complete bake to weigh the ingredients.';
 }
 
 export const ONBOARDING_STEPS: OnboardingStep[] = [
@@ -26,14 +35,14 @@ export const ONBOARDING_STEPS: OnboardingStep[] = [
   {
     id: 'map',
     title: 'Head to the map',
-    line: 'Customers are out in the suburbs. Open the radio hill when you want to scout a location.',
+    line: `Choose a district, then a location and Scout it for ${SCOUT_AP} AP. Your first order is ready at the Oven, so scouting can wait.`,
     cta: 'Show me the map',
     target: 'map',
   },
   {
     id: 'first-order',
-    title: 'Make the first delivery',
-    line: "The Oven holds today's orders. Pick Bake it to weigh a customer's flour or salt, then End Day when you are done.",
+    title: 'Make your first bake',
+    line: firstBakeGuideLine('start'),
     cta: 'Open the Oven',
     target: 'oven',
   },

@@ -13,7 +13,7 @@
  * (GarageDoorTransition — the same CSS roller-door lift from the
  * launch sequence) and lands in the Garage interior. New Bake /
  * Load / Settings are real visible buttons in the bar below the
- * door. The launch sequence (video → ext → logo) ends here; the
+ * door. The short garage preview ends here; the
  * player opens the door. See docs/ARCHITECTURE.md ("Opening flow").
  *
  * The dialogs (New Bake / Load / Settings) are the supplied

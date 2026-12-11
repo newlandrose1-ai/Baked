@@ -867,6 +867,7 @@
 }
 .launch-skip-prompt {
   position: absolute;
+  z-index: 3;
   right: max(1.25rem, env(safe-area-inset-right));
   bottom: max(1rem, env(safe-area-inset-bottom));
   border: 1px solid rgba(244, 239, 230, 0.24);
@@ -877,6 +878,21 @@
   font-size: 0.8rem;
   line-height: 1;
   opacity: 0.9;
+}
+.launch-brand-wordmark {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  padding: 0.5rem;
+  color: #f6ead5;
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: clamp(3.25rem, 15vw, 6rem);
+  font-weight: 900;
+  letter-spacing: 0.18em;
+  text-align: center;
+  text-shadow: 0 3px 0 rgba(38, 24, 12, 0.9), 0 0 32px rgba(232, 160, 74, 0.35);
 }
 .launch-video-screen:focus-visible,
 .launch-still-screen:focus-visible {

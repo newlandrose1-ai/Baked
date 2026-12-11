@@ -151,35 +151,38 @@ Two bible-grounded systems live on the map:
 - **Tony Tell 1** (bible §7): when Tony becomes a regular (third
   service), up to three unscouted locations are revealed free.
 
-## Opening flow — video → title scene → door → Garage (8 Dec 2026)
 
-Bible §11's opening is Grey.Filter intro → Baked intro →
-closed-garage title scene → open garage → garage hub. The flow
-in this repo:
+## Opening flow — garage preview → title scene → door → Garage (12 Dec 2026)
 
-1. **Launch sequence** (`LaunchSequence`, on app launch at `/`):
-   intro video → garage ext → garage ext logo. Then it hands
-   over to the Menu. Deep links skip the sequence.
+The new-player flow keeps the Menu as the branded title scene and the
+garage door as the player's own entry action:
+
+1. **Launch preview** (`LaunchSequence`, fresh app at `/`): one
+   `garage-hero.webp` still, then the Menu. The still advances
+   900 ms after its image loads. A load failure or four-second
+   timeout fails forward to the Menu. Tap/click or Escape skips it;
+   reduced motion bypasses it. The unrelated Grey.Filter clip and
+   duplicate logo still are not in the launch path. Deep links and
+   returning players skip the preview in `App.tsx`.
 2. **Menu** (`/`): the closed-garage title scene. The garage
    exterior (door with BAKED painted on it) fills the screen
-   and IS the way in. Tapping it plays the door-open transition
+   and is the way in. Tapping it plays the door-open transition
    and lands in the Garage interior. New Bake / Load / Settings
-   are visible buttons in the bar below the door.
+   remain visible buttons in the bar below the door.
 3. **Garage door transition** (`GarageDoorTransition`): the CSS
    roller-door lift extracted from the old launch sequence —
    closed door on top lifting away to reveal the open garage
-   underneath. One component, used by the Menu (and previously
-   by the launch sequence). Skippable (tap/click/Enter/Space/
-   Escape), reduced-motion safe (skips straight through).
-4. **Garage** (`/garage`): the hub, where the onboarding
-   walkthrough waits on first visit.
+   underneath. It is skippable by tap/click/Enter/Space/Escape
+   and reduced-motion safe.
+4. **Garage** (`/garage`): a fresh door entry shows the Day One
+   Gaz + Cat scene, then the three-step walkthrough. The map handoff
+   carries a one-time scouting cue. Opening the Oven from the last
+   step keeps first-bake instructions beside its controls. The
+   direct New Bake route shows the same Oven guide.
 
-The door used to auto-play inside the launch sequence and land
-straight in the Garage. That was cut 8 Dec 2026: opening the
-door is the player's own move now, on the Menu — the launch
-shows the closed door and hands over, instead of opening it and
-dropping the player back at a closed door. If a real
-door-opening clip arrives, swap `GarageDoorTransition` for it.
+Opening the door remains the player's own move on the Menu. The
+legacy intro-video component and media files remain in the repo for
+reference, but are not loaded by `LaunchSequence`.
 
 ## War-room garage — the tabletop menu (8 Dec 2026, evening)
 

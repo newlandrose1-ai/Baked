@@ -1,98 +1,67 @@
-import { useCallback, useEffect, useState } from 'react';
-import IntroVideo from './IntroVideo.tsx';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { asset } from '../lib/asset.ts';
 
 /**
- * App launch sequence — the opening flow, before the Menu.
+ * New-player launch preview before the Menu.
  *
- * Order (Hamish, 8 Dec 2026), matching bible §11:
- *   1. Baked intro video — IntroVideo, 2 s, skippable
- *   2. Garage ext — closed roller door, no title (`garage-hero.webp`)
- *   3. Garage ext logo — closed door with BAKED painted on it
- *      (`garage-title.webp`)
- *   → then the Menu, which IS the closed-garage title scene: the
- *     garage exterior is the way in, and tapping it plays the
- *     garage-door-open transition (GarageDoorTransition) into the
- *     Garage interior. See docs/ARCHITECTURE.md ("Opening flow").
- *
- * The door lift used to play here as step 4 (with the interior as
- * step 5), auto-played on every launch. That was cut 8 Dec 2026:
- * the door opening is the player's own move now, on the Menu —
- * the launch shows the closed door and hands over, instead of
- * opening it and then dropping the player back at a closed door.
- * The lift itself lives in GarageDoorTransition.tsx, reused by
- * the Menu — there is still no supplied door-opening clip; if one
- * arrives, swap that component for it.
- *
- * Every step is tap-to-skip and auto-advances; the current media and
- * stills total about 3.9 s. Users who prefer reduced motion skip the
- * sequence entirely. Returning players skip it too: App.tsx only runs it
- * when the save has no real progress (docs/OPEN-QUESTIONS.md #19,
- * resolved 8 Dec 2026) — a player with a bakery going lands
- * straight on the Menu.
+ * The Menu already owns Baked's closed-garage title scene. A single,
+ * short garage exterior preview avoids the unrelated legacy Grey.Filter
+ * clip and the duplicate logo frame. The preview advances after its art
+ * loads, fails forward to the Menu if the asset stalls or breaks, and is
+ * skipped for reduced motion. Returning players and deep links bypass it
+ * in App.tsx. The player's own door-opening action remains on the Menu.
  */
-const STEPS = ['video', 'ext', 'logo'] as const;
-type Step = (typeof STEPS)[number];
-
-// Auto-advance time per still step (ms). The 2 s video step runs on
-// the video itself. Still cards are deliberately brief so launch
-// hands control to the player quickly.
-const STEP_MS: Record<Exclude<Step, 'video'>, number> = {
-  ext: 900,
-  logo: 1000,
-};
-
-const STILL_SRC: Record<Exclude<Step, 'video'>, { src: string; alt: string }> = {
-  ext: { src: asset('/art/garage-hero.webp'), alt: 'Gaz’s garage, roller door closed' },
-  logo: { src: asset('/art/garage-title.webp'), alt: 'Gaz’s garage with BAKED painted across the roller door' },
-};
+const STILL_MS = 900;
+const IMAGE_LOAD_FALLBACK_MS = 4000;
 
 export default function LaunchSequence({ onDone }: { onDone: () => void }) {
-  const [step, setStep] = useState<Step>('video');
+  const [imageReady, setImageReady] = useState(false);
+  const finishedRef = useRef(false);
 
-  const next = useCallback(() => {
-    const i = STEPS.indexOf(step);
-    if (i >= STEPS.length - 1) onDone();
-    else setStep(STEPS[i + 1]);
-  }, [onDone, step]);
-
-  useEffect(() => {
-    if (step === 'video') return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      event.preventDefault();
-      next();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [next, step]);
+  const finish = useCallback(() => {
+    if (finishedRef.current) return;
+    finishedRef.current = true;
+    onDone();
+  }, [onDone]);
 
   useEffect(() => {
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-      onDone();
+      finish();
       return;
     }
-    if (step === 'video') return; // IntroVideo drives itself.
-    const t = window.setTimeout(next, STEP_MS[step]);
-    return () => window.clearTimeout(t);
-  }, [next, step]);
+    const timer = window.setTimeout(
+      finish,
+      imageReady ? STILL_MS : IMAGE_LOAD_FALLBACK_MS,
+    );
+    return () => window.clearTimeout(timer);
+  }, [finish, imageReady]);
 
-  if (step === 'video') {
-    return <IntroVideo onDone={next} />;
-  }
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      finish();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [finish]);
 
-  const still = STILL_SRC[step];
   return (
     <button
       type="button"
-      aria-label={`Skip: ${still.alt}`}
-      onClick={next}
+      aria-label="Skip the garage preview and continue to the menu"
+      onClick={finish}
       className="launch-still-screen"
     >
+      {!imageReady && <span className="launch-brand-wordmark" aria-hidden="true">BAKED</span>}
       <img
-        src={still.src}
+        src={asset('/art/garage-hero.webp')}
         alt=""
-        className="launch-media-frame launch-still-image fade-in"
+        fetchPriority="high"
+        onLoad={() => setImageReady(true)}
+        onError={finish}
+        className={`launch-media-frame launch-still-image${imageReady ? ' fade-in' : ''}`}
+        style={{ opacity: imageReady ? 1 : 0 }}
       />
       <span className="launch-skip-prompt" aria-hidden="true">Tap to skip</span>
     </button>

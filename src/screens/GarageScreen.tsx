@@ -33,6 +33,7 @@ import {
   ONBOARDING_STEPS,
   setOnboarding,
   skipOnboarding,
+  type FirstBakeGuidePhase,
   useOnboarding,
 } from '../game/onboarding.ts';
 import { hasProgress, store, useStore } from '../game/store.ts';
@@ -93,6 +94,7 @@ export default function GarageScreen() {
   const [flash, setFlash] = useState<{ ok: boolean; text: string } | null>(null);
   const [dayBeat, setDayBeat] = useState<{ day: number; money: number; ap: number; heat: number } | null>(null);
   const [panel, setPanel] = useState<'wholesaler' | 'oven' | 'rubbish' | 'desk' | null>(null);
+  const [firstBakeGuidePhase, setFirstBakeGuidePhase] = useState<FirstBakeGuidePhase | null>(null);
   // The day summary is a collapsible "Last night" section directly
   // above End Day, so the feedback lands where the player is
   // looking.
@@ -114,6 +116,7 @@ export default function GarageScreen() {
     if (state?.initialStation !== 'oven' && state?.firstDayIntro !== true) return;
     if (state?.initialStation === 'oven') {
       setPanel('oven');
+      setFirstBakeGuidePhase('start');
       skipOnboarding();
     }
     nav(location.pathname, { replace: true, state: null });
@@ -165,9 +168,10 @@ export default function GarageScreen() {
       setOnboarding(advanceOnboarding(onboarding));
     } else if (step.target === 'map') {
       setOnboarding(advanceOnboarding(onboarding));
-      nav('/map');
+      nav('/map', { state: { firstMapTip: true } });
     } else {
       setOnboarding(skipOnboarding());
+      setFirstBakeGuidePhase('start');
       setPanel('oven');
     }
   };
@@ -403,7 +407,7 @@ export default function GarageScreen() {
       )}
       {panel === 'oven' && (
         <GarageZoneSheet title="Oven / Workbench" accent="#e8a33d" onClose={() => setPanel(null)}>
-          <OvenPanel orders={orders} />
+          <OvenPanel orders={orders} guidePhase={firstBakeGuidePhase} onGuidePhaseChange={setFirstBakeGuidePhase} />
         </GarageZoneSheet>
       )}
       {panel === 'rubbish' && (
@@ -450,7 +454,7 @@ export default function GarageScreen() {
                   className="min-h-[44px] rounded px-3 text-sm text-[#cbb79b] underline-offset-2 hover:underline"
                   data-testid="onboarding-skip"
                 >
-                  Skip Intro
+                  Skip tour
                 </button>
                 <button
                   ref={ctaRef}

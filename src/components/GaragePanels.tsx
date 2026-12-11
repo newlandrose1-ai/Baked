@@ -3,6 +3,7 @@ import { useCustomerDiscovery } from './CustomerReveal.tsx';
 import * as C from '../game/config.ts';
 import { loyaltyStatus } from '../game/rules.ts';
 import type { GameState, Order } from '../game/store.ts';
+import { firstBakeGuideLine, type FirstBakeGuidePhase } from '../game/onboarding.ts';
 
 /**
  * The zone panels' bodies — Wholesaler, Oven, Hard Rubbish.
@@ -148,7 +149,15 @@ export function WholesalerPanel({
   );
 }
 
-export function OvenPanel({ orders }: { orders: Order[] }) {
+export function OvenPanel({
+  orders,
+  guidePhase = null,
+  onGuidePhaseChange,
+}: {
+  orders: Order[];
+  guidePhase?: FirstBakeGuidePhase | null;
+  onGuidePhaseChange?: (phase: FirstBakeGuidePhase | null) => void;
+}) {
   const { startOrder } = useCustomerDiscovery();
   const pending = orders.filter((o) => o.status === 'pending');
   const [activeBakes, setActiveBakes] = useState<Record<string, { startedAt: number; durationMs: number }>>(() => {
@@ -198,6 +207,7 @@ export function OvenPanel({ orders }: { orders: Order[] }) {
       [orderId]: { startedAt: Date.now(), durationMs: C.BAKE_TIMER_MS },
     }));
     setNow(Date.now());
+    if (guidePhase === 'start') onGuidePhaseChange?.('complete');
   };
 
   const cancelBake = (orderId: string) => {
@@ -206,6 +216,9 @@ export function OvenPanel({ orders }: { orders: Order[] }) {
       delete next[orderId];
       return next;
     });
+    if (guidePhase === 'complete' && !Object.keys(activeBakes).some((id) => id !== orderId)) {
+      onGuidePhaseChange?.('start');
+    }
   };
 
   const openMinigame = (order: Order) => {
@@ -216,6 +229,28 @@ export function OvenPanel({ orders }: { orders: Order[] }) {
     <div>
       {pending.length === 0 && (
         <p className="mt-3 text-sm text-[#d9c4a6]">No orders waiting.</p>
+      )}
+      {guidePhase && (
+        <aside
+          role="note"
+          aria-label="First bake help"
+          aria-live="polite"
+          className="mt-3 flex items-start gap-3 rounded-lg border border-[#e8a33d]/70 bg-[#2a1b11] p-3"
+          data-testid="first-bake-guide"
+        >
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#e8a33d]">Your first bake</p>
+            <p className="mt-1 text-sm leading-snug text-[#f6ead5]">{firstBakeGuideLine(guidePhase)}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => onGuidePhaseChange?.(null)}
+            className="btn-ghost min-h-[44px] shrink-0 px-3 text-sm"
+            aria-label="Hide first-bake help"
+          >
+            Hide tip
+          </button>
+        </aside>
       )}
       <ul className="mt-3 space-y-2">
         {pending.map((o) => {

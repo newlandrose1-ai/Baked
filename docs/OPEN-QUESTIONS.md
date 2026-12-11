@@ -128,13 +128,14 @@ tests, lint and build pass.
 3. **Three claims on `/`.** Menu, World Map and Start_up_VFX all
    claimed the home route. Resolved: Menu at `/`, Map at `/map`,
    Start_up_VFX not routed (it was a blank placeholder). Opening
-   flow updated 8 Dec 2026 (drawn-map pass): `LaunchSequence.tsx`
-   plays video → garage ext → garage ext logo → **Menu**, and the
-   Menu's garage exterior is the way in — tapping the door plays
-   the door-open transition (`GarageDoorTransition.tsx`) into the
-   Garage interior, where onboarding waits (bible §11). The door
-   used to auto-play inside the launch sequence; opening it is
-   now the player's own move on the Menu.
+   flow updated 12 Dec 2026: `LaunchSequence.tsx` shows one short
+   `garage-hero.webp` preview before **Menu**. The unrelated legacy
+   Grey.Filter clip and duplicate logo still are not in the launch
+   path. The Menu's garage exterior remains the way in — tapping the
+   door plays `GarageDoorTransition.tsx` into the Garage interior.
+   First-run onboarding now supplies the map cue and keeps first-bake
+   guidance beside the Oven controls; see `ARCHITECTURE.md` and
+   `docs/ONBOARDING-OBSERVATION-2026-12-12.md`.
 
 4. **13 locations vs 5 nodes — RESOLVED 8 Dec 2026 (audit).**
    The "13" was an unexplained number in the supplied file. The
@@ -244,10 +245,12 @@ tests, lint and build pass.
     see `docs/art/ART.md`. Swap entries in `ROUTE_STINGS`; do not
     scatter sting logic through screens.
 
-16. **Intro video — RESOLVED.** The bundled launch clip is a 2-second,
-    1280×720 VP9 Baked title card with no audio. Its WebM and poster
-    filenames retain the older Grey.Filter label. `IntroVideo.tsx`
-    displays it before the Menu in an uncropped 16:9 frame.
+16. **Legacy intro video — RESOLVED 12 Dec 2026.** The published
+    first-run page played a six-second Grey.Filter clip ending on
+    `THE NEW BASELINE VELOCITY`. `LaunchSequence` no longer loads it;
+    a short Baked garage preview leads to the Menu instead. The old
+    `IntroVideo.tsx` component and public media are retained but unused.
+    No replacement video was created.
 
 17. **Who is the man with the glasses? — RESOLVED 8 Dec 2026.**
     He is **Wesley — The Third Eye**, a starting regular. Renamed to
@@ -512,9 +515,9 @@ First pass of the UX optimisation (spec: `docs/AUDIT-UX-2026-12-08.md`).
   bursts. The bible ±7.5% band, prices and settlement are
   untouched. Salt Bagging was checked and left alone (discrete
   pieces, no equivalent slowness).
-- **Forthcoming: a new intro video.** Hamish said a new video
-  is coming to replace the Grey.Filter launch intro. Do NOT
-  swap the video until it arrives — the current intro
-  (grey-filter-presents.webm) stays until the new file is
-  supplied, then it gets the same treatment (public/video/intro/,
-  original preserved in docs/incoming/video/).
+- **Forthcoming launch video — superseded 12 Dec 2026.** An earlier
+  direction was to keep the Grey.Filter clip until a replacement
+  arrived. This UX pass removed the unrelated clip from the launch
+  path and uses a short garage preview instead; no replacement video
+  is needed. A later supplied clip can be added deliberately without
+  replacing the retained legacy asset.

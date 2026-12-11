@@ -63,7 +63,7 @@ export default function App() {
 function AppShell() {
   const navigate = useNavigate();
   const location = useLocation();
-  // Launch sequence (video → garage ext → logo) runs on app launch,
+  // A brief garage exterior preview runs on a fresh app launch,
   // when the app opens at the entry route "/". It ends at the Menu —
   // the closed-garage title scene — whose garage exterior is the
   // player's own way in: tapping it plays the door-open transition
