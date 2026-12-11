@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { LOCATION_CATEGORY_META, LOCATIONS, MAX_AP, SCOUT_AP, type LocationDef } from '../../game/config.ts';
+import { LOCATION_CATEGORY_META, LOCATIONS, MAX_AP, NORTH_SCOUT_AP, SCOUT_AP, type LocationDef } from '../../game/config.ts';
 import { checklistProgress, serveApCost } from '../../game/engine.ts';
 import { useStore } from '../../game/store.ts';
 import { portraitUrls } from '../../lib/map/portraits.ts';
@@ -162,12 +162,13 @@ export function TerritoryMap({ initialNodeId }: { initialNodeId?: string | null 
   const standing = checklistProgress(game).standing;
   const pendingOrders = game.orders.filter((order) => order.status === 'pending');
   const regularServeCost = pendingOrders.reduce((total, order) => total + serveApCost(game, order), 0);
+  const cheapestUnlockAp = Math.min(...LOCATIONS.filter((location) => !game.scouted.includes(location.id)).map((location) => location.scoutAp), SCOUT_AP);
   const planLine =
-    game.ap >= regularServeCost + SCOUT_AP
+    game.ap >= regularServeCost + cheapestUnlockAp
       ? 'You can serve every regular and unlock one node today.'
       : game.ap >= regularServeCost
-        ? `Serving every regular costs ${regularServeCost} AP — not enough remains for a ${SCOUT_AP} AP unlock.`
-        : game.ap >= SCOUT_AP
+        ? `Serving every regular costs ${regularServeCost} AP — not enough remains for the cheapest ${cheapestUnlockAp} AP unlock.`
+        : game.ap >= cheapestUnlockAp
           ? 'You cannot do everything: unlock turf now, or keep AP for the regulars.'
           : 'No AP left — End Day resets the budget, but unfinished regulars take a loyalty hit.';
 
@@ -186,7 +187,7 @@ export function TerritoryMap({ initialNodeId }: { initialNodeId?: string | null 
           <span className="font-mono text-sm font-bold text-[#f4c979]">{game.ap}/{MAX_AP} AP left</span>
         </div>
         <p className="mt-1 text-sm leading-snug text-[#f0dcc0]">
-          Unlocking any new node costs <strong className="font-mono">{SCOUT_AP} AP</strong>. Serving today&apos;s regulars costs <strong className="font-mono">{regularServeCost} AP</strong> in total.
+          West and South-Land unlocks cost <strong className="font-mono">{SCOUT_AP} AP</strong>; North expansion costs <strong className="font-mono">{NORTH_SCOUT_AP} AP</strong>. Serving today&apos;s regulars costs <strong className="font-mono">{regularServeCost} AP</strong> in total.
         </p>
         <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
           <div className="rounded-lg border border-[#6d432c] bg-black/25 px-2 py-1.5">
@@ -195,7 +196,7 @@ export function TerritoryMap({ initialNodeId }: { initialNodeId?: string | null 
           </div>
           <div className="rounded-lg border border-[#6d432c] bg-black/25 px-2 py-1.5">
             <span className="block text-[#cbb79b]">One turf unlock</span>
-            <strong className="font-mono text-base text-[#f6ead5]">{SCOUT_AP} AP</strong>
+            <strong className="font-mono text-base text-[#f6ead5]">{cheapestUnlockAp} AP</strong>
           </div>
         </div>
         <p className="mt-2 text-xs font-semibold text-[#f4c979]">{planLine}</p>
@@ -216,10 +217,10 @@ export function TerritoryMap({ initialNodeId }: { initialNodeId?: string | null 
           <ChecklistPanel game={game} />
         </div>
 
-        {(focusArea ? [focusArea] : (['west', 'south'] as const)).map((area) => (
+        {(focusArea ? [focusArea] : (['north', 'west', 'south'] as const)).map((area) => (
           <div key={area} className="mt-4">
             <h2 className="mb-2 flex items-center justify-between font-serif-baked text-lg font-bold text-[#fbe6cc]">
-              <span>{focusArea ? `${area === 'west' ? 'The West' : 'South-Land'} · all locations` : area === 'west' ? 'The West' : 'South-Land'}</span>
+              <span>{focusArea ? `${area === 'north' ? 'North' : area === 'west' ? 'The West' : 'South-Land'} · all locations` : area === 'north' ? 'North' : area === 'west' ? 'The West' : 'South-Land'}</span>
               <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#a8a6a3]">{LOCATIONS.filter((l) => l.area === area).length} nodes</span>
             </h2>
             <ul className="space-y-2.5">

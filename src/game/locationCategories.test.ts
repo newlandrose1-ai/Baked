@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { LOCATION_CATEGORY_META, LOCATIONS } from './config.ts';
 
 test('every map location has a defined category language', () => {
-  assert.equal(LOCATIONS.length, 8);
+  assert.equal(LOCATIONS.length, 11);
   for (const location of LOCATIONS) {
     assert.ok(LOCATION_CATEGORY_META[location.category], `${location.id} has no category metadata`);
   }

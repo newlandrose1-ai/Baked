@@ -30,6 +30,7 @@ export const STARTING_FLOUR_GRAMS = 12_500; // one 12.5 kg bag
 // one of those. Recorded in docs/AUDIT-VERTICAL-SLICE-2026-12-09.md.
 export const MAX_AP = 6; // HANDOVER §11.1
 export const SCOUT_AP = 2; // BIBLE §8: Leopold's Bakery costs 2 AP to scout
+export const NORTH_SCOUT_AP = 3; // TUNABLE: expanding into the North is a larger 3 AP commitment
 export const SERVE_AP = 1; // TUNABLE: serving an order costs 1 AP…
 export const TONY_SERVE_AP = 2; // …except Tony (BIBLE §7: his banter makes serving cost 2 AP)
 export const REST_AP_COST = 1; // HANDOVER §11.2: rest costs 1 AP
@@ -237,7 +238,7 @@ export interface LocationDef {
   id: string;
   name: string;
   category: LocationCategory;
-  area: 'west' | 'south';
+  area: 'north' | 'west' | 'south';
   note: string;
   scoutAp: number;
   glyph: LocationGlyph;
@@ -268,8 +269,8 @@ export const HOME_BASE_MAP = { x: 50, y: 73 };
  * west-side residential/rail district, and South-Land stays on the
  * river-and-industry side. Keep the bounds slightly larger than the current
  * pins so individual nodes can move within their neighbourhood without
- * dissolving the section separation. North and East are reserved for future
- * content and intentionally have no LocationDef nodes yet.
+ * dissolving the section separation. East remains reserved for future
+ * content; North is now active and has live LocationDef nodes below.
  *
  * The bounds are presentation-only. They do not gate scouting or change the
  * game rules; tests use them to prevent future node edits from scattering a
@@ -297,19 +298,14 @@ export const MAP_AREA_BOUNDS: Record<MapAreaId, MapAreaBounds> = {
 };
 
 /**
- * Draft-only North region structure. These nodes are intentionally not part
- * of LOCATIONS yet: the current slice still exposes only West and South-Land
- * in the active map, so this proposal can be reviewed without changing
- * scouting, orders, checklist totals, or day-loop balance.
+ * Active North region structure. North is now part of the live location list,
+ * but its nodes deliberately use the higher NORTH_SCOUT_AP cost so opening a
+ * new section competes with regular service inside the same daily budget.
  */
-export interface DraftLocationDef extends Omit<LocationDef, 'area'> {
-  area: 'north';
-}
-
-export const NORTH_REGION_DRAFT_LOCATIONS: DraftLocationDef[] = [
+export const NORTH_REGION_LOCATIONS: LocationDef[] = [
   {
     id: 'north-estates', name: 'North Estates', category: 'ambient', area: 'north',
-    note: 'Quiet residential footfall', scoutAp: 2,
+    note: 'Quiet residential footfall', scoutAp: NORTH_SCOUT_AP,
     glyph: 'landmark', accent: '#c9a66b',
     flavour: 'The houses are too tidy. Someone here definitely owns a label maker.',
     does: 'Residential footfall — a future source of high-trust regulars.',
@@ -317,7 +313,7 @@ export const NORTH_REGION_DRAFT_LOCATIONS: DraftLocationDef[] = [
   },
   {
     id: 'north-water-tower', name: 'North Water Tower', category: 'landmark', area: 'north',
-    note: 'High ground and clean water', scoutAp: 2,
+    note: 'High ground and clean water', scoutAp: NORTH_SCOUT_AP,
     glyph: 'waves', accent: '#6fa8a0',
     flavour: 'A clean tank, a long view, and no obvious reason for the ladder.',
     does: 'North landmark — future overview and supply-route utility.',
@@ -325,7 +321,7 @@ export const NORTH_REGION_DRAFT_LOCATIONS: DraftLocationDef[] = [
   },
   {
     id: 'north-gardens', name: 'North Gardens', category: 'daily-harvest', area: 'north',
-    note: 'Seasonal produce ground', scoutAp: 2,
+    note: 'Seasonal produce ground', scoutAp: NORTH_SCOUT_AP,
     glyph: 'stall', accent: '#7fb069',
     flavour: 'Everything grows in neat rows, including the rumours.',
     does: 'Seasonal harvest — a future ingredient or daily-supply node.',
@@ -333,8 +329,8 @@ export const NORTH_REGION_DRAFT_LOCATIONS: DraftLocationDef[] = [
   },
 ];
 
-/** Layout contract for the draft North section: west-to-east reading order. */
-export const NORTH_REGION_DRAFT_LAYOUT = {
+/** Layout contract for the active North section: west-to-east reading order. */
+export const NORTH_REGION_LAYOUT = {
   area: 'north' as const,
   title: 'North',
   subtitle: 'Upper estates · quiet money and long views',
@@ -424,6 +420,9 @@ export const LOCATIONS: LocationDef[] = [
     // South-Land cluster: riverside stalls bridge the market and mill.
     map: { x: 72, y: 56 },
   },
+  // North is appended to preserve the established West/South reveal order
+  // for existing Tell mechanics while making the new section fully active.
+  ...NORTH_REGION_LOCATIONS,
 ];
 
 export function locationById(id: string): LocationDef | undefined {

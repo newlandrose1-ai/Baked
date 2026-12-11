@@ -122,7 +122,7 @@ export function DrawnMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusArea]);
 
-  const focusLabel = focusArea === 'west' ? 'The West' : focusArea === 'south' ? 'South-Land' : null;
+  const focusLabel = focusArea === 'north' ? 'North' : focusArea === 'west' ? 'The West' : focusArea === 'south' ? 'South-Land' : null;
 
   return (
     <figure className={`mt-3 ${focusArea ? 'map-is-focused' : 'map-is-overview'}`} data-testid="drawn-map">
@@ -156,7 +156,7 @@ export function DrawnMap({
         // must reach the register below instead of being intercepted.
         style={{ scrollbarWidth: 'thin', touchAction: focusArea ? 'pan-x' : 'pan-y', overscrollBehaviorX: focusArea ? 'contain' : 'auto' }}
         tabIndex={0}
-        aria-label={focusArea ? 'Map of Pane De-Casey — drag sideways to pan' : 'Map overview of Pane De-Casey — tap a neighbourhood or swipe vertically to browse the register'}
+        aria-label={focusArea ? `Map of Pane De-Casey — ${focusLabel} section — drag sideways to pan` : 'Map overview of Pane De-Casey — tap a neighbourhood or swipe vertically to browse the register'}
         onScroll={() => {
           const el = scrollRef.current;
           if (!el) return;
@@ -213,7 +213,7 @@ export function DrawnMap({
           </svg>
 
           {/* Neighbourhood controls keep the overview readable on a phone. */}
-          {(['west', 'south'] as const).map((area) => (
+          {(['north', 'west', 'south'] as const).map((area) => (
             <button
               key={area}
               type="button"
@@ -226,12 +226,12 @@ export function DrawnMap({
               onPointerLeave={() => setHoverArea(null)}
               onFocus={() => setHoverArea(area)}
               onBlur={() => setHoverArea(null)}
-              aria-label={`Expand ${area === 'west' ? 'The West' : 'South-Land'} neighbourhood`}
-              className={`map-neighbourhood-control absolute z-20 ${area === 'west' ? 'left-[5%] top-[8%] w-[43%]' : 'right-[5%] bottom-[8%] w-[40%]'} ${hoverArea === area ? 'is-hovered' : ''}`}
+              aria-label={`Expand ${area === 'north' ? 'North' : area === 'west' ? 'The West' : 'South-Land'} neighbourhood`}
+              className={`map-neighbourhood-control absolute z-20 ${area === 'north' ? 'left-[5%] top-[3%] w-[40%]' : area === 'west' ? 'left-[5%] top-[20%] w-[43%]' : 'right-[5%] bottom-[8%] w-[40%]'} ${hoverArea === area ? 'is-hovered' : ''}`}
             >
-              <span className="block">{area === 'west' ? 'THE WEST' : 'SOUTH-LAND'}</span>
+              <span className="block">{area === 'north' ? 'NORTH' : area === 'west' ? 'THE WEST' : 'SOUTH-LAND'}</span>
               <span className="block text-[10px] font-normal tracking-[0.08em]">
-                {area === 'west' ? 'people + supply' : 'river + industry'} · {LOCATIONS.filter((loc) => loc.area === area).length} locations
+                {area === 'north' ? 'estates + gardens' : area === 'west' ? 'people + supply' : 'river + industry'} · {LOCATIONS.filter((loc) => loc.area === area).length} locations
               </span>
               <span className="mt-0.5 block text-[10px] font-normal normal-case tracking-normal opacity-80">Tap to open section</span>
             </button>

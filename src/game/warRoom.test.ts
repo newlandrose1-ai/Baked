@@ -7,8 +7,8 @@ import {
   MAP_PIN_CLEARANCE_PX,
   MAP_PIN_HALF_WIDTH_PX,
   MAP_SURFACE_MIN_WIDTH_PX,
-  NORTH_REGION_DRAFT_LAYOUT,
-  NORTH_REGION_DRAFT_LOCATIONS,
+  NORTH_REGION_LAYOUT,
+  NORTH_REGION_LOCATIONS,
   WAR_ROOM_HOTSPOTS,
   WAR_ROOM_SURFACE_MIN_WIDTH_PX,
   WAR_ROOM_ZOOM_SCALE,
@@ -153,7 +153,7 @@ test('map: the surface opens zoomed in, centred on Home Base', () => {
   // nearest valid offsets at narrow widths.
   assert.equal(mapInitialScrollLeft(900, 320), 231);
   assert.equal(mapInitialScrollLeft(900, 360), 231);
-  assert.equal(mapInitialScrollLeft(900, 390), 218);
+  assert.equal(mapInitialScrollLeft(900, 390), 150);
   assert.equal(mapInitialScrollLeft(900, 430), 150);
   assert.equal(mapInitialScrollLeft(900, 540), 150);
   assert.equal(mapInitialScrollLeft(900, 768), 66);
@@ -228,18 +228,18 @@ test('map: all planned neighbourhood boundaries are valid and non-overlapping', 
   }
 });
 
-test('map: North draft nodes follow their layout order and stay inactive', () => {
-  const draftIds = NORTH_REGION_DRAFT_LOCATIONS.map((location) => location.id);
-  assert.deepEqual(draftIds, [...NORTH_REGION_DRAFT_LAYOUT.nodeOrder]);
-  assert.equal(new Set(draftIds).size, draftIds.length, 'North draft node ids must be unique');
-  assert.equal(NORTH_REGION_DRAFT_LAYOUT.area, 'north');
-  assert.deepEqual(NORTH_REGION_DRAFT_LAYOUT.bounds, MAP_AREA_BOUNDS.north);
+test('map: active North nodes follow their layout order and stay inside North', () => {
+  const northIds = NORTH_REGION_LOCATIONS.map((location) => location.id);
+  assert.deepEqual(northIds, [...NORTH_REGION_LAYOUT.nodeOrder]);
+  assert.equal(new Set(northIds).size, northIds.length, 'North node ids must be unique');
+  assert.equal(NORTH_REGION_LAYOUT.area, 'north');
+  assert.deepEqual(NORTH_REGION_LAYOUT.bounds, MAP_AREA_BOUNDS.north);
 
-  for (const node of NORTH_REGION_DRAFT_LOCATIONS) {
+  for (const node of NORTH_REGION_LOCATIONS) {
     const bounds = MAP_AREA_BOUNDS.north;
     assert.equal(node.area, 'north');
     assert.ok(node.map.x >= bounds.left && node.map.x <= bounds.right, `${node.id} is outside North x bounds`);
     assert.ok(node.map.y >= bounds.top && node.map.y <= bounds.bottom, `${node.id} is outside North y bounds`);
-    assert.equal(LOCATIONS.some((location) => location.id === node.id), false, `${node.id} must remain draft-only`);
+    assert.equal(LOCATIONS.some((location) => location.id === node.id), true, `${node.id} must be active`);
   }
 });

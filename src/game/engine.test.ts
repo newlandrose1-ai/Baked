@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { HOME_BASE_MAP, LOCATIONS, PILE_DAILY_MAX, PILE_DAILY_MIN, PILE_START, REGULARS, REGULAR_STAT_META, SHIFT_AP_COST, SHIFTS_PER_DAY, mapAreaInitialScrollLeft } from './config.ts';
+import { HOME_BASE_MAP, LOCATIONS, NORTH_SCOUT_AP, PILE_DAILY_MAX, PILE_DAILY_MIN, PILE_START, REGULARS, REGULAR_STAT_META, SHIFT_AP_COST, SHIFTS_PER_DAY, mapAreaInitialScrollLeft } from './config.ts';
 import { heatLabel, loyaltyStatus } from './rules.ts';
 import {
   buyFlour,
@@ -281,6 +281,17 @@ test('scouting costs 2 AP, reveals the location, and cannot repeat', () => {
   assert.equal(after.heat, 1);
 });
 
+test('North scouting is active and costs the higher 3 AP expansion commitment', () => {
+  const game = fresh();
+  const north = LOCATIONS.find((location) => location.id === 'north-estates');
+  assert.ok(north);
+  assert.equal(north.scoutAp, NORTH_SCOUT_AP);
+  const after = apply(game, scoutLocation(game, north.id));
+  assert.equal(after.ap, 6 - NORTH_SCOUT_AP);
+  assert.ok(after.scouted.includes(north.id));
+  assert.equal(after.apSpentTotal, NORTH_SCOUT_AP);
+});
+
 test('endDay collects Leopold supply, refreshes AP and orders, and moves regulars', () => {
   let game = apply(fresh(), scoutLocation(fresh(), 'leopolds-bakery'));
   assert.equal(game.money, 50);
@@ -433,7 +444,7 @@ test("Nigel Tell 3: unlocking it reveals a free location", () => {
 });
 
 test('map pins: every location has a valid position and every regular has a home', () => {
-  assert.equal(LOCATIONS.length, 8);
+  assert.equal(LOCATIONS.length, 11);
   assert.equal(new Set(LOCATIONS.map((l) => l.id)).size, LOCATIONS.length);
   for (const loc of LOCATIONS) {
     assert.ok(loc.map.x >= 0 && loc.map.x <= 100, `${loc.id} x`);
@@ -469,12 +480,12 @@ test('checklist progress counts scouted, stationed, resolved and AP spent', () =
   game = apply(game, settleOrder(game, order.id, order.targetWeight, noProc));
   const p = checklistProgress(game);
   assert.equal(p.scouted, 2);
-  assert.equal(p.scoutedGoal, 8);
+  assert.equal(p.scoutedGoal, 11);
   assert.equal(p.resolvedToday, 1); // Wesley's order was at Leopold's
   assert.equal(p.stationed, 0);
   assert.equal(p.apSpent, 5); // 2 + 2 scout, 1 serve
-  // standing = mean of (5/40, 2/8, 0/3, 1/3) = 18%
-  assert.equal(p.standing, 18);
+  // standing = mean of (5/40, 2/11, 0/3, 1/3) = 16%
+  assert.equal(p.standing, 16);
 });
 
 test('endDay reports where each regular ended up', () => {

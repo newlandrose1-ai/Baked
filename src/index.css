@@ -1048,6 +1048,10 @@
   transform: scale(1.14);
   transform-origin: 29% 32%;
 }
+.map-surface--north {
+  transform: scale(1.14);
+  transform-origin: 35% 10%;
+}
 .map-surface--south {
   transform: scale(1.14);
   transform-origin: 68% 67%;
