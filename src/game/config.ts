@@ -296,6 +296,53 @@ export const MAP_AREA_BOUNDS: Record<MapAreaId, MapAreaBounds> = {
   south: { left: 65, right: 87, top: 39, bottom: 72 },
 };
 
+/**
+ * Draft-only North region structure. These nodes are intentionally not part
+ * of LOCATIONS yet: the current slice still exposes only West and South-Land
+ * in the active map, so this proposal can be reviewed without changing
+ * scouting, orders, checklist totals, or day-loop balance.
+ */
+export interface DraftLocationDef extends Omit<LocationDef, 'area'> {
+  area: 'north';
+}
+
+export const NORTH_REGION_DRAFT_LOCATIONS: DraftLocationDef[] = [
+  {
+    id: 'north-estates', name: 'North Estates', category: 'ambient', area: 'north',
+    note: 'Quiet residential footfall', scoutAp: 2,
+    glyph: 'landmark', accent: '#c9a66b',
+    flavour: 'The houses are too tidy. Someone here definitely owns a label maker.',
+    does: 'Residential footfall — a future source of high-trust regulars.',
+    map: { x: 22, y: 9 },
+  },
+  {
+    id: 'north-water-tower', name: 'North Water Tower', category: 'landmark', area: 'north',
+    note: 'High ground and clean water', scoutAp: 2,
+    glyph: 'waves', accent: '#6fa8a0',
+    flavour: 'A clean tank, a long view, and no obvious reason for the ladder.',
+    does: 'North landmark — future overview and supply-route utility.',
+    map: { x: 35, y: 7 },
+  },
+  {
+    id: 'north-gardens', name: 'North Gardens', category: 'daily-harvest', area: 'north',
+    note: 'Seasonal produce ground', scoutAp: 2,
+    glyph: 'stall', accent: '#7fb069',
+    flavour: 'Everything grows in neat rows, including the rumours.',
+    does: 'Seasonal harvest — a future ingredient or daily-supply node.',
+    map: { x: 48, y: 10 },
+  },
+];
+
+/** Layout contract for the draft North section: west-to-east reading order. */
+export const NORTH_REGION_DRAFT_LAYOUT = {
+  area: 'north' as const,
+  title: 'North',
+  subtitle: 'Upper estates · quiet money and long views',
+  bounds: MAP_AREA_BOUNDS.north,
+  nodeOrder: ['north-estates', 'north-water-tower', 'north-gardens'] as const,
+  label: { x: 16, y: 4, width: 36, height: 5 },
+};
+
 export const LOCATIONS: LocationDef[] = [
   {
     id: 'leopolds-bakery', name: "Leopold's Bakery", category: 'daily-harvest', area: 'west',
