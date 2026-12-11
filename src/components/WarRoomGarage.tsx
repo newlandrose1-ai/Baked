@@ -4,7 +4,6 @@ import {
   SALT_PACK_PRICE,
   SPEAKER_DAILY_BONUS,
   WAR_ROOM_HOTSPOTS,
-  WAR_ROOM_SURFACE_MIN_WIDTH_PX,
   WAR_ROOM_ZOOM_SCALE,
   warRoomHotspotCenter,
   type WarRoomHotspotId,
@@ -92,74 +91,6 @@ const WAR_ROOM_EMBERS = [
   { x: 92, y: 34, delay: '4.1s', duration: '5.1s', size: 2 },
   { x: 13, y: 39, delay: '2.4s', duration: '5.8s', size: 2 },
 ] as const;
-
-// Small stroke icons in the NodeGlyph style (currentColor, stroke
-// only, readable at 16 px) — one per hotspot.
-function HotspotGlyph({ glyph, className }: { glyph: WarRoomHotspotId; className?: string }) {
-  const common = {
-    viewBox: '0 0 24 24',
-    fill: 'none',
-    stroke: 'currentColor',
-    strokeWidth: 1.8,
-    strokeLinecap: 'round' as const,
-    strokeLinejoin: 'round' as const,
-    className,
-    'aria-hidden': true,
-  };
-  switch (glyph) {
-    case 'oven':
-      return (
-        <svg {...common}>
-          <rect x="4" y="4" width="16" height="16" rx="2" />
-          <path d="M7 7.5h10" />
-          <rect x="7.5" y="11" width="9" height="6" rx="1" />
-        </svg>
-      );
-    case 'map':
-      return (
-        <svg {...common}>
-          <path d="M12 21s-6.5-5.4-6.5-10.5a6.5 6.5 0 1 1 13 0C18.5 15.6 12 21 12 21Z" />
-          <circle cx="12" cy="10.5" r="2.3" />
-        </svg>
-      );
-    case 'aquarium':
-      return (
-        <svg {...common}>
-          <rect x="3.5" y="5" width="17" height="13" rx="2" />
-          <path d="M6 10h12" />
-          <path d="M7 21v-3M17 21v-3" />
-        </svg>
-      );
-    case 'shop':
-      return (
-        <svg {...common}>
-          <path d="M8 7.5h8l1.5 4v6.5a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2v-6.5L8 7.5Z" />
-          <path d="M10 7.5V5.5h4v2" />
-        </svg>
-      );
-    case 'menu':
-      return (
-        <svg {...common}>
-          <path d="M4 5h16M4 12h16M4 19h10" />
-        </svg>
-      );
-    case 'collectibles':
-      return (
-        <svg {...common}>
-          <rect x="3.5" y="9" width="4" height="6" rx="1" />
-          <path d="M7.5 9.5 13 5.5v13l-5.5-4" />
-          <path d="M15.5 9.2c1.3 1 1.3 4.6 0 5.6M18 7.2c2 1.8 2 7.8 0 9.6" />
-        </svg>
-      );
-    case 'desk':
-      return (
-        <svg {...common}>
-          <rect x="6" y="4.5" width="12" height="16.5" rx="2" />
-          <path d="M9 4.5V3h6v1.5M9 10h6M9 13.5h6M9 17h4" />
-        </svg>
-      );
-  }
-}
 
 export default function WarRoomGarage({
   game,
@@ -347,14 +278,13 @@ export default function WarRoomGarage({
 
   return (
     <div>
-      {/* 9 Dec 2026 mobile-format pass: the window is 340 px tall
-          at base width now — the 337.5 px surface used to crop
-          ~19 px top and bottom, clipping the Menu and
-          Collectibles hotspots' edges. */}
-      <div className="relative" data-testid="garage-war-table">
-        <div className="mb-2 flex items-center justify-between gap-3 border-y border-[#6d5437]/60 bg-[#171416]/90 px-3 py-2 text-[10px] uppercase tracking-[0.18em] text-[#c9ae82]">
-          <span className="font-semibold text-[#e8c27a]">GARAGE WAR TABLE</span>
-          <span className="truncate text-right text-[#8f8170]">SECTOR 01 · NIGHT SHIFT · DAY {game.day}</span>
+      {/* The garage map is the main-menu frame: keep the complete current
+          tabletop artwork visible on phones, then place numbered station
+          controls over the features players already know. */}
+      <div className="garage-map-shell relative" data-testid="garage-war-table">
+        <div className="garage-map-header">
+          <span className="garage-map-header__title">GARAGE MAP</span>
+          <span className="garage-map-header__meta">SECTOR 01 · DAY {game.day}</span>
         </div>
       <div
         ref={scrollRef}
@@ -364,7 +294,7 @@ export default function WarRoomGarage({
         // scrolling was dead where a thumb lands on it. Both axes
         // now; the >10 px drag-cancels-press logic still protects
         // taps.
-        className="relative flex h-[340px] touch-pan-x touch-pan-y select-none items-center overflow-x-auto overflow-y-hidden rounded-xl border-2 border-[#4c3420] bg-[#2a1a0e] sm:h-[340px] lg:h-[440px]"
+        className="garage-map-frame relative flex aspect-video w-full touch-pan-x touch-pan-y select-none items-center overflow-hidden rounded-lg border-2 border-[#6f5435] bg-[#2a1a0e]"
         role="group"
         aria-label="Gaz's garage — war table"
         onContextMenu={(e) => e.preventDefault()}
@@ -394,7 +324,7 @@ export default function WarRoomGarage({
           ref={surfaceRef}
           className="war-room-surface relative aspect-video w-full shrink-0"
           style={{
-            minWidth: WAR_ROOM_SURFACE_MIN_WIDTH_PX,
+            minWidth: '100%',
             transform: `scale(${zoomed ? WAR_ROOM_ZOOM_SCALE : 1})`,
             transformOrigin: `${zoomOrigin.x}% ${zoomOrigin.y}%`,
             transition: reducedMotion() ? 'none' : 'transform 300ms ease-out',
@@ -545,9 +475,8 @@ export default function WarRoomGarage({
                 <span className="war-section-label__name">{sectionNumber} // {hot.label}</span>
                 <span className="war-section-label__note">{sectionNotes[id]}</span>
               </span>
-              {/* Marker: a small pulsing dot with the glyph. The
-                  hit area is the whole % rect; the marker is only
-                  the visual anchor. */}
+              {/* Numbered station marker. The hit area is the whole %
+                  rect; the marker is only the visual anchor. */}
               <span
                 className={`relative flex h-7 w-7 items-center justify-center rounded-full border-2 shadow-[0_2px_8px_rgba(0,0,0,0.6)] transition-transform ${
                   highlighted
@@ -556,7 +485,7 @@ export default function WarRoomGarage({
                 }`}
               >
                 <span className="hotspot-ping pointer-events-none absolute inset-0 rounded-full border-2 border-[#e8c27a]/60" aria-hidden="true" />
-                <HotspotGlyph glyph={id} className="h-4 w-4" />
+                <span className="garage-map-number">{sectionNumber}</span>
               </span>
               {highlighted && (
                 <span

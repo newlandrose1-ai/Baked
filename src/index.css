@@ -1135,6 +1135,41 @@
   100% { opacity: 0; transform: scale(1.9); }
 }
 .hotspot-ping { animation: baked-hotspot-ping 1.8s ease-out infinite; }
+.garage-map-shell {
+  border: 1px solid rgba(123, 91, 54, 0.72);
+  border-radius: 0.8rem;
+  background: #21170f;
+  padding: 0.45rem;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 224, 164, 0.08);
+}
+.garage-map-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.4rem 0.55rem 0.5rem;
+  color: #c9ae82;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.63rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.garage-map-header__title { color: #e8c27a; font-weight: 800; }
+.garage-map-header__meta { overflow: hidden; color: #8f8170; text-overflow: ellipsis; white-space: nowrap; }
+.garage-map-frame {
+  box-shadow: inset 0 0 0 1px rgba(255, 224, 164, 0.22), 0 5px 14px rgba(0, 0, 0, 0.24);
+}
+.garage-map-number {
+  display: grid;
+  height: 100%;
+  width: 100%;
+  place-items: center;
+  color: #f7d28d;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
 .war-room-surface {
   isolation: isolate;
   filter: saturate(0.78) contrast(1.08) brightness(0.76);
