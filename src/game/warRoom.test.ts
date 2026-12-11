@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   HOME_BASE_MAP,
   LOCATIONS,
+  MAP_AREA_BOUNDS,
   MAP_PIN_CLEARANCE_PX,
   MAP_PIN_HALF_WIDTH_PX,
   MAP_SURFACE_MIN_WIDTH_PX,
@@ -194,4 +195,14 @@ test('map: initial framing never half-cuts a pin, at any width', () => {
       }
     }
   }
+});
+
+test('map: every node stays inside its documented neighbourhood bounds', () => {
+  for (const loc of LOCATIONS) {
+    const bounds = MAP_AREA_BOUNDS[loc.area];
+    assert.ok(loc.map.x >= bounds.left && loc.map.x <= bounds.right, `${loc.id} x=${loc.map.x} is outside ${loc.area} bounds ${bounds.left}–${bounds.right}`);
+    assert.ok(loc.map.y >= bounds.top && loc.map.y <= bounds.bottom, `${loc.id} y=${loc.map.y} is outside ${loc.area} bounds ${bounds.top}–${bounds.bottom}`);
+  }
+
+  assert.ok(MAP_AREA_BOUNDS.west.right < MAP_AREA_BOUNDS.south.left, 'West and South-Land placement fields must stay separated');
 });
