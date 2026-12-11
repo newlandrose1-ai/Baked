@@ -8,14 +8,13 @@ import { portraitUrls } from '../../lib/map/portraits.ts';
 import { NodeGlyph } from './NodeGlyph.tsx';
 
 /**
- * DrawnMap — Gaz's physical tabletop hobby board as the actual map surface.
+ * DrawnMap — the supplied hand-drawn map as the actual map surface.
  *
- * The art (public/art/garage-map-alt.png, 1584×2816) is Gaz's
- * grimdark garage workbench: painted miniatures, ruined terrain,
- * objective markers, dice, paints and hobby tools. Nodes sit on it as
- * live pins at the % coordinates in config (`LocationDef.map`, TUNABLE).
- * Red string (SVG) runs from Home Base to each claimed node, echoing
- * the route lines painted across the board.
+ * The art (public/art/map.webp, 1280×853) is a parchment town with a
+ * river, houses and a bakery with a bread icon at bottom-centre.
+ * Nodes sit on it as pins at the % coordinates in config
+ * (`LocationDef.map`, TUNABLE). Red string (SVG) runs from Home
+ * Base to each claimed node, echoing the art's red pins and string.
  *
  * Mobile-first: the first view is the whole patch, fitted to the
  * viewport so players understand the territory layout immediately.
@@ -168,15 +167,15 @@ export function DrawnMap({
         }}
       >
         <div
-          className={`map-surface relative aspect-[9/16] ${focusArea ? `map-surface--${focusArea}` : 'map-surface--overview'}`}
+          className={`map-surface relative aspect-[1280/853] ${focusArea ? `map-surface--${focusArea}` : 'map-surface--overview'}`}
           style={{
             width: focusArea ? `${MAP_SURFACE_MIN_WIDTH_PX}px` : '100%',
             minWidth: focusArea ? MAP_SURFACE_MIN_WIDTH_PX : undefined,
           }}
         >
           <img
-            src={asset('/art/garage-map-alt.png')}
-            alt="Gaz's garage hobby board: painted sci-fi miniatures and ruined terrain on a workbench with objective markers, dice, paints and tools"
+            src={asset('/art/map.webp')}
+            alt="Hand-drawn map of Pane De-Casey: a parchment town with a river running through it and the bakery at the bottom"
             className="absolute inset-0 h-full w-full object-cover"
             draggable={false}
           />

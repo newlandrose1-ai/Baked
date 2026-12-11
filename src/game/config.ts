@@ -245,14 +245,18 @@ export interface LocationDef {
   flavour: string; // one line in the world's voice
   does: string; // what this place does, plainly
   image?: string; // sheet art for the node, e.g. the Hard Rubbish pile — public/art path
-  // Pin position on the tabletop hobby board (public/art/garage-map-alt.png,
-  // 1584×2816), as % of the image width/height. TUNABLE — placed by eye
-  // against the supplied terrain, objective markers and workbench layout.
+  // Pin position on the drawn map (public/art/map.webp, 1280×853),
+  // as % of the image width/height. TUNABLE — placed by eye against
+  // the supplied art: the bakery/home base is bottom-centre, the
+  // river runs top-left to bottom-right, and pins sit on the town
+  // rather than in the water where that makes sense (the Riverside
+  // Stalls and the Old Mill are meant to be by the water).
   map: { x: number; y: number };
 }
 
-// Home Base (Gaz's garage) on the hobby board. Red strings on the
-// board run from here to each claimed node. TUNABLE, % of the art.
+// Home Base (Gaz's garage) on the drawn map — the bakery with the
+// bread icon at the bottom-centre of the art. Red strings on the
+// map run from here to each claimed node. TUNABLE, % of the art.
 export const HOME_BASE_MAP = { x: 50, y: 73 };
 
 /**
