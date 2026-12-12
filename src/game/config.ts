@@ -187,28 +187,42 @@ export const TONY_TELL_1_REVEAL_COUNT = 3; // TUNABLE
 // spent, locations scouted, locations stationed, locations resolved
 // daily; later neighbourhoods are gated by an overall-checklist
 // threshold) ---
-// TUNABLE goals. The board is shown, never unlocked: reaching the
-// goals only reports that Northsbury is next — the area itself is
-// not in this slice.
+// TUNABLE goals. The West + South-Land board gates Northsbury.
 export const CHECKLIST_AP_GOAL = 40; // cumulative AP spent
 export const CHECKLIST_STATIONED_GOAL = 3; // distinct locations with a worker stationed
 export const CHECKLIST_RESOLVED_GOAL = 3; // distinct locations with an order settled today
-// Scouted goal is LOCATIONS.length (all 8 nodes).
+export const CHECKLIST_NEIGHBORHOODS = ['west', 'south'] as const;
 
 // --- Locations ---
 // The West's five are BIBLE §8 (locked). South-Land's node set is
 // unresolved in the bible — the three below are PROVISIONAL,
-// invented for the vertical slice (docs/AUDIT.md). Northsbury and
-// The Eastern Fields are later areas, gated by the checklist, and
-// are not in this slice.
+// invented for the vertical slice (docs/AUDIT.md). Northsbury's
+// five-node composition is user-directed; names and the passive
+// resource rate below are provisional until the missing Bible is
+// restored. The Eastern Fields remain out of scope.
 //
 // Identity fields (glyph / accent / flavour / does) are presentation
 // for the turf board: each node gets a distinct look and a line in
 // the world's voice. They change no rules. Flavour copy is
 // deadpan-suburban on purpose — play the bit straight.
+export type NeighborhoodId = 'west' | 'south' | 'northsbury';
+
+export const NEIGHBORHOODS: { id: NeighborhoodId; label: string }[] = [
+  { id: 'west', label: 'The West' },
+  { id: 'south', label: 'South-Land' },
+  { id: 'northsbury', label: 'Northsbury' },
+];
+
+// Provisional initial value: reuse the existing speaker's modest daily
+// return until Northsbury's passive resource and economy are approved.
+export const NORTHSBURY_PASSIVE_RESOURCE_DAILY_CASH = SPEAKER_DAILY_BONUS;
+
+export type RubbishFindId = 'speaker' | 'scale';
+
 export type LocationCategory =
   | 'daily-harvest'
   | 'hard-rubbish'
+  | 'passive-resource'
   | 'customer'
   | 'hiring'
   | 'landmark'
@@ -217,6 +231,7 @@ export type LocationCategory =
 export const LOCATION_CATEGORY_META: Record<LocationCategory, { label: string; shortLabel: string }> = {
   'daily-harvest': { label: 'Daily harvest', shortLabel: 'Harvest' },
   'hard-rubbish': { label: 'Hard rubbish', shortLabel: 'Rummage' },
+  'passive-resource': { label: 'Passive resource', shortLabel: 'Resource' },
   customer: { label: 'Customer turf', shortLabel: 'Customer' },
   hiring: { label: 'Hiring ground', shortLabel: 'Hiring' },
   landmark: { label: 'Landmark', shortLabel: 'Landmark' },
@@ -237,9 +252,13 @@ export interface LocationDef {
   id: string;
   name: string;
   category: LocationCategory;
-  area: 'west' | 'south';
+  area: NeighborhoodId;
   note: string;
   scoutAp: number;
+  /** Cash supplied at each day transition after this node is scouted. */
+  dailyCash?: number;
+  /** The useful item this hard-rubbish pile awards. */
+  findId?: RubbishFindId;
   glyph: LocationGlyph;
   accent: string; // node colour on the turf board
   flavour: string; // one line in the world's voice
@@ -263,6 +282,7 @@ export const LOCATIONS: LocationDef[] = [
   {
     id: 'leopolds-bakery', name: "Leopold's Bakery", category: 'daily-harvest', area: 'west',
     note: 'optional daily supply, no AP, no loyalty', scoutAp: 2,
+    dailyCash: LEOPOLD_DAILY_SUPPLY,
     glyph: 'loaf', accent: '#e8a33d',
     flavour: "The old bakery. Leopold still thinks you're a customer.",
     does: 'Optional daily supply — $12 a day, no AP, no loyalty. Guaranteed money, no mates made.',
@@ -274,6 +294,7 @@ export const LOCATIONS: LocationDef[] = [
     // invitation, and the find is revealed only after the dig.
     id: 'hard-rubbish-01', name: 'Hard Rubbish 01', category: 'hard-rubbish', area: 'west',
     note: '', scoutAp: 2,
+    findId: 'speaker',
     glyph: 'speaker', accent: '#c0452f',
     flavour: '',
     does: '',
@@ -328,6 +349,53 @@ export const LOCATIONS: LocationDef[] = [
     flavour: "Traders by the water. Everything's a bit damp, including the deals.",
     does: 'Riverside traders.',
     map: { x: 63, y: 58 },
+  },
+  // User-directed Northsbury roles. These neutral names, map positions,
+  // $12 bakery supply and $3 passive cash output are the first playable
+  // draft; no new regulars or Eastern Fields content are introduced.
+  {
+    id: 'northsbury-bakery', name: 'Northsbury Bakery', category: 'daily-harvest', area: 'northsbury',
+    note: 'Daily supply · $12 at day transition', scoutAp: 2,
+    dailyCash: LEOPOLD_DAILY_SUPPLY,
+    glyph: 'loaf', accent: '#e8a33d',
+    flavour: '',
+    does: 'A bakery that adds the existing $12 daily supply after it is scouted.',
+    map: { x: 75, y: 9 },
+  },
+  {
+    id: 'northsbury-hard-rubbish', name: 'Northsbury Hard Rubbish', category: 'hard-rubbish', area: 'northsbury',
+    note: '', scoutAp: 2,
+    findId: 'scale',
+    glyph: 'speaker', accent: '#c0452f',
+    flavour: '',
+    does: '',
+    image: asset('/art/locations/hard-rubbish.webp'),
+    map: { x: 79, y: 25 },
+  },
+  {
+    id: 'northsbury-landmark', name: 'Northsbury Landmark', category: 'landmark', area: 'northsbury',
+    note: 'Northsbury progress board', scoutAp: 2,
+    glyph: 'landmark', accent: '#6fa8a0',
+    flavour: '',
+    does: 'The Northsbury Landmark and neighbourhood progress board.',
+    map: { x: 83, y: 42 },
+  },
+  {
+    id: 'northsbury-resource', name: 'Northsbury Resource Site', category: 'passive-resource', area: 'northsbury',
+    note: `Passive resource · $${NORTHSBURY_PASSIVE_RESOURCE_DAILY_CASH} at day transition`, scoutAp: 2,
+    dailyCash: NORTHSBURY_PASSIVE_RESOURCE_DAILY_CASH,
+    glyph: 'mill', accent: '#6f87a8',
+    flavour: '',
+    does: `A passive cash resource that adds $${NORTHSBURY_PASSIVE_RESOURCE_DAILY_CASH} each day after it is scouted. Provisional rate.`,
+    map: { x: 87, y: 59 },
+  },
+  {
+    id: 'northsbury-recruit', name: 'Northsbury Recruit Site', category: 'hiring', area: 'northsbury',
+    note: 'Hiring shifts and worker deployment', scoutAp: 2,
+    glyph: 'clipboard', accent: '#9b7ec4',
+    flavour: '',
+    does: 'Run the existing hiring shift here and station an owned worker at this site.',
+    map: { x: 91, y: 31 },
   },
 ];
 

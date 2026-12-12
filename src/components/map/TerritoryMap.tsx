@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { LOCATION_CATEGORY_META, LOCATIONS, type LocationDef } from '../../game/config.ts';
-import { checklistProgress } from '../../game/engine.ts';
+import { LOCATION_CATEGORY_META, LOCATIONS, NEIGHBORHOODS, type LocationDef } from '../../game/config.ts';
+import { checklistProgress, isNeighborhoodUnlocked } from '../../game/engine.ts';
 import { useStore } from '../../game/store.ts';
 import { portraitUrls } from '../../lib/map/portraits.ts';
 import { uiSfx } from '../../lib/ui-sfx.ts';
@@ -141,10 +141,10 @@ function NodeCard({
 
 export function TerritoryMap({ initialNodeId }: { initialNodeId?: string | null }) {
   const { game } = useStore();
-  const [selectedId, setSelectedId] = useState<string | null>(initialNodeId ?? null);
-  const [focusArea, setFocusArea] = useState<LocationDef['area'] | null>(() =>
-    LOCATIONS.find((location) => location.id === initialNodeId)?.area ?? null,
-  );
+  const initialLocation = LOCATIONS.find((location) => location.id === initialNodeId);
+  const initialAllowed = initialLocation && isNeighborhoodUnlocked(game, initialLocation.area);
+  const [selectedId, setSelectedId] = useState<string | null>(initialAllowed ? initialNodeId ?? null : null);
+  const [focusArea, setFocusArea] = useState<LocationDef['area'] | null>(initialAllowed ? initialLocation.area : null);
   const [justClaimed, setJustClaimed] = useState<string | null>(null);
   const [registerOpen, setRegisterOpen] = useState(Boolean(initialNodeId));
   const claimTimer = useRef<number | null>(null);
@@ -186,10 +186,10 @@ export function TerritoryMap({ initialNodeId }: { initialNodeId?: string | null 
           <ChecklistPanel game={game} />
         </div>
 
-        {(focusArea ? [focusArea] : (['west', 'south'] as const)).map((area) => (
+        {(focusArea ? [focusArea] : NEIGHBORHOODS.filter((area) => isNeighborhoodUnlocked(game, area.id)).map((area) => area.id)).map((area) => (
           <div key={area} className="mt-4">
             <h2 className="mb-2 flex items-center justify-between font-serif-baked text-lg font-bold text-[#fbe6cc]">
-              <span>{focusArea ? `${area === 'west' ? 'The West' : 'South-Land'} · all locations` : area === 'west' ? 'The West' : 'South-Land'}</span>
+              <span>{`${NEIGHBORHOODS.find((neighborhood) => neighborhood.id === area)?.label ?? area}${focusArea ? ' · all locations' : ''}`}</span>
               <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#a8a6a3]">{LOCATIONS.filter((l) => l.area === area).length} nodes</span>
             </h2>
             <ul className="space-y-2.5">

@@ -412,7 +412,7 @@ export default function GarageScreen() {
       )}
       {panel === 'rubbish' && (
         <GarageZoneSheet title="Hard Rubbish" accent="#c0452f" onClose={() => setPanel(null)}>
-          <RubbishPanel speakerFound={game.speakerFound} />
+          <RubbishPanel rubbishFinds={game.rubbishFinds} />
         </GarageZoneSheet>
       )}
       {panel === 'desk' && (

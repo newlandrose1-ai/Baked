@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import {
   FLOUR_PACK_PRICE,
   SALT_PACK_PRICE,
-  SPEAKER_DAILY_BONUS,
   WAR_ROOM_HOTSPOTS,
   WAR_ROOM_SURFACE_MIN_WIDTH_PX,
   WAR_ROOM_ZOOM_SCALE,
@@ -310,8 +309,8 @@ export default function WarRoomGarage({
     aquarium: '8 tanks',
     shop: `Salt $${SALT_PACK_PRICE} · flour $${FLOUR_PACK_PRICE}`,
     menu: '',
-    collectibles: game.speakerFound
-      ? `Speaker rigged · +$${SPEAKER_DAILY_BONUS}/day`
+    collectibles: game.rubbishFinds.length > 0
+      ? `${game.rubbishFinds.length} useful find${game.rubbishFinds.length === 1 ? '' : 's'} in the shed`
       : 'Dig',
     desk:
       game.keptResumes.length > 0

@@ -1,15 +1,13 @@
-import { CHECKLIST_AP_GOAL, CHECKLIST_RESOLVED_GOAL, CHECKLIST_STATIONED_GOAL } from '../../game/config.ts';
+import { CHECKLIST_AP_GOAL, CHECKLIST_RESOLVED_GOAL, CHECKLIST_STATIONED_GOAL, LOCATIONS } from '../../game/config.ts';
 import { checklistProgress } from '../../game/engine.ts';
 import type { GameState } from '../../game/store.ts';
 
 /**
  * The Landmark Board — the neighbourhood checklist (bible §8).
  *
- * Tracks AP spent, locations scouted, locations stationed, and
- * locations resolved daily, with a standing score toward the next
- * neighbourhood. The board is shown, never unlocked: a full board
- * only reports that Northsbury is next — the area is not in this
- * slice.
+ * Tracks the original West + South-Land checklist and gates
+ * Northsbury. Northsbury's own nodes are deliberately excluded from
+ * the pre-unlock scouted target so the gate cannot become circular.
  *
  * Bible-grounded gating: the Landmark "displays neighbourhood
  * progress, discovered regulars, and the checklist", so until the
@@ -36,7 +34,7 @@ function Row({ label, value, goal, locked }: { label: string; value: number; goa
 }
 
 export function ChecklistPanel({ game }: { game: GameState }) {
-  const landmarkScouted = game.scouted.includes('landmark');
+  const landmarkScouted = LOCATIONS.some((loc) => loc.category === 'landmark' && game.scouted.includes(loc.id));
   const p = checklistProgress(game);
   const full = p.standing >= 100;
 
@@ -55,7 +53,7 @@ export function ChecklistPanel({ game }: { game: GameState }) {
       <p className="mt-0.5 text-sm italic text-[#d9c4a6]">
         {landmarkScouted
           ? full
-            ? 'Northsbury is next.'
+            ? 'Northsbury is open.'
             : 'Northsbury opens when the board is full.'
           : 'Scout the Landmark to read it.'}
       </p>

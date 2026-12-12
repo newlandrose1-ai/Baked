@@ -11,6 +11,7 @@ import {
   STARTING_MONEY,
   STARTING_SALT_GRAMS,
 } from './config.ts';
+import type { RubbishFindId } from './config.ts';
 import type { KeptRecruit, Resume } from '../minigames/hiring-pile/types.ts';
 import { createResumeFactory } from '../minigames/hiring-pile/resumes.ts';
 
@@ -143,6 +144,7 @@ export interface GameState {
   daySummary: string[] | null;
   apSpentTotal: number; // cumulative AP spent — the checklist's "AP spent"
   speakerFound: boolean; // Hard Rubbish 01's speaker, rigged on the garage
+  rubbishFinds: RubbishFindId[]; // Useful hard-rubbish finds; legacy speaker flag is migrated on load
   // Hiring Pile (8 Dec 2026, v2 merge): the resume folder. The pile
   // is engine state, not minigame state — unreviewed resumes survive
   // the shift and carry into tomorrow, and endDay tops it up.
@@ -251,6 +253,7 @@ export const initialGameState: GameState = {
   daySummary: null,
   apSpentTotal: 0,
   speakerFound: false,
+  rubbishFinds: [],
   shiftsToday: 0,
   resumePile: seed.pile,
   nextResumeId: seed.nextId,
@@ -268,11 +271,11 @@ export type GameAction = (game: GameState) => ActionResult;
 const SAVE_KEY = 'baked-save-v1';
 
 // --- Save validation (slice tightening, 8 Dec 2026) ---
-// Strict shape check for a stored GameState. Every field must be
-// present and the right type; element checks cover the arrays the
-// screens lean on (orders, workers, resumes). A save that fails any
-// of this is corrupt or from an incompatible build — the caller
-// resets to a fresh day 1 instead of loading it half-broken.
+// Strict shape check for a stored GameState. Required fields must be
+// present and the right type; specifically migrated fields may be
+// absent and are normalized by the loaders below. Element checks
+// cover the arrays the screens lean on (orders, workers, resumes).
+// A save that fails any required check is corrupt or incompatible.
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -315,6 +318,7 @@ export function isValidGameState(value: unknown): value is GameState {
   }
   if (!(g.daySummary === null || Array.isArray(g.daySummary))) return false;
   if (typeof g.speakerFound !== 'boolean') return false;
+  if (g.rubbishFinds !== undefined && (!Array.isArray(g.rubbishFinds) || !g.rubbishFinds.every((id) => id === 'speaker' || id === 'scale'))) return false;
   if (g.seenCustomerReveals !== undefined && (!Array.isArray(g.seenCustomerReveals) || !g.seenCustomerReveals.every((id) => typeof id === 'string'))) return false;
   if (!Number.isInteger(g.shiftsToday) || !Number.isInteger(g.nextResumeId)) {
     return false;
@@ -356,8 +360,10 @@ export function parseStoredSave(raw: string | null): GameState | null {
   }
   if (!isValidGameState(parsed)) return null;
   const state = { ...initialGameState, ...parsed };
-  // Pre-heat/ledger saves normalise to a cold start with an empty
-  // ledger (the day-start entry only seeds a genuinely fresh game).
+  if (!Array.isArray(parsed.rubbishFinds)) state.rubbishFinds = parsed.speakerFound ? ['speaker'] : [];
+  state.speakerFound = state.rubbishFinds.includes('speaker');
+  // Pre-heat/ledger and pre-collection saves normalize to safe defaults;
+  // the legacy speaker flag is retained as the first collected find.
   if (typeof parsed.heat !== 'number') state.heat = 0;
   if (!Array.isArray(parsed.ledger)) state.ledger = [];
   return state;
@@ -413,6 +419,7 @@ const freshState = (): GameState => {
     keptResumes: [],
     apSpentTotal: 0,
     speakerFound: false,
+    rubbishFinds: [],
     shiftsToday: 0,
     resumePile: freshSeed.pile,
     nextResumeId: freshSeed.nextId,
@@ -459,7 +466,10 @@ export const store = {
         reason: 'That save is damaged or from an incompatible version.',
       };
     }
-    setState({ ...initialGameState, ...value });
+    const imported = { ...initialGameState, ...value };
+    if (!Array.isArray(value.rubbishFinds)) imported.rubbishFinds = value.speakerFound ? ['speaker'] : [];
+    imported.speakerFound = imported.rubbishFinds.includes('speaker');
+    setState(imported);
     return { ok: true };
   },
   /** Reset to a fresh day 1 and clear the save. */

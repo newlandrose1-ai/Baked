@@ -1,5 +1,6 @@
 import {
   CHECKLIST_AP_GOAL,
+  CHECKLIST_NEIGHBORHOODS,
   CHECKLIST_RESOLVED_GOAL,
   CHECKLIST_STATIONED_GOAL,
   FLOUR_CAP_GRAMS,
@@ -15,7 +16,6 @@ import {
   HEAT_REST,
   HEAT_UNDER_ACCEPTED_EXTRA,
   INSPECTION_FINE,
-  LEOPOLD_DAILY_SUPPLY,
   locationById,
   LOCATIONS,
   LOYALTY_IN_BAND,
@@ -28,6 +28,7 @@ import {
   MAJOR_UNDER_FRACTION,
   MAX_AP,
   MISSED_DAY_LOYALTY,
+  type NeighborhoodId,
   NIGEL_UNDERCUT_MULTIPLIER,
   PILE_DAILY_MAX,
   PILE_DAILY_MIN,
@@ -244,23 +245,29 @@ export function buyFlour(game: GameState): ActionResult {
 export function scoutLocation(game: GameState, locationId: string): ActionResult {
   const loc = locationById(locationId);
   if (!loc) return { ok: false, reason: 'Unknown location.' };
+  if (!isNeighborhoodUnlocked(game, loc.area)) {
+    return { ok: false, reason: `${loc.area} is locked. Complete the Landmark Board first.` };
+  }
   if (game.scouted.includes(locationId)) {
     return { ok: false, reason: `${loc.name} is already scouted.` };
   }
   if (game.ap < loc.scoutAp) {
     return { ok: false, reason: `Scouting ${loc.name} needs ${loc.scoutAp} AP.` };
   }
-  // Hard Rubbish 01 (bible §8): scouting it finds the speaker for
-  // Home Base — a one-time find, rigged on the garage from tonight.
-  const foundSpeaker = loc.id === 'hard-rubbish-01' && !game.speakerFound;
+  const foundRubbish = loc.findId && !game.rubbishFinds.includes(loc.findId)
+    ? loc.findId
+    : null;
+  const foundSpeaker = foundRubbish === 'speaker';
   // 9 Dec 2026 text sweep: the find is revealed only after the
   // dig — never printed on the sheet beforehand. A blank note
   // means the flash is just "Scouted {name}."
-  const message = foundSpeaker
+  const message = foundRubbish === 'speaker'
     ? `Found: a speaker. +$${SPEAKER_DAILY_BONUS}/day from tonight.`
-    : loc.note
-      ? `Scouted ${loc.name}. ${loc.note}`
-      : `Scouted ${loc.name}.`;
+    : foundRubbish === 'scale'
+      ? 'Found: a more accurate scale. Its gameplay effect is not implemented yet.'
+      : loc.note
+        ? `Scouted ${loc.name}. ${loc.note}`
+        : `Scouted ${loc.name}.`;
   return {
     ok: true,
     message,
@@ -269,6 +276,7 @@ export function scoutLocation(game: GameState, locationId: string): ActionResult
       scouted: [...game.scouted, locationId],
       apSpentTotal: (game.apSpentTotal ?? 0) + loc.scoutAp,
       heat: game.heat + HEAT_PER_SCOUT,
+      ...(foundRubbish ? { rubbishFinds: [...game.rubbishFinds, foundRubbish] } : {}),
       ...(foundSpeaker ? { speakerFound: true } : {}),
       ledger: [
         ...game.ledger,
@@ -739,6 +747,9 @@ export function stationWorker(
   if (!worker) return { ok: false, reason: 'Worker not found.' };
   const loc = locationById(locationId);
   if (!loc) return { ok: false, reason: 'Unknown location.' };
+  if (!isNeighborhoodUnlocked(game, loc.area)) {
+    return { ok: false, reason: `${loc.area} is locked. Complete the Landmark Board first.` };
+  }
   if (!game.scouted.includes(locationId)) {
     return { ok: false, reason: `${loc.name} must be scouted before anyone can work there.` };
   }
@@ -772,7 +783,10 @@ export interface ChecklistProgress {
 
 export function checklistProgress(game: GameState): ChecklistProgress {
   const apSpent = game.apSpentTotal ?? 0;
-  const scouted = game.scouted.length;
+  const checklistLocations = LOCATIONS.filter((loc) =>
+    CHECKLIST_NEIGHBORHOODS.includes(loc.area as (typeof CHECKLIST_NEIGHBORHOODS)[number]),
+  );
+  const scouted = checklistLocations.filter((loc) => game.scouted.includes(loc.id)).length;
   const stationed = new Set(
     game.workers.filter((w) => w.stationedAt).map((w) => w.stationedAt),
   ).size;
@@ -783,7 +797,7 @@ export function checklistProgress(game: GameState): ChecklistProgress {
   const standing = Math.round(
     (100 *
       (frac(apSpent, CHECKLIST_AP_GOAL) +
-        frac(scouted, LOCATIONS.length) +
+        frac(scouted, checklistLocations.length) +
         frac(stationed, CHECKLIST_STATIONED_GOAL) +
         frac(resolvedToday, CHECKLIST_RESOLVED_GOAL))) /
       4,
@@ -792,13 +806,19 @@ export function checklistProgress(game: GameState): ChecklistProgress {
     apSpent,
     apGoal: CHECKLIST_AP_GOAL,
     scouted,
-    scoutedGoal: LOCATIONS.length,
+    scoutedGoal: checklistLocations.length,
     stationed,
     stationedGoal: CHECKLIST_STATIONED_GOAL,
     resolvedToday,
     resolvedGoal: CHECKLIST_RESOLVED_GOAL,
     standing,
   };
+}
+
+/** Northsbury opens only when the original West + South-Land board is full. */
+export function isNeighborhoodUnlocked(game: GameState, area: NeighborhoodId): boolean {
+  if (area !== 'northsbury') return true;
+  return checklistProgress(game).standing >= 100;
 }
 
 /** Rename the bakery (the Menu's New Bake flow). */
@@ -827,9 +847,11 @@ export function endDay(game: GameState, rng: () => number = Math.random): Action
   let heat = game.heat;
   const loyalty = { ...game.loyalty };
 
-  if (game.scouted.includes('leopolds-bakery')) {
-    money += LEOPOLD_DAILY_SUPPLY;
-    lines.push(`Leopold's Bakery supplied $${LEOPOLD_DAILY_SUPPLY}.`);
+  for (const loc of LOCATIONS) {
+    if (game.scouted.includes(loc.id) && loc.dailyCash) {
+      money += loc.dailyCash;
+      lines.push(`${loc.name} supplied $${loc.dailyCash}.`);
+    }
   }
 
   if (game.speakerFound) {

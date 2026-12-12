@@ -298,20 +298,27 @@ export function OvenPanel({
   );
 }
 
-export function RubbishPanel({ speakerFound }: { speakerFound: boolean }) {
-  // 9 Dec 2026 text sweep: the shelf holds what was found and
-  // nothing else. No intro, no empty-state sentence, no pointer
-  // back to the map — the pile is on the map, the Collectibles
-  // hotspot says "Dig", and the found speaker is the only row.
+export function RubbishPanel({ rubbishFinds }: { rubbishFinds: C.RubbishFindId[] }) {
+  // The shelf holds only acquired finds, with no invented placeholder
+  // effects. Empty space is intentional until the player rummages.
   return (
     <div>
       <ul className="space-y-2">
-        {speakerFound ? (
-          <li className="rounded-lg border border-[#4c3420] bg-black/35 p-2.5 text-sm">
-            <strong>Speaker</strong> · rigged on the garage · +${C.SPEAKER_DAILY_BONUS}/day
-            <span className="block text-xs text-[#cbb79b]">Found at Hard Rubbish 01.</span>
+        {rubbishFinds.length > 0 ? rubbishFinds.map((findId) => (
+          <li key={findId} className="rounded-lg border border-[#4c3420] bg-black/35 p-2.5 text-sm">
+            {findId === 'speaker' ? (
+              <>
+                <strong>Speaker</strong> · rigged on the garage · +${C.SPEAKER_DAILY_BONUS}/day
+                <span className="block text-xs text-[#cbb79b]">Found at Hard Rubbish 01.</span>
+              </>
+            ) : (
+              <>
+                <strong>More accurate scale</strong>
+                <span className="block text-xs text-[#cbb79b]">Found at Northsbury Hard Rubbish. Gameplay effect not implemented.</span>
+              </>
+            )}
           </li>
-        ) : (
+        )) : (
           <li className="rounded-lg border border-dashed border-[#4c3420] p-2.5" aria-hidden="true" />
         )}
       </ul>

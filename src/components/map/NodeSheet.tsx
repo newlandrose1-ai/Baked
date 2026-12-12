@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCustomerDiscovery } from '../CustomerReveal.tsx';
-import { LEOPOLD_DAILY_SUPPLY, LOCATION_CATEGORY_META, REGULAR_STAT_META, regularById, SHIFT_AP_COST, SHIFTS_PER_DAY, SPEAKER_DAILY_BONUS, type LocationDef, type RegularDef } from '../../game/config.ts';
-import { canStartShift, scoutLocation, stationWorker } from '../../game/engine.ts';
+import { LOCATION_CATEGORY_META, REGULAR_STAT_META, regularById, SHIFT_AP_COST, SHIFTS_PER_DAY, SPEAKER_DAILY_BONUS, type LocationDef, type RegularDef } from '../../game/config.ts';
+import { canStartShift, isNeighborhoodUnlocked, scoutLocation, stationWorker } from '../../game/engine.ts';
 import { loyaltyStatus } from '../../game/rules.ts';
 import { store, type GameState } from '../../game/store.ts';
 import { portraitUrls } from '../../lib/map/portraits.ts';
@@ -123,6 +123,8 @@ export function NodeSheet({
   }, []);
 
   const scouted = game.scouted.includes(loc.id);
+  const neighborhoodOpen = isNeighborhoodUnlocked(game, loc.area);
+  const needsRummage = loc.category === 'hard-rubbish' && !!loc.findId && !game.rubbishFinds.includes(loc.findId);
   const regularsHere = Object.entries(game.regularLocations)
     .filter(([, locId]) => locId === loc.id)
     .map(([regularId]) => regularId);
@@ -132,7 +134,7 @@ export function NodeSheet({
   const settledHere = game.orders.find((o) => o.locationId === loc.id && o.status !== 'pending');
 
   const onScout = () => {
-    if (loc.category === 'hard-rubbish' && !rummageOpen) {
+    if (needsRummage && !scouted && !rummageOpen) {
       uiSfx.rummageOpen();
       setRummageOpen(true);
       return;
@@ -173,11 +175,14 @@ export function NodeSheet({
 
   // Live "what this place does" state, under the plain description.
   let liveLine: string | null = null;
-  if (loc.category === 'daily-harvest' && scouted) liveLine = `Supplying $${LEOPOLD_DAILY_SUPPLY} a day.`;
-  if (loc.category === 'hard-rubbish' && game.speakerFound) {
+  if (loc.dailyCash && scouted) liveLine = `Supplying $${loc.dailyCash} a day.`;
+  if (loc.findId === 'speaker' && game.rubbishFinds.includes('speaker')) {
     liveLine = `Speaker · +$${SPEAKER_DAILY_BONUS}/day.`;
   }
-  if (loc.id === 'recruit-location' && scouted) {
+  if (loc.findId === 'scale' && game.rubbishFinds.includes('scale')) {
+    liveLine = 'More accurate scale · gameplay effect not implemented.';
+  }
+  if (loc.category === 'hiring' && scouted) {
     liveLine = `${game.shiftsToday >= SHIFTS_PER_DAY ? 'Shift done today' : `${SHIFTS_PER_DAY - game.shiftsToday} shift left · ${SHIFT_AP_COST} AP`} · ${game.resumePile.length} resumes`;
   }
 
@@ -249,6 +254,7 @@ export function NodeSheet({
           <div className="mt-4 space-y-4">
             {loc.category === 'hard-rubbish' && !scouted && rummageOpen && (
               <RubbishRummage
+                findId={loc.findId ?? 'speaker'}
                 onClose={() => setRummageOpen(false)}
                 onFound={() => {
                   const r = store.dispatch((g) => scoutLocation(g, loc.id));
@@ -326,22 +332,23 @@ export function NodeSheet({
               rest of the sheet scrolls. */}
           <div className="sticky bottom-0 -mx-4 mt-4 bg-[#1d130c] px-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2">
             <div className="space-y-2">
-            {!scouted && (
+            {!scouted && neighborhoodOpen && (
               <button
                 type="button"
                 onClick={onScout}
-                disabled={game.ap < loc.scoutAp || (loc.category === 'hard-rubbish' && rummageOpen)}
+                disabled={game.ap < loc.scoutAp || (needsRummage && rummageOpen)}
                 className="btn-primary flex min-h-[52px] w-full items-center justify-center gap-2 text-base disabled:opacity-50"
               >
-                {loc.category === 'hard-rubbish' ? (rummageOpen ? `Rummage complete · ${loc.scoutAp} AP` : `Rummage the pile · ${loc.scoutAp} AP`) : `Scout · ${loc.scoutAp} AP`} {game.ap < loc.scoutAp ? `(only ${game.ap} left)` : ''}
+                {needsRummage ? (rummageOpen ? `Rummage complete · ${loc.scoutAp} AP` : `Rummage the pile · ${loc.scoutAp} AP`) : `Scout · ${loc.scoutAp} AP`} {game.ap < loc.scoutAp ? `(only ${game.ap} left)` : ''}
               </button>
             )}
+            {!neighborhoodOpen && <p className="text-center text-sm text-[#cbb79b]">Northsbury opens when the Landmark Board is complete.</p>}
             {scouted && orderHere && (
               <button type="button" onClick={onBake} className="btn-primary flex min-h-[52px] w-full items-center justify-center gap-2 text-base">
                 Bake it · {orderHere.targetWeight} g
               </button>
             )}
-            {scouted && loc.id === 'recruit-location' && (
+            {scouted && loc.category === 'hiring' && (
               <button
                 type="button"
                 onClick={onHireShift}

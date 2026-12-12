@@ -10,7 +10,7 @@ Generated 2026-12-09 for staged Prompt Chain Step 2. This is a repository-facing
 | DEC-102 | Under-green-band accept/reject chance and boundary behavior | Changes order precision outcomes | Preserve the current tested/tunable behavior and record any experiment |
 | DEC-103 | Final AP economy and action-cost table | Changes scouting, service, staffing, supplies, and pacing | Treat current values as tunable baseline, not final canon |
 | DEC-104 | South-Land node design and relationship to The West plan | Controls Vertical Slice map scope | Do not add or rename nodes silently |
-| DEC-105 | Northsbury and Eastern Fields content and regular placement | Controls MVP scope | Do not implement unapproved neighbourhood content |
+| DEC-105 | Northsbury and Eastern Fields content and regular placement | Controls MVP scope | User directed five Northsbury roles (bakery, hard rubbish, Landmark, passive resource, deployable recruit); only that role set is implemented. Exact names, placements, reward/effect values and regular placement remain provisional/open; do not add Eastern Fields content. |
 | DEC-106 | Recruit-location interaction and worker-output formulas | Controls recruitment economy | Preserve current implemented flow and keep formulas tunable |
 | DEC-107 | Loan repayment terms | Controls failure/economy rules | Launch-only; do not implement until scope is reopened |
 | DEC-108 | Heat, Inspector, and Instinct formulas | Controls launch enforcement systems | Keep current slice evidence separate from future detection mechanics |
@@ -27,4 +27,4 @@ The source-of-truth PDF named by the repository (`docs/bible/Gaz_and_Cat_Present
 
 | File | Purpose | Systems touched | Date | Status | Verification checks |
 |---|---|---|---|---|---|
-| `docs/OPEN_DECISIONS.md` | Human-readable decision register for staged work | Process/documentation only | 2026-12-09 | COMPLETE WITH OPEN ITEMS | Cross-checked against live sheet; IDs preserved; launch-only items separated; no decisions invented |
+| `docs/OPEN_DECISIONS.md` | Human-readable decision register for staged work | Process and scope tracking | 2026-12-12 | UPDATED; DEC-105 STILL OPEN | Captures user-directed Northsbury roles without resolving provisional node details or regular placement; Eastern Fields remains out of scope |

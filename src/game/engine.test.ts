@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { HOME_BASE_MAP, LOCATIONS, PILE_DAILY_MAX, PILE_DAILY_MIN, PILE_START, REGULARS, REGULAR_STAT_META, SHIFT_AP_COST, SHIFTS_PER_DAY, mapAreaInitialScrollLeft } from './config.ts';
+import { CHECKLIST_NEIGHBORHOODS, HOME_BASE_MAP, LOCATIONS, PILE_DAILY_MAX, PILE_DAILY_MIN, PILE_START, REGULARS, REGULAR_STAT_META, SHIFT_AP_COST, SHIFTS_PER_DAY, mapAreaInitialScrollLeft } from './config.ts';
 import { heatLabel, loyaltyStatus } from './rules.ts';
 import {
   buyFlour,
@@ -9,6 +9,7 @@ import {
   checklistProgress,
   endDay,
   hireWorker,
+  isNeighborhoodUnlocked,
   keepResumes,
   rest,
   setBakeryName,
@@ -414,7 +415,7 @@ test("Nigel Tell 3: unlocking it reveals a free location", () => {
 });
 
 test('map pins: every location has a valid position and every regular has a home', () => {
-  assert.equal(LOCATIONS.length, 8);
+  assert.equal(LOCATIONS.length, 13);
   assert.equal(new Set(LOCATIONS.map((l) => l.id)).size, LOCATIONS.length);
   for (const loc of LOCATIONS) {
     assert.ok(loc.map.x >= 0 && loc.map.x <= 100, `${loc.id} x`);
@@ -430,14 +431,26 @@ test('map pins: every location has a valid position and every regular has a home
   }
 });
 
+test('Northsbury contains exactly one node for each user-directed role', () => {
+  const northsbury = LOCATIONS.filter((location) => location.area === 'northsbury');
+  assert.equal(northsbury.length, 5);
+  assert.deepEqual(
+    northsbury.map((location) => location.category).sort(),
+    ['daily-harvest', 'hard-rubbish', 'landmark', 'passive-resource', 'hiring'].sort(),
+  );
+});
+
 test('map territory framing centers the expanded territory and keeps overview fit available', () => {
   const scrollWidth = 900;
   const clientWidth = 390;
   const west = mapAreaInitialScrollLeft('west', scrollWidth, clientWidth);
   const south = mapAreaInitialScrollLeft('south', scrollWidth, clientWidth);
+  const northsbury = mapAreaInitialScrollLeft('northsbury', scrollWidth, clientWidth);
   assert.ok(west >= 0 && west <= scrollWidth - clientWidth);
   assert.ok(south >= 0 && south <= scrollWidth - clientWidth);
+  assert.ok(northsbury >= 0 && northsbury <= scrollWidth - clientWidth);
   assert.ok(west < south);
+  assert.ok(south < northsbury);
   assert.equal(mapAreaInitialScrollLeft('west', 390, 390), 0);
 });
 
@@ -456,6 +469,56 @@ test('checklist progress counts scouted, stationed, resolved and AP spent', () =
   assert.equal(p.apSpent, 5); // 2 + 2 scout, 1 serve
   // standing = mean of (5/40, 2/8, 0/3, 1/3) = 18%
   assert.equal(p.standing, 18);
+  assert.equal(p.scoutedGoal, 8); // Northsbury cannot increase its own gate target
+});
+
+test('Northsbury unlocks only after the original eight-node checklist is full', () => {
+  const start = fresh();
+  assert.equal(isNeighborhoodUnlocked(start, 'northsbury'), false);
+  assert.equal(scoutLocation(start, 'northsbury-bakery').ok, false);
+  const lockedWorkerState: GameState = {
+    ...start,
+    scouted: ['northsbury-recruit'],
+    workers: [{ id: 99, name: 'Locked worker', skill: 1, rate: 25, stationedAt: null }],
+  };
+  const lockedStation = stationWorker(lockedWorkerState, 99, 'northsbury-recruit');
+  assert.equal(lockedStation.ok, false);
+  assert.match(lockedStation.ok ? '' : lockedStation.reason, /locked/i);
+
+  const originalLocations = LOCATIONS.filter((location) =>
+    CHECKLIST_NEIGHBORHOODS.includes(location.area as (typeof CHECKLIST_NEIGHBORHOODS)[number]),
+  );
+  const fullBoard: GameState = {
+    ...fresh(),
+    apSpentTotal: 40,
+    scouted: originalLocations.map((location) => location.id),
+    workers: [
+      { id: 101, name: 'One', skill: 1, rate: 25, stationedAt: 'leopolds-bakery' },
+      { id: 102, name: 'Two', skill: 1, rate: 25, stationedAt: 'hard-rubbish-01' },
+      { id: 103, name: 'Three', skill: 1, rate: 25, stationedAt: 'auto-farm' },
+    ],
+    orders: fresh().orders.map((order) => ({ ...order, status: 'settled' })),
+  };
+  assert.equal(originalLocations.length, 8);
+  assert.equal(checklistProgress(fullBoard).standing, 100);
+  assert.equal(checklistProgress(fullBoard).scoutedGoal, 8);
+  assert.equal(isNeighborhoodUnlocked(fullBoard, 'northsbury'), true);
+
+  const baseline: GameState = { ...fullBoard, speakerFound: true, rubbishFinds: ['speaker'] };
+  const baselineEnd = apply(baseline, endDay(baseline, () => 0));
+  let game: GameState = baseline;
+  for (const id of ['northsbury-bakery', 'northsbury-resource', 'northsbury-hard-rubbish']) {
+    game = apply(game, scoutLocation(game, id));
+  }
+  assert.deepEqual(game.rubbishFinds, ['speaker', 'scale']);
+  assert.equal(game.speakerFound, true);
+  const beforeEnd = game.money;
+  const afterEnd = apply(game, endDay(game, () => 0));
+  // Northsbury's draft bakery ($12) and passive resource ($3) reuse
+  // current rates; the full board's existing income is unchanged.
+  assert.equal(afterEnd.money - beforeEnd, baselineEnd.money - baseline.money + 15);
+  assert.ok(afterEnd.daySummary?.some((line) => line.includes('Northsbury Bakery supplied $12')));
+  assert.ok(afterEnd.daySummary?.some((line) => line.includes('Northsbury Resource Site supplied $3')));
 });
 
 test('endDay reports where each regular ended up', () => {
@@ -694,6 +757,7 @@ test('isValidGameState rejects wrong-shaped saves', () => {
     { ...fresh(), loyalty: [] },
     { ...fresh(), daySummary: 'x' },
     { ...fresh(), speakerFound: 'yes' },
+    { ...fresh(), rubbishFinds: ['unknown-find'] },
     { ...fresh(), resumePile: null },
     { ...fresh(), workers: [{ name: 'No id' }] },
   ];
@@ -732,6 +796,18 @@ test('legacy saves without customer reveal history load with an empty list', () 
   assert.equal(isValidGameState({ ...fresh(), seenCustomerReveals: ['wesley', 3] }), false);
   const discovered = parseStoredSave(JSON.stringify({ ...fresh(), seenCustomerReveals: ['wesley', 'tony'] }));
   assert.deepEqual(discovered?.seenCustomerReveals, ['wesley', 'tony']);
+});
+
+test('legacy saves migrate the speaker flag into the rubbish-find collection', () => {
+  const { rubbishFinds: _finds, ...legacy } = { ...fresh(), speakerFound: true };
+  const loaded = parseStoredSave(JSON.stringify(legacy));
+  assert.ok(loaded);
+  assert.deepEqual(loaded.rubbishFinds, ['speaker']);
+  assert.equal(loaded.speakerFound, true);
+  const freshLegacy = { ...fresh() };
+  delete (freshLegacy as Partial<GameState>).rubbishFinds;
+  const empty = parseStoredSave(JSON.stringify(freshLegacy));
+  assert.deepEqual(empty?.rubbishFinds, []);
 });
 
 test('hasProgress is false on a fresh bake and true once anything happens', () => {

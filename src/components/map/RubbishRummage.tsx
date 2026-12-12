@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { RubbishFindId } from '../../game/config.ts';
 import { uiSfx } from '../../lib/ui-sfx.ts';
 
 export type RubbishItem = {
@@ -10,19 +11,29 @@ export type RubbishItem = {
 };
 
 /** A fixed, authored rummage run: the useful find is always discoverable. */
-export const RUBBISH_ITEMS: RubbishItem[] = [
+const RUBBISH_TRASH: RubbishItem[] = [
   { id: 'paint-tin', name: 'Empty paint tin', detail: 'Still smells like a decision made in 1998.', glyph: '🪣' },
   { id: 'garden-chair', name: 'One-legged garden chair', detail: 'The other three legs are probably in South Markets.', glyph: '🪑' },
-  { id: 'speaker', name: 'Old radio speaker', detail: 'Heavy, dusty, and wired for a better night.', glyph: '📻', useful: true },
   { id: 'oven-tray', name: 'Bent oven tray', detail: 'Could be flattened. Could be a hat.', glyph: '▱' },
   { id: 'mystery-cable', name: 'Mystery cable', detail: 'It connects to nothing you own. Yet.', glyph: '〰' },
 ];
 
-export function nextRubbishIndex(index: number): number {
-  return Math.min(index + 1, RUBBISH_ITEMS.length);
+const USEFUL_FINDS: Record<RubbishFindId, RubbishItem> = {
+  speaker: { id: 'speaker', name: 'Old radio speaker', detail: 'Heavy, dusty, and wired for a better night.', glyph: '📻', useful: true },
+  scale: { id: 'scale', name: 'More accurate scale', detail: 'A little battered, but better than guessing.', glyph: '⚖️', useful: true },
+};
+
+export function rubbishItemsForFind(findId: RubbishFindId): RubbishItem[] {
+  return [RUBBISH_TRASH[0], RUBBISH_TRASH[1], USEFUL_FINDS[findId], RUBBISH_TRASH[2], RUBBISH_TRASH[3]];
 }
 
-export function RubbishRummage({ onFound, onClose }: { onFound: () => void; onClose: () => void }) {
+export const RUBBISH_ITEMS = rubbishItemsForFind('speaker');
+
+export function nextRubbishIndex(index: number, itemCount = RUBBISH_ITEMS.length): number {
+  return Math.min(index + 1, itemCount);
+}
+
+export function RubbishRummage({ onFound, onClose, findId }: { onFound: () => void; onClose: () => void; findId: RubbishFindId }) {
   const [index, setIndex] = useState(0);
   const [dragX, setDragX] = useState(0);
   const [dragging, setDragging] = useState(false);
@@ -32,9 +43,10 @@ export function RubbishRummage({ onFound, onClose }: { onFound: () => void; onCl
   const stageRef = useRef<HTMLDivElement>(null);
   const timerRef = useRef<number | null>(null);
   const burstTimerRef = useRef<number | null>(null);
-  const item = RUBBISH_ITEMS[index];
-  const remaining = RUBBISH_ITEMS.length - index;
-  const progress = Math.round((index / RUBBISH_ITEMS.length) * 100);
+  const items = useMemo(() => rubbishItemsForFind(findId), [findId]);
+  const item = items[index];
+  const remaining = items.length - index;
+  const progress = Math.round((index / items.length) * 100);
 
   const spawnBurst = (kind: 'toss' | 'keep' | 'find') => {
     setBurst({ id: Date.now(), kind });
@@ -60,7 +72,7 @@ export function RubbishRummage({ onFound, onClose }: { onFound: () => void; onCl
       spawnBurst('toss');
       uiSfx.rummageToss();
     }
-    setIndex((current) => nextRubbishIndex(current));
+    setIndex((current) => nextRubbishIndex(current, items.length));
   };
 
   useEffect(() => () => {
@@ -150,7 +162,7 @@ export function RubbishRummage({ onFound, onClose }: { onFound: () => void; onCl
             <div className="rummage-card__glyph" aria-hidden="true">{item.glyph}</div>
             <h4 className="font-serif-baked text-2xl font-bold">{item.name}</h4>
             <p className="mt-1 text-sm text-[#d9c4a6]">{item.detail}</p>
-            <p className="mt-4 text-xs uppercase tracking-[0.12em] text-[#a8a6a3]">card {index + 1} / {RUBBISH_ITEMS.length}</p>
+            <p className="mt-4 text-xs uppercase tracking-[0.12em] text-[#a8a6a3]">card {index + 1} / {items.length}</p>
           </article>
         ) : (
           <div className="rummage-empty">

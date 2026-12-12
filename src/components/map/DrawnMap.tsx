@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { HOME_BASE_MAP, LOCATION_CATEGORY_META, LOCATIONS, MAP_SURFACE_MIN_WIDTH_PX, REGULARS, mapAreaInitialScrollLeft, type LocationDef } from '../../game/config.ts';
+import { HOME_BASE_MAP, LOCATION_CATEGORY_META, LOCATIONS, MAP_SURFACE_MIN_WIDTH_PX, NEIGHBORHOODS, REGULARS, SPEAKER_DAILY_BONUS, mapAreaInitialScrollLeft, type LocationDef } from '../../game/config.ts';
 import { asset } from '../../lib/asset.ts';
 import { uiSfx } from '../../lib/ui-sfx.ts';
 import type { GameState } from '../../game/store.ts';
+import { isNeighborhoodUnlocked } from '../../game/engine.ts';
 import { portraitUrls } from '../../lib/map/portraits.ts';
 import { NodeGlyph } from './NodeGlyph.tsx';
 
@@ -18,7 +19,7 @@ import { NodeGlyph } from './NodeGlyph.tsx';
  *
  * Mobile-first: the first view is the whole patch, fitted to the
  * viewport so players understand the territory layout immediately.
- * Tapping The West or South-Land then expands that territory into a
+ * Tapping The West, South-Land, or Northsbury then expands that territory into a
  * readable, horizontally pannable view; the page never scrolls sideways.
  * The card list in TerritoryMap stays as the accessible fallback:
  * every action on a pin is also on its card, and pins are real
@@ -79,7 +80,7 @@ export function DrawnMap({
   const lastAppliedRef = useRef<number | null>(null);
   const userPannedRef = useRef(false);
   // Edge-fade state: the fades mark the pannable window and hide
-  // at each end (9 Dec 2026 mobile-format pass — 4 of 8 pins sit
+  // at each end (9 Dec 2026 mobile-format pass — 4 of 8 original pins sit
   // off-screen at open with no cue to pan).
   const [atStart, setAtStart] = useState(true);
   const [atEnd, setAtEnd] = useState(false);
@@ -122,7 +123,7 @@ export function DrawnMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusArea]);
 
-  const focusLabel = focusArea === 'west' ? 'The West' : focusArea === 'south' ? 'South-Land' : null;
+  const focusLabel = NEIGHBORHOODS.find((area) => area.id === focusArea)?.label ?? null;
 
   return (
     <figure className={`mt-3 ${focusArea ? 'map-is-focused' : 'map-is-overview'}`} data-testid="drawn-map">
@@ -213,26 +214,36 @@ export function DrawnMap({
           </svg>
 
           {/* Neighbourhood controls keep the overview readable on a phone. */}
-          {(['west', 'south'] as const).map((area) => (
-            <button
-              key={area}
-              type="button"
-              onClick={() => {
-                uiSfx.neighbourhoodExpand();
-                uiSfx.mapZoom('in');
-                onFocusArea(area);
-              }}
-              onPointerEnter={() => setHoverArea(area)}
-              onPointerLeave={() => setHoverArea(null)}
-              onFocus={() => setHoverArea(area)}
-              onBlur={() => setHoverArea(null)}
-              aria-label={`Expand ${area === 'west' ? 'The West' : 'South-Land'} neighbourhood`}
-              className={`map-neighbourhood-control absolute z-20 ${area === 'west' ? 'left-[7%] top-[7%] w-[38%]' : 'right-[7%] bottom-[7%] w-[38%]'} ${hoverArea === area ? 'is-hovered' : ''}`}
-            >
-              <span className="block">{area === 'west' ? 'THE WEST' : 'SOUTH-LAND'}</span>
-              <span className="block text-[10px] font-normal tracking-[0.08em]">{LOCATIONS.filter((loc) => loc.area === area).length} locations · expand</span>
-            </button>
-          ))}
+          {NEIGHBORHOODS.map(({ id: area, label }) => {
+            const unlocked = isNeighborhoodUnlocked(game, area);
+            const position = area === 'west'
+              ? 'left-[7%] top-[7%] w-[38%]'
+              : area === 'south'
+                ? 'right-[7%] bottom-[7%] w-[38%]'
+                : 'left-[6%] top-[43%] w-[37%]';
+            return (
+              <button
+                key={area}
+                type="button"
+                disabled={!unlocked}
+                onClick={() => {
+                  if (!unlocked) return;
+                  uiSfx.neighbourhoodExpand();
+                  uiSfx.mapZoom('in');
+                  onFocusArea(area);
+                }}
+                onPointerEnter={() => setHoverArea(area)}
+                onPointerLeave={() => setHoverArea(null)}
+                onFocus={() => setHoverArea(area)}
+                onBlur={() => setHoverArea(null)}
+                aria-label={unlocked ? `Expand ${label} neighbourhood` : `${label}, locked. Complete the Landmark Board to unlock.`}
+                className={`map-neighbourhood-control absolute z-20 ${position} ${hoverArea === area ? 'is-hovered' : ''} ${unlocked ? '' : 'cursor-not-allowed opacity-60'}`}
+              >
+                <span className="block">{label.toUpperCase()}{unlocked ? '' : ' · LOCKED'}</span>
+                <span className="block text-[10px] font-normal tracking-[0.08em]">{unlocked ? `${LOCATIONS.filter((loc) => loc.area === area).length} locations · expand` : 'Complete Landmark Board'}</span>
+              </button>
+            );
+          })}
 
           {/* Home Base — the bakery. Tapping it heads to the Garage. */}
           <button
@@ -255,6 +266,7 @@ export function DrawnMap({
 
           {/* Node pins. */}
           {LOCATIONS.map((loc) => {
+            const areaUnlocked = isNeighborhoodUnlocked(game, loc.area);
             const scouted = game.scouted.includes(loc.id);
             const regularsHere = REGULARS.filter(
               (r) => game.regularLocations[r.id] === loc.id,
@@ -263,10 +275,10 @@ export function DrawnMap({
             const orderHere = game.orders.find(
               (o) => o.locationId === loc.id && o.status === 'pending',
             );
-            const dailyResource = loc.category === 'daily-harvest' && scouted
-              ? `+$12 daily`
-              : loc.category === 'hard-rubbish' && game.speakerFound
-                ? `+$3 daily`
+            const dailyResource = loc.dailyCash && scouted
+              ? `+$${loc.dailyCash} daily`
+              : loc.findId === 'speaker' && game.rubbishFinds.includes('speaker')
+                ? `+$${SPEAKER_DAILY_BONUS} daily`
                 : null;
             const regularNames = regularsHere.map((id) => REGULAR_META[id]?.name ?? id);
             const selected = selectedId === loc.id;
@@ -281,12 +293,14 @@ export function DrawnMap({
                 <button
                   type="button"
                   onClick={() => {
+                    if (!areaUnlocked) return;
                     if (dailyResource) uiSfx.harvestTap();
                     else uiSfx.select();
                     onOpen(loc.id);
                   }}
-                  aria-label={`${loc.name} — ${LOCATION_CATEGORY_META[loc.category].label} — ${scouted ? 'claimed turf' : 'uncased turf'}${dailyResource ? `, ${dailyResource} at daily refresh` : ''}${regularNames.length ? `, regulars here: ${regularNames.join(', ')}` : ''}`}
-                  className={`map-node map-node--${loc.category} relative flex h-14 w-14 items-center justify-center rounded-full border-2 shadow-lg transition-transform hover:scale-110 active:scale-95 ${
+                  disabled={!areaUnlocked}
+                  aria-label={`${loc.name} — ${LOCATION_CATEGORY_META[loc.category].label} — ${areaUnlocked ? (scouted ? 'claimed turf' : 'uncased turf') : 'neighbourhood locked'}${dailyResource ? `, ${dailyResource} at daily refresh` : ''}${regularNames.length ? `, regulars here: ${regularNames.join(', ')}` : ''}`}
+                  className={`map-node map-node--${loc.category} relative flex h-11 w-11 items-center justify-center rounded-full border-2 shadow-lg transition-transform hover:scale-110 active:scale-95 ${
                     selected ? 'ring-2 ring-white ring-offset-2 ring-offset-black/50' : ''
                   }`}
                   style={{
@@ -316,12 +330,12 @@ export function DrawnMap({
                 {(scouted || regularsHere.length > 0 || focusArea || dailyResource) && (
                   <span className="absolute left-1/2 top-full z-10 mt-1 flex -translate-x-1/2 flex-col items-center gap-1">
                     {(scouted || focusArea) && (
-                      <span className="whitespace-nowrap rounded bg-black/75 px-1.5 py-0.5 text-[11px] font-bold text-[#f6ead5]">
+                      <span className="hidden whitespace-nowrap rounded bg-black/75 px-1.5 py-0.5 text-[11px] font-bold text-[#f6ead5] sm:block">
                         {loc.name}
                       </span>
                     )}
                     {dailyResource && (
-                      <span className="whitespace-nowrap rounded-full border border-[#e8a33d]/70 bg-[#241a12]/95 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-[#f6d18c]">
+                      <span className="hidden whitespace-nowrap rounded-full border border-[#e8a33d]/70 bg-[#241a12]/95 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-[#f6d18c] sm:inline-flex">
                         Tap node · {dailyResource}
                       </span>
                     )}
