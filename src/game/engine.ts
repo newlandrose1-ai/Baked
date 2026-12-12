@@ -57,7 +57,7 @@ import {
   WORKER_OUTPUT_PER_SKILL,
   WORKER_OUTPUT_MULTIPLIER,
 } from './config.ts';
-import { bibleToleranceBand } from './rules.ts';
+import { bibleToleranceBand, heatLabel } from './rules.ts';
 import { generateOrders } from './store.ts';
 import type { ActionResult, GameState, LedgerEntry, LedgerEventType, Order } from './store.ts';
 import type { KeptRecruit, ShiftReport } from '../minigames/hiring-pile/types.ts';
@@ -314,6 +314,32 @@ export function rest(game: GameState): ActionResult {
         ),
       ],
     },
+  };
+}
+
+/** Wesley Tell 3: read projected inspection risk once per day without spending AP. */
+export function readInstinct(game: GameState): ActionResult {
+  if ((game.tells.wesley ?? 0) < 3) {
+    return { ok: false, reason: 'Wesley has not opened the Third Eye yet.' };
+  }
+  if (game.instinctReadDay === game.day) {
+    return { ok: false, reason: 'Wesley has already read the heat today.' };
+  }
+
+  const pendingHeat = game.orders.filter((order) => order.status === 'pending').length * HEAT_MISSED_REGULAR;
+  const projectedHeat = game.heat + pendingHeat;
+  const risk =
+    projectedHeat >= HEAT_INSPECTION_GUARANTEED
+      ? 'certain'
+      : projectedHeat >= HEAT_INSPECTION_THRESHOLD
+        ? `${projectedHeat}% likely`
+        : '0% — the Bread Police cannot inspect below 30 heat';
+  const note = `Wesley reads the heat: inspection ${risk}.`;
+  const entry = ledgerEntry(game, 'instinct', {}, { note });
+  return {
+    ok: true,
+    message: `${note} Current band: ${heatLabel(game.heat)}.`,
+    patch: { instinctReadDay: game.day, ledger: [...game.ledger, entry] },
   };
 }
 
@@ -588,13 +614,8 @@ export function settleOrder(
   ];
   if (wesleyNote) parts.push(wesleyNote);
   if (newTells > tells) parts.push(`Tell ${newTells} unlocked for ${order.customerName}!`);
-  // Wesley Tell 3 is unlocked but has no mechanical effect yet:
-  // its +30% Instinct accuracy would improve inspector detection,
-  // and there are no detection rolls in the slice — heat only
-  // shows on the meter. Say so plainly instead of letting it
-  // promise a power that isn't there.
   if (regular?.id === 'wesley' && tells < 3 && newTells >= 3) {
-    parts.push('The Third Eye is open, but its Instinct boost has nothing to improve yet — heat only shows on the meter for now.');
+    parts.push('The Third Eye is open — Wesley can read the inspection risk once per day from the Garage.');
   }
   if (tell3Note) parts.push(tell3Note.trim());
   if (tonyNote) parts.push(tonyNote);
@@ -1060,6 +1081,7 @@ export function endDay(game: GameState, rng: () => number = Math.random): Action
       nextResumeId: game.nextResumeId + addedCount,
       loyalty,
       heat,
+      instinctReadDay: null,
       ledger: [...game.ledger, ...entries],
     },
   };

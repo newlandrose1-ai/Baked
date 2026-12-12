@@ -90,6 +90,7 @@ export type LedgerEventType =
   | 'hire'
   | 'shift'
   | 'inspection'
+  | 'instinct'
   | 'missed-regular';
 
 export interface LedgerEntry {
@@ -153,6 +154,8 @@ export interface GameState {
       regulars; bled off by rest and the day transition. 0–∞ in the
       state, clamped at 0 on every change; 30+ risks inspection. */
   heat: number;
+  /** Wesley Tell 3: the Third Eye can read inspection risk once per day. */
+  instinctReadDay: number | null;
   /** Ledger (HANDOVER §18): one entry per economic or
       state-changing event, newest last. */
   ledger: LedgerEntry[];
@@ -255,6 +258,7 @@ export const initialGameState: GameState = {
   resumePile: seed.pile,
   nextResumeId: seed.nextId,
   heat: 0,
+  instinctReadDay: null,
   ledger: [dayStartLedgerEntry()],
   seenCustomerReveals: [],
 };
@@ -300,6 +304,7 @@ export function isValidGameState(value: unknown): value is GameState {
   // here and normalised to 0 / [] by the loaders below, so an old
   // save still loads instead of being thrown away as corrupt.
   if (g.heat !== undefined && !isFiniteNumber(g.heat)) return false;
+  if (g.instinctReadDay !== undefined && !(g.instinctReadDay === null || (Number.isInteger(g.instinctReadDay) && (g.instinctReadDay as number) >= 1))) return false;
   if (g.ledger !== undefined && !Array.isArray(g.ledger)) return false;
   if (typeof g.bakeryName !== 'string') return false;
   if (!Array.isArray(g.orders) || !Array.isArray(g.scouted)) return false;
@@ -359,6 +364,7 @@ export function parseStoredSave(raw: string | null): GameState | null {
   // Pre-heat/ledger saves normalise to a cold start with an empty
   // ledger (the day-start entry only seeds a genuinely fresh game).
   if (typeof parsed.heat !== 'number') state.heat = 0;
+  if (parsed.instinctReadDay === undefined) state.instinctReadDay = null;
   if (!Array.isArray(parsed.ledger)) state.ledger = [];
   return state;
 }
@@ -417,6 +423,7 @@ const freshState = (): GameState => {
     resumePile: freshSeed.pile,
     nextResumeId: freshSeed.nextId,
     heat: 0,
+    instinctReadDay: null,
     ledger: [dayStartLedgerEntry()],
   };
 };

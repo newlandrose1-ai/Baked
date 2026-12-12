@@ -10,6 +10,7 @@ import {
   endDay,
   hireWorker,
   keepResumes,
+  readInstinct,
   rest,
   setBakeryName,
   serveApCost,
@@ -825,7 +826,7 @@ test('importGameState applies a valid save to the store and refuses a bad one', 
   assert.equal(store.getState().money, 50);
 });
 
-test('Wesley Tell 3 unlock says plainly it waits on the Instinct meter', () => {
+test('Wesley Tell 3 unlock advertises the daily Third Eye reading', () => {
   const game: GameState = {
     ...fresh(),
     day: 10,
@@ -840,8 +841,43 @@ test('Wesley Tell 3 unlock says plainly it waits on the Instinct meter', () => {
   const after = apply(game, result);
   assert.equal(after.tells.wesley, 3);
   assert.match(result.message ?? '', /Tell 3 unlocked for Wesley/);
-  assert.match(result.message ?? '', /Instinct boost/);
-  assert.match(result.message ?? '', /meter/);
+  assert.match(result.message ?? '', /read the inspection risk once per day/);
+});
+
+test('Wesley Tell 3 reads inspection risk once per day without changing AP or heat', () => {
+  const game: GameState = {
+    ...fresh(),
+    day: 10,
+    tells: { wesley: 3, tony: 0, nigel: 0 },
+    heat: 45,
+    orders: fresh().orders.map((order) => ({ ...order, status: 'settled' as const })),
+  };
+  const result = readInstinct(game);
+  assert.equal(result.ok, true);
+  const after = apply(game, result);
+  assert.equal(after.ap, game.ap);
+  assert.equal(after.heat, game.heat);
+  assert.equal(after.instinctReadDay, game.day);
+  assert.match(result.message ?? '', /45% likely/);
+  assert.match(result.message ?? '', /Inspection possible/);
+  assert.equal(after.ledger.at(-1)?.type, 'instinct');
+
+  const second = readInstinct(after);
+  assert.equal(second.ok, false);
+  assert.match(second.reason, /already read the heat/);
+});
+
+test('Wesley instinct reading resets at the next morning', () => {
+  const game: GameState = {
+    ...fresh(),
+    day: 10,
+    tells: { wesley: 3, tony: 0, nigel: 0 },
+    orders: fresh().orders.map((order) => ({ ...order, status: 'settled' as const })),
+    instinctReadDay: 10,
+  };
+  const next = apply(game, endDay(game, () => 0));
+  assert.equal(next.day, 11);
+  assert.equal(next.instinctReadDay, null);
 });
 
 // --- Vertical-slice handover audit, 9 Dec 2026 ---

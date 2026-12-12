@@ -24,7 +24,7 @@ import WarRoomGarage from '../components/WarRoomGarage.tsx';
 import { asset } from '../lib/asset.ts';
 import { WAR_ROOM_HOTSPOTS, type WarRoomHotspotId } from '../game/config.ts';
 import * as C from '../game/config.ts';
-import { buyFlour, buySalt, canStartShift, endDay, hireWorker, rest, todaysOrders } from '../game/engine.ts';
+import { buyFlour, buySalt, canStartShift, endDay, hireWorker, readInstinct, rest, todaysOrders } from '../game/engine.ts';
 import {
   advanceOnboarding,
   currentStep,
@@ -221,6 +221,11 @@ export default function GarageScreen() {
     setFlash(r.ok ? { ok: true, text: r.message ?? 'Rested.' } : { ok: false, text: r.reason });
   };
 
+  const onReadInstinct = () => {
+    const r = store.dispatch(readInstinct);
+    setFlash(r.ok ? { ok: true, text: r.message ?? 'Wesley reads the heat.' } : { ok: false, text: r.reason });
+  };
+
   const onHire = (resumeId: number) => {
     const r = store.dispatch((g) => hireWorker(g, resumeId));
     setFlash(r.ok ? { ok: true, text: r.message ?? 'Hired.' } : { ok: false, text: r.reason });
@@ -323,6 +328,17 @@ export default function GarageScreen() {
           below the fold). */}
       <div className="garage-footer shrink-0 z-10 mx-auto w-full max-w-md border-t border-[#4c3420] bg-[#17100a] px-3 pb-[max(0.45rem,env(safe-area-inset-bottom))] pt-2 lg:max-w-4xl">
         {flashEl}
+        {(game.tells.wesley ?? 0) >= 3 && (
+          <button
+            type="button"
+            onClick={onReadInstinct}
+            disabled={game.instinctReadDay === game.day}
+            className="btn-ghost mb-2 flex min-h-[44px] w-full items-center justify-center gap-2 disabled:opacity-50"
+            data-testid="garage-read-instinct"
+          >
+            {game.instinctReadDay === game.day ? 'Wesley has read the heat today' : 'Wesley — read the heat'}
+          </button>
+        )}
         <button
           type="button"
           onClick={onRest}
