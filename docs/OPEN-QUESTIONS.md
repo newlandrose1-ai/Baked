@@ -85,9 +85,15 @@ tests, lint and build pass.
 - Final AP economy and action-cost table.
   (Audit 9 Dec 2026, vertical-slice handover: daily AP 6, serve 1,
   Tony 2, scout 2, rest 1, buy 0 — all TUNABLE in config.ts.)
-- South-Land's nodes and its relationship to The West's five-node plan.
-  (Audit: three provisional South-Land nodes invented — South Markets,
-  The Old Mill, Riverside Stalls — marked provisional in config.ts.)
+- South-Land node details and its relationship to The West's five-node
+  plan. Hamish directed one additional bakery node. Its optional sale
+  costs 0 AP, consumes ingredients, and sits outside regular-customer
+  opportunities; each unlocked regional bakery provides one such daily
+  sale. The bakery's name, placement, sale price, ingredient quantities,
+  and other economy/outcome values remain open. The existing three
+  South-Land nodes (South Markets, The Old Mill, Riverside Stalls) remain
+  provisional. The bakery sale is planned, not implemented; see
+  `docs/OPEN_DECISIONS.md` DEC-104.
 - Exact map content for Northsbury and The Eastern Fields, including
   regular placements.
 - Recruit-location interaction — RESOLVED 8 Dec 2026 (Hiring Pile
@@ -137,11 +143,13 @@ tests, lint and build pass.
    guidance beside the Oven controls; see `ARCHITECTURE.md` and
    `docs/ONBOARDING-OBSERVATION-2026-12-12.md`.
 
-4. **13 locations vs 5 nodes — RESOLVED 8 Dec 2026 (audit).**
-   The "13" was an unexplained number in the supplied file. The
-   header now counts the real LOCATIONS list: five West (bible)
-   plus three provisional South-Land nodes = 8. If the real map
-   plan has 13, the extra five need naming.
+4. **Node-count baseline — UPDATED 12 Dec 2026.** The current registry
+   has 13 nodes: five West, three provisional South-Land, and five
+   Northsbury. The implemented West + South-Land checklist target is
+   eight nodes; Northsbury is gated behind that checklist. Hamish's
+   planned South-Land bakery raises the intended totals to 14 nodes and
+   nine West + South-Land checklist nodes. These planned counts require
+   a later implementation change; the current code remains at 13/8.
 
 5. **GarageScreen's regular — RESOLVED 8 Dec 2026 (audit).**
    There was no such regular. The idle line now names the first

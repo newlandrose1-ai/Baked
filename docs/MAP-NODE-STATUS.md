@@ -2,6 +2,24 @@
 
 Updated 2026-12-12. The Baked Bible PDF referenced by the repository is still absent; this status note is not a substitute for canon.
 
+## Current implementation and planned map scope
+
+The current registry has 13 nodes: five in The West, three provisional nodes in South-Land, and five in Northsbury. The implemented pre-unlock checklist target covers the eight West + South-Land nodes.
+
+| Scope | Current implementation | Planned scope |
+|---|---:|---:|
+| The West | 5 | 5 |
+| South-Land | 3 | 4 (one user-directed bakery) |
+| Northsbury | 5 | 5 |
+| Total registered nodes | 13 | 14 |
+| West + South-Land checklist nodes before Northsbury unlock | 8 | 9 |
+
+The planned South-Land bakery offers an optional daily sale for each unlocked regional bakery. The sale costs 0 AP and consumes ingredients. It sits outside regular-customer opportunities and regular conversion. Four unlocked bakeries would allow up to four such sales in one day.
+
+This behavior is not implemented. West and Northsbury bakery nodes currently pay daily cash after scouting. South-Land has no bakery node in the current registry. Its bakery name, placement, sale price, ingredient quantities, and other economy or outcome values remain open. See `docs/OPEN_DECISIONS.md` DEC-104.
+
+These target counts describe planned scope only. This pass did not change `src/game/config.ts`, the implemented checklist target, or save data.
+
 ## User-directed Northsbury roles
 
 The user specified exactly one bakery, one hard-rubbish site, one Landmark, one passive-resource node, and one deployable-recruit node. The map registry now has exactly five Northsbury nodes for those roles:
@@ -20,7 +38,7 @@ Node names and map coordinates are first-draft presentation choices. The $12 bak
 
 Northsbury appears as a locked neighborhood control on the drawn map. The control, its node pins, map actions, accessible register section, scouting action, and worker-stationing action become available only when the existing checklist reaches 100%.
 
-The pre-unlock scouted target remains the eight West + South-Land nodes. It deliberately excludes Northsbury, preventing a circular gate. The existing checklist criteria are unchanged: 40 cumulative AP, all eight original locations scouted, three distinct staffed locations, and three distinct locations resolved today. Northsbury nodes can then use existing engine actions; no new progression thresholds were introduced.
+The implemented pre-unlock target remains eight West + South-Land nodes. It excludes Northsbury to prevent a circular gate. Current criteria are 40 cumulative AP, all eight current locations scouted, three distinct staffed locations, and three distinct locations resolved today. The planned bakery raises the intended scouted-node target to nine. That checklist change remains pending implementation. Northsbury then uses existing engine actions. No other progression thresholds changed.
 
 Hard-rubbish finds now persist as a collection. Saves that only have the legacy `speakerFound` boolean migrate to the new collection on local save load or imported-save load; the legacy field remains synchronized for existing speaker payouts.
 
@@ -28,7 +46,9 @@ On narrow screens, individual pin-name and daily-income callouts are hidden to a
 
 ## Still open
 
-DEC-105 remains open for exact Northsbury content, regular placement, and all user-unspecified values. The specific names, positions, passive-resource rate, and unimplemented scale effect in this draft should be reviewed before being treated as final. South-Land’s status and content are unchanged; Eastern Fields remain out of scope.
+DEC-105 remains open for exact Northsbury content, regular placement, and user-unspecified values. Names, positions, the passive-resource rate, and the scale effect remain provisional or unresolved.
+
+South-Land now has one user-directed bakery role in planned scope. Its name, placement, and sale/economy details remain open. The three existing draft nodes remain provisional, and current implementation still has three South-Land nodes. Eastern Fields remain out of scope.
 
 ## Verification
 
@@ -61,5 +81,6 @@ No human playtest, merge, or deployment is claimed.
 | `src/game/locationCategories.test.ts` | Node count and category-role assertions | Config tests | 2026-12-12 | IMPLEMENTED | Included in 153 passing tests |
 | `src/game/rubbishRummage.test.ts` | Scale-find coverage | UI-model tests | 2026-12-12 | IMPLEMENTED | Included in 153 passing tests |
 | `src/game/warRoom.test.ts` | Map framing invariants for all registered nodes | Responsive map geometry | 2026-12-12 | IMPLEMENTED | Included in 153 passing tests |
-| `docs/OPEN_DECISIONS.md` | Record limited user direction without closing DEC-105 | Scope/decision tracking | 2026-12-12 | UPDATED; DEC-105 STILL OPEN | Records only the user-directed role set and unresolved draft details |
-| `docs/MAP-NODE-STATUS.md` | This implementation status and registration record | Documentation/process | 2026-12-12 | UPDATED | Records automated checks, mobile smoke, and open assumptions |
+| `docs/OPEN_DECISIONS.md` | Record user-directed scope and open decisions | Scope/decision tracking | 2026-12-12 | UPDATED; DEC-104 OPEN, DEC-105 OPEN | Separates planned bakery rules and provisional values from implemented behavior |
+| `docs/MAP-NODE-STATUS.md` | Current implementation status and planned map scope | Documentation/process | 2026-12-12 | UPDATED | Distinguishes current 13/8 counts from planned 14/9 counts |
+| `docs/OPEN-QUESTIONS.md` | Track unresolved South-Land details and map-count baseline | Documentation/process | 2026-12-12 | UPDATED | Records the directed bakery role, open values, and current/planned counts |
