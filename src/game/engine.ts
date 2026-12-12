@@ -776,6 +776,17 @@ export function stationWorker(
   };
 }
 
+/** Daily worker economics shared by the Desk preview and End Day settlement. */
+export function workerDailyGross(skill: number): number {
+  return Math.round(
+    ((WORKER_BASE_OUTPUT + skill * WORKER_OUTPUT_PER_SKILL) * WORKER_OUTPUT_MULTIPLIER) / 5,
+  ) * 5;
+}
+
+export function workerDailyNet(skill: number, rate: number): number {
+  return clamp(workerDailyGross(skill) - rate, WORKER_MIN_NET, WORKER_MAX_NET);
+}
+
 /** The neighbourhood checklist (bible §8). Pure derivation from
     the live state — no duplicated tracking. "Resolved daily" is
     the distinct locations with an order settled today; "stationed"
@@ -865,10 +876,8 @@ export function endDay(game: GameState, rng: () => number = Math.random): Action
       lines.push(`${w.name} is unstationed and produced nothing.`);
       continue;
     }
-    const output = Math.round(
-      ((WORKER_BASE_OUTPUT + w.skill * WORKER_OUTPUT_PER_SKILL) * WORKER_OUTPUT_MULTIPLIER) / 5,
-    ) * 5;
-    const net = clamp(output - w.rate, WORKER_MIN_NET, WORKER_MAX_NET);
+    const output = workerDailyGross(w.skill);
+    const net = workerDailyNet(w.skill, w.rate);
     money += net;
     lines.push(
       `${w.name} at ${locationById(w.stationedAt)?.name ?? w.stationedAt} produced $${output}, wage $${w.rate}, net $${net}.`,

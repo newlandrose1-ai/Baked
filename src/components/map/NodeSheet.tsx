@@ -187,6 +187,19 @@ export function NodeSheet({
     liveLine = `${game.shiftsToday >= SHIFTS_PER_DAY ? 'Shift done today' : `${SHIFTS_PER_DAY - game.shiftsToday} shift left · ${SHIFT_AP_COST} AP`} · ${game.resumePile.length} resumes`;
   }
 
+  const scoutPreview =
+    loc.id === 'leopolds-bakery'
+      ? `Next day: +$${LEOPOLD_DAILY_SUPPLY} daily supply.`
+      : loc.id === 'hard-rubbish-01'
+        ? `Rummage here to find the speaker · +$${SPEAKER_DAILY_BONUS}/day after discovery.`
+        : loc.id === 'recruit-location'
+          ? `Unlocks one hiring shift per day · ${SHIFT_AP_COST} AP per shift.`
+          : loc.id === 'landmark'
+            ? 'Unlocks the Landmark Board and neighbourhood progress.'
+            : loc.category === 'customer'
+              ? 'Reveals customer turf and any order waiting here.'
+              : 'Reveals this location and its current local effect.';
+
   return (
     <div
       ref={sheetRef}
@@ -310,6 +323,7 @@ export function NodeSheet({
                 <p className="mt-1 text-sm leading-snug text-[#f6ead5]">
                   Unlocking this node costs <strong className="font-mono">{loc.scoutAp} AP</strong>. That comes from the same daily budget used to serve regulars.
                 </p>
+                <p className="mt-1 text-xs leading-snug text-[#f4c979]">{scoutPreview}</p>
               </section>
             )}
 

@@ -156,6 +156,9 @@ export default function GarageScreen() {
       setPanel('wholesaler');
       setOnboarding(advanceOnboarding(onboarding));
     } else if (step.target === 'map') {
+      // The map is an intermediate destination. Keep the walkthrough on
+      // the first-order step so returning to the Garage still teaches the
+      // player how to open the Oven and make the first delivery.
       setOnboarding(advanceOnboarding(onboarding));
       nav('/map');
     } else {
@@ -340,6 +343,9 @@ export default function GarageScreen() {
             <h2 id="end-day-title" className="font-serif-baked text-xl font-bold text-[#fbe6cc]">End Day?</h2>
             <p className="mt-2 text-sm leading-snug text-[#f3c4a8]">
               {pendingOrders.length} pending order{pendingOrders.length === 1 ? '' : 's'} will cost {pendingOrders.length * Math.abs(C.MISSED_DAY_LOYALTY)} loyalty and add {pendingOrders.length * C.HEAT_MISSED_REGULAR} heat.
+            </p>
+            <p className="mt-2 text-xs leading-snug text-[#d9c4a6]">
+              Still waiting: {pendingOrders.map((order) => order.customerName).join(', ')}.
             </p>
             <div className="mt-4 flex gap-2">
               <button type="button" className="btn-ghost min-w-0 flex-1" onClick={() => setEndDayConfirmOpen(false)}>Keep serving</button>

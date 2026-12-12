@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useCustomerDiscovery } from './CustomerReveal.tsx';
 import * as C from '../game/config.ts';
-import { serveApCost } from '../game/engine.ts';
+import { serveApCost, workerDailyGross, workerDailyNet } from '../game/engine.ts';
 import { loyaltyStatus } from '../game/rules.ts';
 import type { GameState, Order } from '../game/store.ts';
 
@@ -89,6 +89,12 @@ function PanelFlash({ flash }: { flash: BuyResult | null }) {
       {flash.text}
     </p>
   );
+}
+
+function workerEconomyLine(skill: number, rate: number): string {
+  const gross = workerDailyGross(skill);
+  const net = workerDailyNet(skill, rate);
+  return `~$${gross}/day output · $${rate}/day wage · ${net >= 0 ? '+' : '−'}$${Math.abs(net)} net when stationed`;
 }
 
 export function WholesalerPanel({
@@ -369,6 +375,16 @@ export function DeskPanel({
           ? `Hiring shifts: ${shiftsLeft} left today · ${C.SHIFT_AP_COST} AP a shift · ${game.resumePile.length} resumes in the folder.`
           : shiftGate.reason}
       </p>
+      {(game.keptResumes.length > 0 || game.workers.length > 0) && (
+        <p className="mt-2 rounded border border-[#e8a33d]/45 bg-[#4a2b12]/35 px-2 py-1.5 text-xs leading-snug text-[#f6ead5]">
+          Next worker step:{' '}
+          {game.keptResumes.length > 0
+            ? 'hire a kept resume, then station them at a scouted location.'
+            : game.workers.some((worker) => !worker.stationedAt)
+              ? 'station an unstationed hire at a scouted location.'
+              : 'workers are stationed; their net output is paid at End Day.'}
+        </p>
+      )}
       {game.keptResumes.length === 0 && game.workers.length === 0 && (
         <p className="mt-2 text-sm text-[#d9c4a6]">
           No resumes yet.
@@ -381,6 +397,7 @@ export function DeskPanel({
               <span className="min-w-0 text-sm">
                 <span className="block truncate"><strong>{r.name}</strong> · {r.role}</span>
                 <span className="block text-xs text-[#cbb79b]">skill <span className="font-mono">{r.skill}/5</span> · <span className="font-mono">${r.rate}</span>/day · {r.verdict}</span>
+                <span className="mt-0.5 block text-[11px] text-[#f4c979]">{workerEconomyLine(r.skill, r.rate)}</span>
               </span>
               <button type="button" onClick={() => onHire(r.id)} className="btn-primary min-h-[44px] shrink-0 px-3">
                 Hire
@@ -396,7 +413,9 @@ export function DeskPanel({
             {game.workers.map((w) => (
               <li key={w.id}>
                 {w.name} · skill <span className="font-mono">{w.skill}/5</span> · <span className="font-mono">${w.rate}</span>/day ·{' '}
-                {w.stationedAt ? `stationed at ${w.stationedAt}` : 'unstationed'}
+                {w.stationedAt
+                  ? `stationed at ${C.locationById(w.stationedAt)?.name ?? w.stationedAt} · ${workerEconomyLine(w.skill, w.rate)}`
+                  : 'unstationed — produces nothing until assigned'}
               </li>
             ))}
           </ul>
