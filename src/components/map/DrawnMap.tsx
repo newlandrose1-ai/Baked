@@ -179,11 +179,12 @@ export function DrawnMap({
             className="absolute inset-0 h-full w-full object-contain"
             draggable={false}
           />
-          {/* Red string: Home Base to every claimed node. Coordinates
+          {/* Red string: Home Base to every claimed node. Keep the overview
+              clean; the route network appears when a territory is expanded. Coordinates
               are % of the surface in both axes, so the SVG uses a
               100×100 viewBox stretched to fit — straight lines only,
               so the stretch cannot bend them. */}
-          <svg
+          {focusArea && <svg
             viewBox="0 0 100 100"
             preserveAspectRatio="none"
             className="pointer-events-none absolute inset-0 h-full w-full"
@@ -210,7 +211,7 @@ export function DrawnMap({
                 />
               </g>
             ))}
-          </svg>
+          </svg>}
 
           {/* Home Base — the bakery. Tapping it heads to the Garage. */}
           <button
@@ -228,8 +229,9 @@ export function DrawnMap({
             </span>
           </button>
 
-          {/* Node pins. */}
-          {LOCATIONS.map((loc, index) => {
+          {/* Node pins are intentionally absent from the overview. They are
+              revealed only after the player enters a territory transition. */}
+          {focusArea && LOCATIONS.filter((loc) => loc.area === focusArea).map((loc, index) => {
             const scouted = game.scouted.includes(loc.id);
             const regularsHere = REGULARS.filter(
               (r) => game.regularLocations[r.id] === loc.id,
