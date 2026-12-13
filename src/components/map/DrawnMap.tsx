@@ -68,6 +68,13 @@ export function DrawnMap({
 }) {
   const nav = useNavigate();
   const claimed = LOCATIONS.filter((l) => game.scouted.includes(l.id));
+  const activeContacts = game.orders.filter((order) => order.status === 'pending').length;
+  const controlled = focusArea
+    ? claimed.filter((location) => location.area === focusArea).length
+    : claimed.length;
+  const visibleLocations = focusArea
+    ? LOCATIONS.filter((location) => location.area === focusArea).length
+    : LOCATIONS.length;
   const [hoverArea, setHoverArea] = useState<LocationDef['area'] | null>(null);
 
   // The overview fits the full patch. An expanded territory opens
@@ -128,8 +135,8 @@ export function DrawnMap({
     <figure className={`mt-3 ${focusArea ? 'map-is-focused' : 'map-is-overview'}`} data-testid="drawn-map">
       <div className="mb-2 flex items-center justify-between gap-2">
         <div>
-          <p className="font-serif-baked text-lg font-bold text-[#fbe6cc]">{focusLabel ?? 'Whole patch'}</p>
-          <p className="text-xs text-[#b8aa95]">{focusLabel ? 'Neighbourhood view · all known locations' : 'Overview · tap a neighbourhood to expand it'}</p>
+          <p className="field-map-title font-serif-baked text-lg font-bold text-[#fbe6cc]">{focusLabel ? `SECTOR / ${focusLabel}` : 'ALL SECTORS'}</p>
+          <p className="field-map-subtitle text-xs text-[#b8aa95]">{focusLabel ? 'Operational view · all known locations' : 'Recon overview · select a sector to expand it'}</p>
         </div>
         {focusArea && (
           <button
@@ -143,6 +150,11 @@ export function DrawnMap({
             ← Whole map
           </button>
         )}
+      </div>
+      <div className="field-map-readout" aria-label="Tactical map intelligence">
+        <span><b>CONTROL</b> {String(controlled).padStart(2, '0')}/{String(visibleLocations).padStart(2, '0')}</span>
+        <span><b>CONTACTS</b> {String(activeContacts).padStart(2, '0')}</span>
+        <span><b>ROUTES</b> {String(claimed.length).padStart(2, '0')} ACTIVE</span>
       </div>
       {/* 9 Dec 2026 mobile-format pass: the -mx-3 bleed moved to
           this wrapper so the edge fades can sit on the window
@@ -343,7 +355,7 @@ export function DrawnMap({
             aria-label={`Expand ${area === 'north' ? 'North' : area === 'west' ? 'The West' : 'South-Land'} neighbourhood`}
             className={`map-neighbourhood-control ${hoverArea === area ? 'is-hovered' : ''}`}
           >
-            <span>{area === 'north' ? 'NORTH' : area === 'west' ? 'THE WEST' : 'SOUTH-LAND'}</span>
+            <span>{area === 'north' ? 'SEC-03 / NORTH' : area === 'west' ? 'SEC-01 / THE WEST' : 'SEC-02 / SOUTH-LAND'}</span>
             <small>{area === 'north' ? 'estates + gardens' : area === 'west' ? 'people + supply' : 'river + industry'} · {LOCATIONS.filter((loc) => loc.area === area).length} locations</small>
           </button>
         ))}

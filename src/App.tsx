@@ -7,7 +7,7 @@ import { CustomerDiscoveryProvider } from './components/CustomerReveal.tsx';
 import { STING_DURATION_MS } from './game/config.ts';
 import { routeTransitionForChange, type RouteSnapshot, type RouteTransitionDecision } from './game/page-transition.ts';
 import { settleShift } from './game/engine.ts';
-import { hasProgress, store } from './game/store.ts';
+import { store } from './game/store.ts';
 import { loadSettings } from './lib/menu-config.ts';
 import { gameMusic } from './lib/game-music.ts';
 
@@ -63,19 +63,18 @@ export default function App() {
 function AppShell() {
   const navigate = useNavigate();
   const location = useLocation();
-  // Launch sequence (TV static → anime video → garage ext → logo) runs on app launch,
+  // Launch sequence (supplied launch film → garage ext → logo) runs on app launch,
   // when the app opens at the entry route "/". It ends at the Menu —
   // the closed-garage title scene — whose garage exterior is the
   // player's own way in: tapping it plays the door-open transition
   // into the Garage. `replace` so the back button does not replay
-  // the intro. Deep links skip the sequence. Returning players skip
-  // it too: if the save has real progress, land straight on the
-  // Menu (docs/OPEN-QUESTIONS.md #19). Fresh players still see it.
+  // the intro. Deep links skip the sequence; the root launch film plays
+  // for returning players too, and remains skippable.
   // See docs/ARCHITECTURE.md ("Opening flow").
   // `location.pathname` is the *router* path (the hash), not the
   // served URL — so this holds at any base path, root or /Baked/.
   const [runSeq] = useState(
-    () => location.pathname === '/' && !hasProgress(store.getState()),
+    () => location.pathname === '/',
   );
   const [seqDone, setSeqDone] = useState(false);
   // Ordinary route changes use the CRT/VHS channel swap. Map/scouting and

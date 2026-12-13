@@ -1893,3 +1893,172 @@ html[data-baked-music-boost='true'][data-baked-music-track='romance']::after {
 @media (prefers-reduced-motion: reduce) {
   html::after { transition: none; }
 }
+
+
+/* FIELD COMMAND PASS — the garage is a clandestine bakery outpost, not a toy board. */
+.garage-map-shell {
+  border: 1px solid rgba(157, 126, 69, 0.7);
+  border-radius: 0.18rem;
+  background: #171714;
+  padding: 0.36rem;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(218, 193, 131, 0.1);
+}
+.garage-map-header {
+  min-height: 2.15rem;
+  border-bottom: 1px solid rgba(157, 126, 69, 0.42);
+  padding: 0.32rem 0.5rem 0.42rem;
+  color: #a99a78;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.6rem;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+.garage-map-header__title { color: #c6ad70; font-weight: 800; }
+.garage-map-header__meta { color: #787567; }
+.garage-ops-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.8rem;
+  border-bottom: 1px solid rgba(157, 126, 69, 0.24);
+  padding: 0.3rem 0.5rem 0.36rem;
+  color: #97927f;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.56rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.garage-ops-strip b { color: #c6ad70; font-weight: 700; }
+.garage-map-frame { border-color: #625b4b !important; border-radius: 0.1rem !important; box-shadow: inset 0 0 0 1px rgba(208, 184, 119, 0.15), 0 5px 15px rgba(0, 0, 0, 0.46); }
+.war-station-plate {
+  border: 1px solid rgba(195, 154, 59, 0.72);
+  background: rgba(20, 21, 19, 0.92);
+  color: #d3bb79;
+  clip-path: polygon(8% 0, 100% 0, 92% 100%, 0 100%);
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+}
+.war-station-plate::after {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  width: 3px;
+  height: 3px;
+  border-radius: 999px;
+  background: #667249;
+  box-shadow: 0 0 4px rgba(146, 165, 84, 0.8);
+  content: '';
+}
+.war-station-plate.is-highlighted { border-color: #e0b84e; background: #5a4521; color: #f1d98e; box-shadow: 0 0 0 1px rgba(224, 184, 78, 0.34), 0 0 12px rgba(224, 184, 78, 0.22); }
+.war-station-caption {
+  border: 1px solid rgba(195, 154, 59, 0.7);
+  background: rgba(13, 15, 14, 0.95);
+  color: #dfc982;
+  clip-path: polygon(3% 0, 100% 0, 97% 100%, 0 100%);
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  text-transform: uppercase;
+}
+.war-station-caption .text-xs { color: #dfc982; }
+.war-station-caption .text-\[11px\] { color: #9a967f; }
+.garage-destination-hint {
+  color: #767568;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.58rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.garage-destination-tab {
+  border: 1px solid rgba(157, 126, 69, 0.58);
+  border-radius: 0.12rem;
+  background: #24251f;
+  color: #cdbb82;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.garage-destination-tab:hover,
+.garage-destination-tab:focus-visible { border-color: #d6ae4f; background: #49371b; color: #f0d68c; }
+.field-sheet {
+  border-radius: 0.16rem 0.16rem 0 0;
+  border-top-color: #b08a42 !important;
+  background:
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.018) 0 1px, transparent 1px 5px),
+    linear-gradient(180deg, #24251f 0%, #151714 100%);
+}
+.field-sheet__handle { border: 1px solid #817044; background: #3f402f; }
+.field-sheet__title { color: #d4bd7b; letter-spacing: 0.025em; }
+.field-sheet__close { border: 1px solid #625a43; border-radius: 0.12rem; color: #c9b77d; background: #1b1d18; }
+.field-sheet__close:hover { border-color: #d3aa4d; color: #f1d58a; }
+.field-command-header {
+  border-bottom: 1px solid rgba(157, 126, 69, 0.45);
+  padding-bottom: 0.45rem;
+}
+.field-command-kicker {
+  margin-bottom: 0.1rem;
+  color: #a58d54;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.58rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.field-map-title { color: #cbb577 !important; letter-spacing: 0.04em; text-transform: uppercase; }
+.field-map-subtitle { color: #817d6d !important; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 0.62rem; text-transform: uppercase; }
+.map-neighbourhood-control {
+  border: 1px solid rgba(157, 126, 69, 0.62);
+  border-radius: 0.12rem;
+  background: linear-gradient(180deg, rgba(39, 40, 31, 0.97), rgba(23, 25, 21, 0.98));
+  box-shadow: inset 0 1px 0 rgba(224, 193, 119, 0.08), 0 4px 10px rgba(0, 0, 0, 0.32);
+  color: #d0bc80;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.map-neighbourhood-control:hover,
+.map-neighbourhood-control:focus-visible,
+.map-neighbourhood-control.is-hovered { border-color: #d5ae4e; background: linear-gradient(180deg, rgba(79, 58, 25, 0.98), rgba(34, 31, 20, 0.98)); box-shadow: 0 0 0 1px rgba(213, 174, 78, 0.22), 0 5px 12px rgba(0, 0, 0, 0.44); }
+.map-neighbourhood-chips .map-neighbourhood-control small { color: #898674; }
+
+
+/* FIELD COMMAND PASS II — intelligence readouts and station dispatch hierarchy. */
+.field-sheet__eyebrow {
+  margin-bottom: 0.12rem;
+  color: #8d7b4c;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.55rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.field-sheet .rounded-lg,
+.field-sheet .rounded-xl,
+.field-sheet .rounded {
+  border-radius: 0.12rem;
+  border-color: rgba(116, 106, 76, 0.58);
+  background-color: rgba(12, 15, 13, 0.58);
+}
+.field-sheet .btn-primary,
+.field-sheet .btn-ghost {
+  border-radius: 0.12rem;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+}
+.field-map-readout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.8rem;
+  margin: 0 0 0.45rem;
+  border-top: 1px solid rgba(157, 126, 69, 0.28);
+  border-bottom: 1px solid rgba(157, 126, 69, 0.28);
+  padding: 0.34rem 0.2rem;
+  color: #898674;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.57rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.field-map-readout b { color: #c8ad69; font-weight: 700; }
+.map-register__summary,
+.map-register__hint,
+.map-register__count {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  text-transform: uppercase;
+}
+.map-register__summary { letter-spacing: 0.04em; }

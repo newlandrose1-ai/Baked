@@ -95,13 +95,13 @@ function NodeCard({
                 className={`shrink-0 rounded border px-1.5 py-0.5 font-serif-baked text-xs font-bold uppercase tracking-wide text-[#c0452f] ${justClaimed ? 'stamp-in' : ''}`}
                 style={{ borderColor: '#c0452f', transform: 'rotate(-4deg)' }}
               >
-                Claimed
+                CONTROLLED
               </span>
             )}
           </span>
           <span className="mt-0.5 block text-[11px] font-bold uppercase tracking-[0.1em] text-[#cbb79b]">{LOCATION_CATEGORY_META[loc.category].shortLabel}</span>
           <span className="mt-0.5 block text-sm italic text-[#d9c4a6] line-clamp-2">
-            {scouted ? (loc.flavour ? `“${loc.flavour}”` : loc.category === 'hard-rubbish' ? 'Rummage the stockpile for a useful garage find.' : 'Cased turf.') : 'Uncased turf.'}
+            {scouted ? (loc.flavour ? `“${loc.flavour}”` : loc.category === 'hard-rubbish' ? 'Recover useful material from the stockpile.' : 'Sector surveyed.') : 'Sector unconfirmed.'}
           </span>
           <span className="mt-1.5 flex flex-wrap gap-1.5">
             {regularsHere.map((id) => (
@@ -183,7 +183,7 @@ export function TerritoryMap({ initialNodeId }: { initialNodeId?: string | null 
       <DrawnMap game={game} selectedId={selectedId} onOpen={setSelectedId} focusArea={focusArea} onFocusArea={setFocusArea} />
       <section className="ap-strategy-card mt-2 rounded-xl border border-[#e8a33d]/70 bg-[#3b2110]/85 px-3 py-3" data-testid="ap-strategy">
         <div className="flex items-center justify-between gap-2">
-          <strong className="font-serif-baked text-lg text-[#fff0c9]">The daily trade-off</strong>
+        <strong className="font-serif-baked text-lg text-[#fff0c9]">AP allocation / daily decision</strong>
           <span className="font-mono text-sm font-bold text-[#f4c979]">{game.ap}/{MAX_AP} AP left</span>
         </div>
         <p className="mt-1 text-sm leading-snug text-[#f0dcc0]">
@@ -208,8 +208,8 @@ export function TerritoryMap({ initialNodeId }: { initialNodeId?: string | null 
       <details className="map-register mt-2" open={registerOpen} onToggle={(event) => setRegisterOpen(event.currentTarget.open)}>
         <summary className="map-register__summary">
           <span>
-            <strong>Location register</strong>
-            <span className="map-register__hint">cards, checklist, and node actions</span>
+            <strong>TACTICAL REGISTER</strong>
+            <span className="map-register__hint">sectors, checklist, and node actions</span>
           </span>
           <span className="map-register__count">{LOCATIONS.length} nodes</span>
         </summary>

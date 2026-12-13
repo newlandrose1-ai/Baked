@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import {
   FLOUR_PACK_PRICE,
+  MAX_AP,
   SALT_PACK_PRICE,
   SPEAKER_DAILY_BONUS,
   WAR_ROOM_HOTSPOTS,
@@ -236,20 +237,20 @@ export default function WarRoomGarage({
   // waiting there, so no destination needs exploring to
   // understand it.
   const captions: Record<WarRoomHotspotId, string> = {
-    oven: pending > 0 ? `${pending} order${pending === 1 ? '' : 's'} to bake` : 'Nothing to bake',
-    map: pending > 0 ? `${pending} order${pending === 1 ? '' : 's'} out there` : 'No orders today',
-    aquarium: '8 tanks',
-    shop: `Salt $${SALT_PACK_PRICE} · flour $${FLOUR_PACK_PRICE}`,
+    oven: pending > 0 ? `ORDERS PENDING: ${String(pending).padStart(2, '0')}` : 'FURNACE STANDBY',
+    map: pending > 0 ? `FIELD CONTACTS: ${String(pending).padStart(2, '0')}` : 'NO FIELD CONTACTS',
+    aquarium: 'SPECIMENS: 08 · QUARANTINED',
+    shop: `REISSUE SALT $${SALT_PACK_PRICE} · FLOUR $${FLOUR_PACK_PRICE}`,
     menu: '',
     collectibles: game.speakerFound
-      ? `Speaker rigged · +$${SPEAKER_DAILY_BONUS}/day`
-      : 'Dig',
+      ? `RELIC ONLINE · +$${SPEAKER_DAILY_BONUS}/DAY`
+      : 'RECOVERED MATERIALS',
     desk:
       game.keptResumes.length > 0
-        ? `${game.keptResumes.length} resume${game.keptResumes.length === 1 ? '' : 's'} kept`
+        ? `RECRUITS HELD: ${String(game.keptResumes.length).padStart(2, '0')}`
         : shiftGate.ok
-          ? 'Hiring shift ready'
-          : 'No shift left today',
+          ? 'RECRUITMENT WINDOW OPEN'
+          : 'RECRUITMENT WINDOW CLOSED',
   };
 
   // The map hotspot keeps the old garage-map anchor (manual-check
@@ -273,8 +274,14 @@ export default function WarRoomGarage({
           controls over the features players already know. */}
       <div className="garage-map-shell relative" data-testid="garage-war-table">
         <div className="garage-map-header">
-          <span className="garage-map-header__title">GARAGE MAP</span>
-          <span className="garage-map-header__meta">SECTOR 01 · DAY {game.day}</span>
+          <span className="garage-map-header__title">FIELD BAKERY COMMAND / POST 01</span>
+          <span className="garage-map-header__meta">PANE DE-CASEY · SHIFT {game.day}</span>
+        </div>
+        <div className="garage-ops-strip" aria-label="Field bakery operations status">
+          <span><b>ORDERS</b> {String(pending).padStart(2, '0')} ACTIVE</span>
+          <span><b>SUPPLY</b> {game.flourGrams > 0 || game.salt > 0 ? 'NOMINAL' : 'CRITICAL'}</span>
+          <span><b>HEAT</b> {String(game.heat).padStart(2, '0')}</span>
+          <span><b>AP</b> {game.ap}/{MAX_AP}</span>
         </div>
       <div
         ref={scrollRef}
@@ -460,21 +467,21 @@ export default function WarRoomGarage({
                 if (!focus) activate(id);
               }}
             >
-              {/* Numbered station marker. The hit area is the whole %
-                  rect; the marker is only the visual anchor. */}
+              {/* The hit area is the whole % rect; the marker is a small
+                  stencilled station plate so the art remains readable. */}
               <span
-                className={`relative flex h-7 w-7 items-center justify-center rounded-full border-2 shadow-[0_2px_8px_rgba(0,0,0,0.6)] transition-transform ${
+                className={`war-station-plate relative flex h-7 w-10 items-center justify-center shadow-[0_2px_8px_rgba(0,0,0,0.6)] transition-transform ${
                   highlighted
-                    ? 'scale-110 border-[#e8a33d] bg-[#e8a33d] text-[#241914]'
-                    : 'border-[#e8c27a]/80 bg-black/70 text-[#fbe6cc]'
+                    ? 'is-highlighted scale-110'
+                    : ''
                 }`}
               >
-                <span className="hotspot-ping pointer-events-none absolute inset-0 rounded-full border-2 border-[#e8c27a]/60" aria-hidden="true" />
+                <span className="hotspot-ping pointer-events-none absolute inset-0 border border-[#c49a3b]/60" aria-hidden="true" />
                 <span className="garage-map-number">{sectionNumber}</span>
               </span>
               {highlighted && (
                 <span
-                  className={`chip-pop pointer-events-none absolute z-10 flex flex-col items-center gap-0.5 whitespace-nowrap rounded border border-[#e8c27a]/60 bg-black/85 px-2 py-1 text-center shadow-[0_2px_8px_rgba(0,0,0,0.55)] ${chipAlign} ${
+                    className={`war-station-caption chip-pop pointer-events-none absolute z-10 flex flex-col items-center gap-0.5 whitespace-nowrap px-2 py-1 text-center shadow-[0_2px_8px_rgba(0,0,0,0.55)] ${chipAlign} ${
                     chipBelow ? 'top-full mt-1' : 'bottom-full mb-1'
                   }`}
                 >
@@ -490,8 +497,8 @@ export default function WarRoomGarage({
         <div aria-hidden="true" className={`pointer-events-none absolute inset-y-0 left-0 z-10 w-8 rounded-l-xl bg-gradient-to-r from-[#17100a] to-transparent transition-opacity ${atStart ? 'opacity-0' : 'opacity-100'}`} />
         <div aria-hidden="true" className={`pointer-events-none absolute inset-y-0 right-0 z-10 w-8 rounded-r-xl bg-gradient-to-l from-[#17100a] to-transparent transition-opacity ${atEnd ? 'opacity-0' : 'opacity-100'}`} />
       </div>
-      <p className="mt-2 text-[10px] uppercase tracking-[0.16em] text-[#bda889]" id="garage-destination-hint">
-        Swipe the table · or choose a destination
+      <p className="garage-destination-hint mt-2" id="garage-destination-hint">
+        Swipe the table · select an operational station
       </p>
       <div className="mt-1 flex gap-1.5 overflow-x-auto pb-1" aria-label="Garage destinations" aria-describedby="garage-destination-hint">
         {hotspotIds.map((id, index) => (
@@ -499,7 +506,7 @@ export default function WarRoomGarage({
             key={id}
             type="button"
             onClick={() => activate(id)}
-            className="min-h-[44px] shrink-0 rounded-full border border-[#8b6334]/70 bg-[#24170d]/90 px-2.5 text-[11px] font-semibold text-[#fbe6cc]"
+            className="garage-destination-tab min-h-[44px] shrink-0 px-2.5 text-[11px] font-semibold"
             aria-label={`Open ${WAR_ROOM_HOTSPOTS[id].label}`}
           >
             {String(index + 1).padStart(2, '0')} · {WAR_ROOM_HOTSPOTS[id].label}

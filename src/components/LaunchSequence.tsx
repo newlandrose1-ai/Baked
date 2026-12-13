@@ -8,7 +8,7 @@ import { asset } from '../lib/asset.ts';
  *
  * Order:
  *   1. TV static tuning beat — short, skippable
- *   2. Anime launch intro — generated portrait clip, skippable
+ *   2. Launch film — supplied portrait clip, skippable
  *   3. Garage ext — closed roller door, no title (`garage-hero.webp`)
  *   4. Garage ext logo — closed door with BAKED painted on it
  *      (`garage-title.webp`)
@@ -26,8 +26,8 @@ import { asset } from '../lib/asset.ts';
  * the Menu — there is still no supplied door-opening clip; if one
  * arrives, swap that component for it.
  *
- * Every step is tap-to-skip and auto-advances; the current media and
- * stills total about 3.9 s. Users who prefer reduced motion skip the
+ * Every step is tap-to-skip and auto-advances; the supplied launch film
+ * runs for about 64 seconds before the still handoff. Users who prefer reduced motion skip the
  * sequence entirely. Returning players skip it too: App.tsx only runs it
  * when the save has no real progress (docs/OPEN-QUESTIONS.md #19,
  * resolved 8 Dec 2026) — a player with a bakery going lands

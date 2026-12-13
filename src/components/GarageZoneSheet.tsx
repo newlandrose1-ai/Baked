@@ -95,14 +95,15 @@ export function GarageZoneSheet({
       <section
         // 9 Dec 2026 mobile-format pass: overscroll-contain stops
         // sheet scrolling chaining to the page behind it.
-        className="sheet-up absolute inset-x-0 bottom-0 mx-auto max-h-[86dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-2xl border-t-2 bg-[#1d130c] pb-[max(1rem,env(safe-area-inset-bottom))] pt-2 text-[#f6ead5] shadow-2xl"
+        className="field-sheet sheet-up absolute inset-x-0 bottom-0 mx-auto max-h-[86dvh] w-full max-w-lg overflow-y-auto overscroll-contain border-t-2 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2 text-[#f6ead5] shadow-2xl"
         style={{ borderTopColor: accent }}
       >
-        <div className="mx-auto mb-2 h-1.5 w-12 rounded-full bg-[#4c3420]" aria-hidden="true" />
+        <div className="field-sheet__handle mx-auto mb-2 h-1.5 w-12" aria-hidden="true" />
         <div className="pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
           <div className="flex items-start gap-3">
             <div className="min-w-0 flex-1">
-              <h2 className="font-serif-baked text-2xl font-bold leading-tight">{title}</h2>
+              <p className="field-sheet__eyebrow">DISPATCH // ACTIVE STATION</p>
+              <h2 className="field-sheet__title font-serif-baked text-2xl font-bold leading-tight">{title}</h2>
               {tagline && (
                 <p className="text-xs uppercase tracking-[0.12em] text-[#cbb79b]">{tagline}</p>
               )}
@@ -112,7 +113,7 @@ export function GarageZoneSheet({
               onClick={onClose}
               ref={closeButtonRef}
               aria-label="Close"
-              className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full border border-[#4c3420] text-xl leading-none"
+              className="field-sheet__close flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center text-xl leading-none"
             >
               ×
             </button>

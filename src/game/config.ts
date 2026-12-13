@@ -532,26 +532,26 @@ export interface WarRoomHotspot {
 
 export const WAR_ROOM_HOTSPOTS: Record<WarRoomHotspotId, WarRoomHotspot> = {  // Top-left of the table — the brick oven with the fire in it.
   // Opens the Oven panel: today's orders with Bake-it links.
-  oven: { x: 21, y: 26, w: 13, h: 26, label: 'Oven', dest: { kind: 'panel', panel: 'oven' } },
+  oven: { x: 21, y: 26, w: 13, h: 26, label: 'Field Furnace', dest: { kind: 'panel', panel: 'oven' } },
   // Top-centre-right — the hill with the radio mast. The road out:
   // the World Map, where customers are scouted and served.
-  map: { x: 58, y: 22, w: 14, h: 24, label: 'World Map', dest: { kind: 'route', to: '/map' } },
+  map: { x: 58, y: 22, w: 14, h: 24, label: 'Tactical Board', dest: { kind: 'route', to: '/map' } },
   // Centre-right of the table — the glass tank with green water.
   // Opens the Glass Palace (the Fishtank app, an optional side
   // feature — no AP, no cost, not part of the day loop).
-  aquarium: { x: 55, y: 48, w: 15, h: 22, label: 'Glass Palace', dest: { kind: 'route', to: '/minigames/aquarium' } },
+  aquarium: { x: 55, y: 48, w: 15, h: 22, label: 'Quarantine Tank', dest: { kind: 'route', to: '/minigames/aquarium' } },
   // Bottom-centre — the market stalls and barrels. The shop:
   // the Wholesaler panel (ingredients only, no cosmetic shop).
-  shop: { x: 29, y: 62, w: 15, h: 26, label: 'Wholesaler', dest: { kind: 'panel', panel: 'wholesaler' } },
+  shop: { x: 29, y: 62, w: 15, h: 26, label: 'Quartermaster', dest: { kind: 'panel', panel: 'wholesaler' } },
   // Top-right of the garage — the roller door, the way out.
   // Back to the Main Menu (the title door).
-  menu: { x: 86, y: 0, w: 14, h: 22, label: 'Main Menu', dest: { kind: 'route', to: '/' } },
+  menu: { x: 86, y: 0, w: 14, h: 22, label: 'Command Shutter', dest: { kind: 'route', to: '/' } },
   // Bottom-right of the table — the couch corner with the tray
   // and dice. The collection: the Hard Rubbish display panel.
-  collectibles: { x: 64, y: 70, w: 15, h: 26, label: 'Collectibles', dest: { kind: 'panel', panel: 'rubbish' } },
+  collectibles: { x: 64, y: 70, w: 15, h: 26, label: 'Recovered Relics', dest: { kind: 'panel', panel: 'rubbish' } },
   // Left of the table — the papers and dice tray. The Desk:
   // kept resumes, payroll and the hiring-shift launcher.
-  desk: { x: 7, y: 52, w: 14, h: 24, label: 'The Desk', dest: { kind: 'panel', panel: 'desk' } },
+  desk: { x: 7, y: 52, w: 14, h: 24, label: 'Recruitment Office', dest: { kind: 'panel', panel: 'desk' } },
 };
 
 // HERO FRAMING (8 Dec 2026, Hamish: the garage was "a tiny

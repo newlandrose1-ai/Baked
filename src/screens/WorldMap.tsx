@@ -48,8 +48,11 @@ export default function WorldMapScreen() {
     <div className="pixel-bg screen-frame flex flex-col overflow-hidden text-[#e8e6e3]">
       {game && <Hud game={game} />}
       <main className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 sm:px-6 sm:py-5">
-      <header className="patch-header mb-1 flex shrink-0 items-center justify-between gap-2">
-        <h1 className="font-display text-2xl font-bold tracking-wide text-paper sm:text-3xl">The Patch</h1>
+      <header className="patch-header field-command-header mb-1 flex shrink-0 items-center justify-between gap-2">
+        <div>
+          <p className="field-command-kicker">TACTICAL BOARD / LOCALITY RECON</p>
+          <h1 className="font-display text-2xl font-bold tracking-wide text-paper sm:text-3xl">Pane De-Casey Sectors</h1>
+        </div>
         {/* The HUD provides the global Menu escape; this is the local
             parent action for the route hierarchy Garage → Patch. */}
         <Link to="/garage" className="patch-back" aria-label="Back to the Garage" title="Back to the Garage">
